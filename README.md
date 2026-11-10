@@ -131,6 +131,9 @@ python tools/zju_skills.py doctor --agent all
 
 请用 zju-research-director 继续这个项目。先读现有 Mission，整理研究简报，
 保留失败尝试、冲突证据和未解决问题，再给出下一步。
+
+请用 zju-paper2ppt，把这篇材料论文做成 12 分钟的中文组会汇报。
+保留关键原图、坐标和来源，附逐页讲稿，生成 PPTX 后检查渲染结果。
 ```
 
 ## 可选领域包
