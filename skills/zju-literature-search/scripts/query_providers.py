@@ -29,6 +29,7 @@ ALLOWED_HOSTS = {
     "api.openalex.org",
     "www.ebi.ac.uk",
     "eutils.ncbi.nlm.nih.gov",
+    "api.semanticscholar.org",
 }
 PROVIDERS = ("crossref", "openalex", "europepmc", "pubmed")
 
@@ -101,7 +102,10 @@ def _doi(value: Any) -> str:
         if raw.startswith(prefix):
             raw = raw[len(prefix) :]
             break
-    return raw.rstrip(".,;)")
+    raw = raw.rstrip(".,;")
+    while raw.endswith(")") and raw.count(")") > raw.count("("):
+        raw = raw[:-1].rstrip(".,;")
+    return raw
 
 
 def _pmid(value: Any) -> str:

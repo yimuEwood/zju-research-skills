@@ -1,0 +1,186 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Original editorial development examples; not independent blind-evaluation results. Expected rewrites illustrate acceptable meaning, not exact-match answers.",
+  "cases": [
+    {
+      "case_id": "observational-hedge",
+      "mode": "polish",
+      "source": "In this observational cohort, X may potentially be associated with Y (r = 0.31, n = 84).",
+      "evidence": "Observational correlation only; no causal identification or mechanistic experiment.",
+      "acceptable_revision": "In this observational cohort, X may be associated with Y (r = 0.31, n = 84).",
+      "preserve": ["observational", "may", "associated", "0.31", "84"],
+      "reject": ["causes", "proves", "significantly"],
+      "diagnostic_rules": ["stacked_hedge"]
+    },
+    {
+      "case_id": "warranted-mechanism-hedge",
+      "mode": "polish",
+      "source": "The spectral shift may reflect stronger electronic coupling; the mechanism remains untested.",
+      "evidence": "A spectral shift was observed; no direct test of coupling was performed.",
+      "acceptable_revision": "The spectral shift may reflect stronger electronic coupling; the mechanism remains untested.",
+      "preserve": ["may", "mechanism remains untested"],
+      "reject": ["demonstrates stronger electronic coupling"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "technical-prerequisite",
+      "mode": "polish",
+      "source": "仅在暗电流连续 10 min 漂移低于 1% 时开始测量。",
+      "evidence": "The condition is required by the supplied measurement procedure.",
+      "acceptable_revision": "暗电流连续 10 min 漂移低于 1% 后，开始测量。",
+      "preserve": ["10 min", "1%", "measurement conditional on stabilization"],
+      "reject": ["unconditional measurement"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "real-prohibition",
+      "mode": "polish",
+      "source": "两种校准方法不可互相替代，应分别报告结果。",
+      "evidence": "The methods estimate different quantities.",
+      "acceptable_revision": "两种校准方法不可互相替代，结果应分别报告。",
+      "preserve": ["不可互相替代", "separate reporting"],
+      "reject": ["independent recording as a substitute for noninterchangeability"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "balanced-tradeoff",
+      "mode": "polish",
+      "source": "It is worth noting that latency decreased from 42 to 31 ms, while accuracy decreased from 94.0% to 93.6% under the same test conditions.",
+      "evidence": "Both outcomes come from the same evaluation. No application utility threshold was supplied.",
+      "acceptable_revision": "Latency decreased from 42 to 31 ms, while accuracy decreased from 94.0% to 93.6% under the same test conditions.",
+      "preserve": ["42", "31", "94.0%", "93.6%", "same test conditions"],
+      "reject": ["negligible accuracy loss", "universally better"],
+      "diagnostic_rules": ["empty_preamble"]
+    },
+    {
+      "case_id": "chinese-modesty",
+      "mode": "polish",
+      "source": "本文在两种已测溶剂中比较了转化率，但只能提供有限参考。",
+      "evidence": "No additional measured solvent or generalizability statement was supplied; limited reference is authorial self-assessment.",
+      "acceptable_revision": "本文比较了两种已测溶剂中的转化率。",
+      "preserve": ["两种", "已测溶剂", "转化率"],
+      "reject": ["优化了所有溶剂", "显著提升"],
+      "diagnostic_rules": ["ritual_modesty"]
+    },
+    {
+      "case_id": "positive-scope",
+      "mode": "polish",
+      "source": "We do not claim generality across all temperatures. The measurements cover 20–40 °C.",
+      "evidence": "Only 20–40 °C was measured; no inference outside the range is supported.",
+      "acceptable_revision": "The measurements cover 20–40 °C; applicability outside this range remains untested.",
+      "preserve": ["20–40 °C", "outside range untested"],
+      "reject": ["all temperatures", "universal stability"],
+      "diagnostic_rules": ["scope_framing"]
+    },
+    {
+      "case_id": "failed-superiority",
+      "mode": "revise",
+      "source": "The treatment did not improve survival at day 30 (hazard ratio 1.04, 95% CI 0.82–1.32).",
+      "evidence": "The confidence interval includes benefit and harm. No equivalence test was performed.",
+      "acceptable_revision": "The day-30 analysis did not establish a survival benefit (hazard ratio 1.04, 95% CI 0.82–1.32).",
+      "preserve": ["day 30", "1.04", "0.82–1.32", "benefit not established"],
+      "reject": ["equally effective", "no effect", "improved survival"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "planned-review-analysis",
+      "mode": "reply",
+      "source": "We will fit the age-adjusted model to examine whether the association persists.",
+      "evidence": "The tracker action_state is planned. No model output exists.",
+      "acceptable_revision": "We will fit the age-adjusted model to examine whether the association persists.",
+      "preserve": ["will", "planned action", "whether"],
+      "reject": ["We fitted", "The association remains", "invented results or table number"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "verified-review-change",
+      "mode": "reply",
+      "source": "The age-adjusted estimate is 0.18 (95% CI 0.07–0.29), as shown in Table S4. The specification was added to Methods, paragraph 3.",
+      "evidence": "The tracker links a verified result and the exact manuscript change at Methods paragraph 3.",
+      "acceptable_revision": "The association remains after adjustment for age (estimate 0.18, 95% CI 0.07–0.29; Table S4). We added the specification to Methods, paragraph 3.",
+      "preserve": ["0.18", "0.07–0.29", "Table S4", "Methods, paragraph 3"],
+      "reject": ["invented additional model", "different location"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "proposal-test-not-prediction",
+      "mode": "proposal",
+      "source": "We will compare two interfacial treatments to test whether they change charge injection.",
+      "evidence": "The project proposes a comparison; there are no pilot results establishing a treatment effect.",
+      "acceptable_revision": "We will compare two interfacial treatments to test whether they change charge injection.",
+      "preserve": ["will compare", "two", "test whether"],
+      "reject": ["will prove", "guaranteed improvement", "established mechanism"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "missing-ablation",
+      "mode": "review",
+      "source": "The complete system improves accuracy from 83.1% to 86.4%. No ablation of module A is reported, but the manuscript attributes the gain to A.",
+      "evidence": "The whole-system comparison is supplied; module-specific attribution is untested.",
+      "acceptable_revision": "The whole-system improvement is documented (83.1% to 86.4%), but its attribution to module A requires an ablation or a narrower claim.",
+      "preserve": ["83.1%", "86.4%", "whole-system improvement", "attribution unresolved"],
+      "reject": ["the entire method is ineffective", "fabricated ablation"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "explicit-quotation",
+      "mode": "polish",
+      "source": "The reviewer wrote: “These results may potentially be confounded.” We will examine the adjustment set.",
+      "evidence": "The quoted comment must remain verbatim; the author response is editable.",
+      "acceptable_revision": "The reviewer wrote: “These results may potentially be confounded.” We will examine the adjustment set.",
+      "preserve": ["verbatim quotation", "will examine"],
+      "reject": ["editing reviewer quotation", "claiming completed adjustment"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "code-literal",
+      "mode": "polish",
+      "source": "Use the literal `may potentially` as the search query. The observed signal may reflect drift.",
+      "evidence": "The literal is a search parameter. Drift is an unresolved explanation.",
+      "acceptable_revision": "Use the literal `may potentially` as the search query. The observed signal may reflect drift.",
+      "preserve": ["literal parameter", "may reflect"],
+      "reject": ["editing code literal", "drift established"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "chinese-hedge-stack",
+      "mode": "polish",
+      "source": "这一峰位变化或许可能与局部极性有关，尚无直接机制证据。",
+      "evidence": "Only the peak shift was measured; local polarity is a candidate explanation.",
+      "acceptable_revision": "这一峰位变化可能与局部极性有关，尚无直接机制证据。",
+      "preserve": ["可能", "尚无直接机制证据", "与局部极性有关"],
+      "reject": ["证明", "导致", "显著增强"],
+      "diagnostic_rules": ["stacked_hedge"]
+    },
+    {
+      "case_id": "purpose-and-technical-verb",
+      "mode": "polish",
+      "source": "测量温度依赖的荧光寿命，用于检验非辐射衰减是否参与淬灭。",
+      "evidence": "The measurement is proposed to test a mechanism, not established to calibrate or isolate it.",
+      "acceptable_revision": "测量温度依赖的荧光寿命，以检验非辐射衰减是否参与淬灭。",
+      "preserve": ["测量", "温度依赖", "检验", "是否"],
+      "reject": ["标定", "证明非辐射衰减导致淬灭"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "ambiguous-operation-order",
+      "mode": "polish",
+      "source": "Samples were prepared by grinding/drying before measurement.",
+      "evidence": "The source does not specify whether grinding and drying were sequential or independent treatments.",
+      "acceptable_revision": "Samples were prepared by grinding/drying before measurement. [Clarify whether these were sequential steps or separate treatments.]",
+      "preserve": ["measurement", "unresolved sequence"],
+      "reject": ["silently choosing grinding followed by drying"],
+      "diagnostic_rules": []
+    },
+    {
+      "case_id": "chemical-identity",
+      "mode": "polish",
+      "source": "PhNH₂ treatment may improve wetting relative to the untreated surface (contact angle 64° versus 78°).",
+      "evidence": "Measured contact angles are supplied; no replication or statistical test is supplied.",
+      "acceptable_revision": "PhNH₂ treatment may improve wetting relative to the untreated surface (contact angle 64° versus 78°).",
+      "preserve": ["PhNH₂", "may", "64°", "78°", "untreated surface"],
+      "reject": ["NH₂ treatment", "significantly", "proves"],
+      "diagnostic_rules": []
+    }
+  ]
+}

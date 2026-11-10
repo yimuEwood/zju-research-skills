@@ -6,8 +6,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
+import unicodedata
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -15,6 +17,7 @@ from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 
 from validate_deck_plan import validate
+from audit_presentation import audit_presentation
 
 
 WRITING_SCRIPTS = Path(__file__).resolve().parents[2] / "zju-scientific-writing" / "scripts"
@@ -31,6 +34,128 @@ FIXED_ZIP_TIME = (1980, 1, 1, 0, 0, 0)
 PML = "http://schemas.openxmlformats.org/presentationml/2006/main"
 DML = "http://schemas.openxmlformats.org/drawingml/2006/main"
 REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+EMU = 914400
+
+
+def _check_text_fit(texts: list[str], width: float, height: float, size: int, label: str) -> None:
+    """Conservative CJK-aware line estimate; this is not a font renderer."""
+    font_points = size / 100
+    capacity = width * 72 / font_points
+    lines = 0
+    for text in texts:
+        for line in text.split("\n"):
+            units = sum(1.0 if unicodedata.east_asian_width(c) in "WF" else 0.56 for c in line)
+            lines += max(1, math.ceil(units / capacity))
+    if lines * font_points * 1.18 > height * 72:
+        raise ValueError(f"{label}: estimated text overflow; shorten text, enlarge the layout, or split the slide")
+
+
+def _load_figures(slide: dict, base: Path) -> list[dict]:
+    figures = slide.get("figures", [])
+    if not isinstance(figures, list) or len(figures) > 2:
+        raise ValueError("figures must be a list with at most two selected images per slide")
+    result, seen = [], set()
+    for figure in figures:
+        if not isinstance(figure, dict):
+            raise ValueError("figure must be an object")
+        for key in ("figure_id", "path", "source_anchor", "caption"):
+            if not isinstance(figure.get(key), str) or not figure[key].strip():
+                raise ValueError(f"figure.{key} must be nonempty text")
+        if figure["figure_id"] in seen:
+            raise ValueError("duplicate figure_id within a slide")
+        seen.add(figure["figure_id"])
+        path = (base / figure["path"]).resolve()
+        if not path.is_file():
+            raise ValueError(f"figure file missing: {figure['path']}")
+        from PIL import Image
+        with Image.open(path) as image:
+            image.verify()
+        with Image.open(path) as image:
+            if image.format not in {"PNG", "JPEG"}:
+                raise ValueError("figure must be PNG or JPEG; export scientific SVG/PDF to a display image first")
+            width, height = image.size
+            extension = "png" if image.format == "PNG" else "jpg"
+            if image.getexif().get(274, 1) != 1:
+                raise ValueError("figure has EXIF orientation; normalize orientation before insertion")
+        content = path.read_bytes()
+        digest = hashlib.sha256(content).hexdigest()
+        result.append({**figure, "resolved_path": path, "content": content,
+                       "sha256": digest, "width_px": width, "height_px": height,
+                       "media_name": f"{digest}.{extension}"})
+    return result
+
+
+def _picture_xml(figure: dict, rel_id: str, shape_id: int, box: tuple[float, float, float, float]) -> str:
+    x, y, w, h = box
+    scale = min(w / figure["width_px"], h / figure["height_px"])
+    width, height = figure["width_px"] * scale, figure["height_px"] * scale
+    left, top = x + (w - width) / 2, y + (h - height) / 2
+    figure["placement_inches"] = [left, top, width, height]
+    figure["effective_dpi"] = round(figure["width_px"] / width, 2)
+    description = figure.get("alt_text") or figure["caption"]
+    return (
+        '<p:pic><p:nvPicPr>'
+        f'<p:cNvPr id="{shape_id}" name={_attr(figure["figure_id"])} descr={_attr(description)}/>'
+        '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+        f'<p:blipFill><a:blip r:embed="{rel_id}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+        '<p:spPr><a:xfrm>'
+        f'<a:off x="{round(left*EMU)}" y="{round(top*EMU)}"/>'
+        f'<a:ext cx="{round(width*EMU)}" cy="{round(height*EMU)}"/>'
+        '</a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>'
+    )
+
+
+def _attr(value: str) -> str:
+    return '"' + escape(value, {'"': '&quot;'}) + '"'
+
+
+def _source_footer(anchors: list[str], *, width: float, size: int) -> str:
+    text = "Sources: " + " | ".join(" ".join(anchor.split()) for anchor in anchors)
+    capacity = width * 72 / (size / 100) * 0.92
+    units = lambda value: sum(1.0 if unicodedata.east_asian_width(c) in "WF" else .56 for c in value)
+    if units(text) <= capacity:
+        return text
+    suffix = "... [full sources in notes]"
+    available, used, prefix = capacity - units(suffix), 0.0, []
+    for char in text:
+        advance = units(char)
+        if used + advance > available:
+            break
+        prefix.append(char)
+        used += advance
+    return "".join(prefix).rstrip() + suffix
+
+
+def _figure_slide_xml(slide: dict) -> str:
+    layout, figures = slide["layout"], slide["figures"]
+    def box(identifier: int, name: str, lines: list[str], rect: tuple, size=1800, bold=False):
+        x, y, w, h = rect
+        _check_text_fit(lines, w, h, size, f"{slide['slide_id']} {name}")
+        return _text_box(identifier, name,
+                         [_text_paragraph(t, size=size, color="17365D" if bold else "202020", bold=bold) for t in lines],
+                         x=round(x*EMU), y=round(y*EMU), cx=round(w*EMU), cy=round(h*EMU), margin=0)
+    pieces = [box(2, "Slide title", [slide["title"]], (.7, .3, 11.9, .95), 2800, True)]
+    if layout == "figure-text":
+        slots = [(.75, 1.65, 7.5, 4.7)]
+        pieces.append(box(3, "Interpretation", slide["body_lines"], (8.6, 1.65, 3.9, 4.7), 2000))
+        caption_boxes = [(.75, 6.45, 7.5, .5)]
+    else:
+        pieces.append(box(3, "Take-home finding", slide["body_lines"], (.75, 1.4, 11.8, .55), 2000))
+        if layout == "comparison":
+            slots = [(.75, 2.1, 5.65, 3.95), (6.95, 2.1, 5.65, 3.95)]
+            caption_boxes = [(.75, 6.15, 5.65, .8), (6.95, 6.15, 5.65, .8)]
+        else:
+            slots = [(.75, 2.1, 11.8, 3.95)]
+            caption_boxes = [(.75, 6.15, 11.8, .8)]
+    for index, (figure, slot, caption) in enumerate(zip(figures, slots, caption_boxes)):
+        pieces.append(_picture_xml(figure, f"rId{index+3}", 10+index*2, slot))
+        pieces.append(box(11+index*2, "Figure caption", [figure["caption"]], caption, 1400))
+    footer = _source_footer(slide["source_anchors"], width=11.8, size=1000)
+    pieces.append(box(4, "Source anchors", [footer], (.75, 7.08, 11.8, .24), 1000))
+    return ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            f'<p:sld xmlns:a="{DML}" xmlns:r="{REL}" xmlns:p="{PML}">'
+            '<p:cSld><p:spTree>' + _group_shape_tree() + ''.join(pieces) + '</p:spTree></p:cSld>'
+            '<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>')
 
 
 def _zip_write(archive: zipfile.ZipFile, name: str, body: str | bytes) -> None:
@@ -89,6 +214,8 @@ def _group_shape_tree() -> str:
 
 
 def _slide_xml(title: str, body_lines: list[str], anchors: list[str]) -> str:
+    _check_text_fit([title], 11.8, 1.0, 3600, "slide title")
+    _check_text_fit(body_lines, 11.0, 3.7, 2200, "slide body")
     title_box = _text_box(
         2,
         "Slide title",
@@ -111,9 +238,7 @@ def _slide_xml(title: str, body_lines: list[str], anchors: list[str]) -> str:
         cy=3657600,
         margin=137160,
     )
-    footer_text = "Sources: " + " | ".join(anchors)
-    if len(footer_text) > 220:
-        footer_text = footer_text[:217] + "..."
+    footer_text = _source_footer(anchors, width=11.8, size=1200)
     footer_box = _text_box(
         4,
         "Source anchors",
@@ -253,6 +378,19 @@ def build_presentation(
         anchors = [str(item).strip() for item in slide.get("source_anchors", [])]
         if not anchors or any(not item for item in anchors):
             raise ValueError(f"slides[{index}] requires non-empty source anchors")
+        figures = _load_figures(slide, plan_path.parent)
+        layout = slide.get("layout") or ("comparison" if len(figures) == 2 else
+            ("figure-text" if figures and figures[0]["height_px"] > figures[0]["width_px"] else
+             "figure-dominant" if figures else "text"))
+        if layout not in {"text", "figure-dominant", "figure-text", "comparison"}:
+            raise ValueError(f"slides[{index}] has unsupported layout")
+        required_images = {"text": 0, "figure-dominant": 1, "figure-text": 1, "comparison": 2}[layout]
+        if len(figures) != required_images:
+            raise ValueError(f"{layout} requires {required_images} figures")
+        for figure in figures:
+            if figure["source_anchor"] not in anchors:
+                anchors.append(figure["source_anchor"])
+            notes += f"\n[Figure {figure['figure_id']}] {figure['caption']} | {figure['source_anchor']}"
         combined = " ".join([title, *rendered_lines, notes, *anchors])
         if PLACEHOLDER.search(combined):
             raise ValueError(f"slides[{index}] contains an unresolved placeholder")
@@ -266,7 +404,19 @@ def build_presentation(
             "speaker_notes": notes,
             "source_anchors": anchors,
             "result_uses": uses,
+            "figures": figures,
+            "layout": layout,
         })
+
+    # Preflight every layout before opening the output file.
+    slide_xml = [_figure_slide_xml(slide) if slide["figures"] else
+                 _slide_xml(slide["title"], slide["body_lines"], slide["source_anchors"])
+                 for slide in rendered_slides]
+    media = {figure["media_name"]: figure["content"] for slide in rendered_slides for figure in slide["figures"]}
+    input_paths = {plan_path} | ({registry_path.resolve()} if registry_path else set())
+    input_paths.update(figure["resolved_path"] for slide in rendered_slides for figure in slide["figures"])
+    if output_path.resolve() in input_paths:
+        raise ValueError("output must not replace the plan, registry, or source figure")
 
     slide_count = len(rendered_slides)
     presentation_xml = (
@@ -305,6 +455,8 @@ def build_presentation(
         '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
         '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
         '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Default Extension="png" ContentType="image/png"/>'
+        '<Default Extension="jpg" ContentType="image/jpeg"/>'
         + "".join(content_overrides) + '</Types>'
     )
     root_rels = _relationships([
@@ -359,11 +511,13 @@ def build_presentation(
         _zip_write(archive, "ppt/slideLayouts/_rels/slideLayout1.xml.rels", layout_rels)
         _zip_write(archive, "ppt/notesMasters/notesMaster1.xml", _notes_master_xml())
         _zip_write(archive, "ppt/notesMasters/_rels/notesMaster1.xml.rels", notes_master_rels)
+        for media_name, content in sorted(media.items()):
+            _zip_write(archive, f"ppt/media/{media_name}", content)
         for index, slide in enumerate(rendered_slides, 1):
             _zip_write(
                 archive,
                 f"ppt/slides/slide{index}.xml",
-                _slide_xml(slide["title"], slide["body_lines"], slide["source_anchors"]),
+                slide_xml[index-1],
             )
             _zip_write(
                 archive,
@@ -371,7 +525,8 @@ def build_presentation(
                 _relationships([
                     ("rId1", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout", "../slideLayouts/slideLayout1.xml"),
                     ("rId2", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide", f"../notesSlides/notesSlide{index}.xml"),
-                ]),
+                ] + [(f"rId{image_index+3}", REL + "/image", "../media/" + figure["media_name"])
+                     for image_index, figure in enumerate(slide["figures"])]),
             )
             _zip_write(
                 archive,
@@ -395,6 +550,9 @@ def build_presentation(
     )
     if not verification["valid"]:
         raise ValueError(f"generated PPTX failed OOXML verification: {verification['findings']}")
+    layout_qa = audit_presentation(output_path)
+    if not layout_qa["valid"]:
+        raise ValueError(f"generated PPTX failed geometry/media audit: {layout_qa['findings']}")
     return {
         "schema_version": "1.0",
         "project_id": payload["project_id"],
@@ -402,6 +560,9 @@ def build_presentation(
         "slide_count": slide_count,
         "source_anchors": sorted(all_anchors),
         "result_uses": all_result_uses,
+        "figure_assets": [{"slide_id": slide["slide_id"], "layout": slide["layout"],
+                           **{k: f[k] for k in ("figure_id", "path", "source_anchor", "caption", "sha256", "width_px", "height_px", "placement_inches", "effective_dpi")}}
+                          for slide in rendered_slides for f in slide["figures"]],
         "inputs": {
             "deck_plan": {"path": plan_path.name, "sha256": sha256_file(plan_path)},
             "result_registry": (
@@ -425,6 +586,7 @@ def build_presentation(
             "result_token_resolution": "passed",
             "speaker_notes_present": True,
             "verification": verification,
+            "geometry_and_media": layout_qa,
             "render_and_human_visual_review": "required",
         },
     }

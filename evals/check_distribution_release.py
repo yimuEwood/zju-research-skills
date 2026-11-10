@@ -19,7 +19,7 @@ from typing import Any
 import yaml
 
 
-EXPECTED_VERSION = "1.1.0"
+EXPECTED_VERSION = "1.2.0"
 EXPECTED_SKILLS = 20
 TEXT_SUFFIXES = {
     ".cfg",

@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Locate editorial candidates in UTF-8 prose without rewriting scientific claims.
+
+Offsets are zero-based Python Unicode character offsets, end exclusive. Findings
+are prompts for editorial review, not errors, quality scores, or scientific QA.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+
+RULES = (
+    (
+        "stacked_hedge",
+        re.compile(r"\b(may|might|could)\s+(?:(?:potentially|possibly|perhaps)\s+)*(?:potentially|possibly|perhaps)\b", re.I),
+        "Several qualifiers may express the same uncertainty.",
+        "Consider one qualifier if it preserves the original proposition and uncertainty.",
+    ),
+    (
+        "stacked_hedge",
+        re.compile(r"(?:或许\s*可能|可能\s*或许|也许\s*可能|可能\s*也许)"),
+        "相邻保留词可能表达同一层不确定性。",
+        "根据证据保留一层必要限定；不要把推测改成定论。",
+    ),
+    (
+        "empty_preamble",
+        re.compile(r"\b(?:it is worth noting that|it should be noted that|to be clear)\b", re.I),
+        "This preamble may delay the substantive point.",
+        "Remove only the preamble if the remaining statement is complete and accurate.",
+    ),
+    (
+        "empty_preamble",
+        re.compile(r"(?:值得注意的是|需要特别指出的是|有必要强调的是)"),
+        "这段引导语可能没有增加实质信息。",
+        "直接呈现后面的发现或论点；保留确实需要强调的比较。",
+    ),
+    (
+        "ritual_modesty",
+        re.compile(r"\b(?:merely attempts? to|only a modest (?:attempt|contribution)|offers? only limited insights?)\b", re.I),
+        "Vague self-assessment can obscure the actual contribution.",
+        "State the supplied action, finding, and scope; retain a genuine exploratory status.",
+    ),
+    (
+        "ritual_modesty",
+        re.compile(r"(?:仅仅做了初步尝试|只能提供(?:一些)?有限参考|仍有很大提升空间)"),
+        "笼统的自我评价没有说明研究做了什么。",
+        "用原稿已有的工作和发现替代；确为初步结果时保留其探索性质。",
+    ),
+    (
+        "scope_framing",
+        re.compile(r"\b(?:we do not claim|this (?:study|paper) does not claim|this (?:study|paper) is not intended to)\b", re.I),
+        "Negative framing may be clearer as an explicit study scope.",
+        "Check the whole claim. Keep real exclusions and use positive scope only if the draft supplies it.",
+    ),
+    (
+        "scope_framing",
+        re.compile(r"(?:本文并不声称|我们并不声称|本文并非旨在|本文无意)"),
+        "先说明实际研究范围可能更直接。",
+        "保留真实排除条件；没有提供正面范围时不要自行补造。",
+    ),
+)
+
+
+def _protected_spans(text: str) -> list[tuple[int, int, str]]:
+    """Protect Markdown fences/quotes, inline code, and explicit quotations."""
+    spans: list[tuple[int, int, str]] = []
+    offset = 0
+    fence: tuple[str, int, int] | None = None
+    for line in text.splitlines(keepends=True):
+        opening = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if fence:
+            char, length, start = fence
+            if re.match(rf"^ {{0,3}}{re.escape(char)}{{{length},}}\s*$", line.rstrip("\r\n")):
+                spans.append((start, offset + len(line), "fenced_code"))
+                fence = None
+        elif opening:
+            marker = opening.group(1)
+            fence = (marker[0], len(marker), offset)
+        elif re.match(r"^\s*>", line):
+            spans.append((offset, offset + len(line), "blockquote"))
+        offset += len(line)
+    if fence:
+        spans.append((fence[2], len(text), "fenced_code"))
+    for pattern, kind in (
+        (r"(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)", "inline_code"),
+        (r'''"[^"\n]*"|“[^”\n]*”|「[^」\n]*」|『[^』\n]*』|‘[^’\n]*’|(?<!\w)'[^'\n]+'(?!\w)''', "quotation"),
+    ):
+        for match in re.finditer(pattern, text):
+            spans.append((match.start(), match.end(), kind))
+    return sorted(set(spans))
+
+
+def diagnose(text: str) -> dict[str, Any]:
+    if not isinstance(text, str):
+        raise ValueError("input must be Unicode text")
+    protected = _protected_spans(text)
+    findings: list[dict[str, Any]] = []
+    for rule_id, pattern, reason, hint in RULES:
+        for match in pattern.finditer(text):
+            start, end = match.span()
+            if any(start < right and end > left for left, right, _ in protected):
+                continue
+            line_start = text.rfind("\n", 0, start) + 1
+            line_end = text.find("\n", end)
+            if line_end < 0:
+                line_end = len(text)
+            candidate: str | None = None
+            if rule_id == "stacked_hedge":
+                candidate = match.group(1) if match.lastindex else match.group(0)[:2]
+            elif rule_id == "empty_preamble":
+                candidate = ""
+            findings.append({
+                "rule_id": rule_id,
+                "start": start,
+                "end": end,
+                "text": match.group(0),
+                "line": text.count("\n", 0, start) + 1,
+                "column": start - line_start + 1,
+                "context": text[line_start:line_end],
+                "reason": reason,
+                "revision_hint": hint,
+                "candidate_phrase": candidate,
+                "action": "review_in_context",
+            })
+    findings.sort(key=lambda item: (item["start"], item["end"], item["rule_id"]))
+    return {
+        "schema_version": "1.0",
+        "source_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+        "offset_unit": "unicode_code_point",
+        "offset_convention": "zero_based_end_exclusive",
+        "findings": findings,
+        "protected_spans": [{"start": a, "end": b, "kind": c} for a, b, c in protected],
+        "scope": "Phrase triage only; no rewrite, quality score, or claim-validity assessment.",
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--input", required=True, type=Path, help="UTF-8 plain text or Markdown")
+    parser.add_argument("--output", type=Path, help="JSON report; defaults to stdout")
+    args = parser.parse_args()
+    if args.output and args.output.resolve() == args.input.resolve():
+        parser.error("output must differ from input; this tool does not rewrite the source")
+    try:
+        # Preserve original newline characters so offsets point into the file as read.
+        text = args.input.read_bytes().decode("utf-8")
+        report = diagnose(text)
+        payload = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
+        if args.output:
+            args.output.write_text(payload, encoding="utf-8")
+        else:
+            print(payload, end="")
+    except (OSError, UnicodeError, ValueError) as exc:
+        parser.error(str(exc))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

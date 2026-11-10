@@ -1,5 +1,5 @@
 schema_version: "1.1"
-snapshot_date: "2026-08-15"
+snapshot_date: "2026-11-10"
 distillation_policy:
   - "Write original concise workflows; do not vendor complete upstream skills."
   - "Preserve attribution, pinned commits, and license boundaries."
@@ -8,6 +8,45 @@ distillation_policy:
   - "Do not adapt noncommercial or share-alike material into the Apache-2.0 bundle; record it as inspected-only."
 
 sources:
+  - id: anti-defensive-writing-20261110
+    repository: "https://github.com/Kiterlin/anti-defensive-writing"
+    commit: "f516147d017a3fe43ae99192cb89d8261b0c8679"
+    license: "MIT; Copyright (c) 2026 Kiterlin"
+    consulted_paths: ["SKILL.md", "LICENSE", "README.md"]
+    adaptation: "Original concise bilingual guidance for claim-first paragraphs, positive scope, calibrated hedging, concrete tradeoffs, Chinese technical prerequisites, and evidence-led reviewer replies. Examples and diagnostic code are newly written; scientific uncertainty and adverse findings remain explicit."
+
+  - id: k-dense-paper-lookup-20261110
+    repository: "https://github.com/K-Dense-AI/scientific-agent-skills"
+    commit: "2d2065fb4520fa3f3f2bcf61cff26ec8b7eba4b5"
+    license: "MIT"
+    consulted_paths: ["skills/paper-lookup/SKILL.md", "skills/paper-lookup/references/semantic-scholar.md", "LICENSE.md"]
+    adaptation: "Citation-neighborhood discovery and bounded provider routing ideas; independent implementation of forward/backward Semantic Scholar graph retrieval with recorded-response tests. This supplements, rather than replaces, the earlier pinned K-Dense source."
+
+  - id: aris-research-wiki-20261110
+    repository: "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep"
+    commit: "8f3110718259d9b804e2a71e8edc0e7887ddeac4"
+    license: "MIT; Copyright (c) 2026 wanshuiyin"
+    consulted_paths: ["skills/research-wiki/SKILL.md", "LICENSE"]
+    adaptation: "Original local research-brief executor connecting mission evidence, decisions, failed or interrupted attempts, open questions, and context-specific reuse. No upstream automation loop or global failed-idea banlist is copied."
+
+  - id: nature-paper2ppt-20261110
+    repository: "https://github.com/Yuan1z0825/nature-skills"
+    commit: "a1a8220366e82ecd8584ea3d7f46cb3969f4b018"
+    license: "Apache-2.0"
+    consulted_paths:
+      - "LICENSE"
+      - "skills/nature-paper2ppt/SKILL.md"
+      - "skills/nature-paper2ppt/references/figure-assets.md"
+      - "skills/nature-paper2ppt/references/design-and-layout.md"
+    adaptation: "Evidence-first slide narratives, paper-type-specific arcs, selected-figure extraction, aspect-aware layouts, source labels, speaker notes, and corrective layout review. New PDF crop, image embedding and PPTX audit code is original and preserves existing ZJU deck-plan/result-registry interfaces."
+
+  - id: deepmind-science-skills-survey-20261110
+    repository: "https://github.com/google-deepmind/science-skills"
+    commit: "4de6786171f1479026da5d3a00f110703c8ba35e"
+    license: "Apache-2.0 software; CC-BY-4.0 other materials; source-specific data terms"
+    consulted_paths: ["README.md", "SKILL_LICENSES.md"]
+    adaptation: "Survey only. No text, code, or skill instructions incorporated; domain tool coverage recorded as a future integration candidate."
+
   - id: nature-skills
     repository: "https://github.com/Yuan1z0825/nature-skills"
     commit: "1ea82ffff20f40077bf84b74182f55eeaf3d111d"

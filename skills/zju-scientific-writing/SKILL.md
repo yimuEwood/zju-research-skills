@@ -13,7 +13,9 @@ Write from an evidence ledger. Improve reasoning and language without manufactur
 - `revise`: change scientific organization, argument, scope, or interpretation in an existing manuscript; record claim and result impacts explicitly.
 - `polish`: improve existing prose while preserving scientific meaning, numeric values, direction, uncertainty, and citation scope.
 
-State the mode at the start. If a request mixes them, separate the drafted passages from edits to supplied text. Read `references/writing-modes.md` and `references/claim-evidence-ledger.md`.
+Select the mode before editing. Name it when useful; if the user requests only revised prose, return the prose directly. If a request mixes modes, distinguish drafted passages from edits to supplied text. Read `references/writing-modes.md` and `references/claim-evidence-ledger.md`.
+
+For drafting, language editing, or requests for more direct/natural prose, read `references/direct-scientific-prose.md`. Lead with the finding or argument, express warranted uncertainty precisely, and replace empty modesty with supplied evidence. A local polish request needs usable revised prose and consequential notes; keep internal ledgers proportional to the task.
 
 ## Workflow
 
@@ -26,7 +28,7 @@ State the mode at the start. If a request mixes them, separate the drafted passa
 
    `python scripts/check_writing_contract.py --input writing-contract.json --output writing-contract-report.json`
 
-4. In `draft` mode, build the argument in this order: question/gap, approach, result with magnitude and uncertainty, interpretation within design, limitation, implication. Keep methods reproducible and results separate from discussion. A metric-only Results subsection without a contribution/evidence mapping remains incomplete.
+4. In `draft` mode, build the argument around the question, approach, result with magnitude and uncertainty, and interpretation within design. Explain each experiment's role in efficacy, mechanism, alternatives, or applicability. Keep essential qualifications next to their claims; place fuller limitations where they help interpretation. Keep methods reproducible and results separate from discussion. A metric-only Results subsection without a contribution/evidence mapping remains incomplete.
 5. In `revise` mode, make a section-level change plan, record which claim/result IDs each move affects, revise the argument, and emit before/after claim scope plus follow-up edits required in the Abstract, figures/tables, Methods, supplement, and response letter.
 6. In `polish` mode, create an invariant list for numbers, units, group labels, direction, statistical qualifiers, gene/protein/chemical notation, and citations. Edit against those invariants and report any substantive change separately.
    When structured assertion ledgers exist, run `python scripts/validate_mode_fidelity.py writing-mode.json`. In `polish`, preserve the exact assertion set and factual signatures. In `draft`, require every output assertion to bind to verified literature or author data.
@@ -35,6 +37,8 @@ State the mode at the start. If a request mixes them, separate the drafted passa
 8. Audit every sentence for evidence, scope, causality, statistical wording, and citation placement. Invoke `$zju-reference-audit` for unresolved references and `$zju-statistics-audit` for statistical claims.
 9. Before using `submission_ready`, create a reviewer-objection register covering novelty, validity, scope, reproducibility, statistics, and editorial fit. All objections must be resolved, accepted as bounded limitations, or explicitly open; open objections block the readiness label.
 10. Return the revised text plus a change/evidence report. Mark placeholders such as `[AUTHOR DATA REQUIRED]` rather than filling gaps plausibly.
+
+For long text drafts, optionally locate repeated hedge stacks, empty preambles, and defensive framing with `python scripts/diagnose_prose.py --input draft.md --output prose-diagnostics.json`. Review its spans in context; the diagnostic does not edit the draft or decide how certain a scientific claim should be.
 
 For a finalized source-complete artifact, render constrained Markdown or structured JSON plus an optional canonical result registry into a real DOCX:
 
@@ -56,4 +60,6 @@ If the source passage or author data is absent, do not produce revised prose and
 
 ## Output Contract
 
-Return: mode and scope, evidence-bound text, contribution-to-results map, claim-to-`result_id` map, cross-artifact follow-up map for revise mode, unresolved placeholders, claim-evidence exceptions, result-registry consistency status, reviewer-readiness status when requested, and material-change log. When artifact generation is requested and inputs are complete, also return the DOCX and its manifest; keep OOXML package verification separate from visual render QA. For polish mode, explicitly confirm whether numbers, direction, significance, units, and citations were preserved.
+For a local paragraph, caption, poster, or language-only edit, return the revised text first and only consequential notes. Compare facts internally; use supplied evidence/result IDs when available without requiring the user to build a new ledger or registry for a sentence edit. Honor a request for revised prose only.
+
+For a manuscript draft, substantive multi-section revision, or consistency audit, return mode and scope, evidence-bound text, contribution-to-results map, claim-to-`result_id` map, cross-artifact follow-up map for revise mode, unresolved placeholders, claim-evidence exceptions, result-registry consistency status, reviewer-readiness status when requested, and material-change log. When artifact generation is requested and inputs are complete, also return the DOCX and its manifest; keep OOXML package verification separate from visual render QA. In a requested polish report, confirm whether numbers, direction, significance, units, and citations were preserved.

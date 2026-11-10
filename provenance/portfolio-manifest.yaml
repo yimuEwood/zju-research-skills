@@ -1,23 +1,24 @@
 schema_version: "1.2"
-plugin_version: "1.1.0"
-snapshot_date: "2026-08-15"
+plugin_version: "1.2.0"
+snapshot_date: "2026-11-10"
 total_skills: 20
 distribution_status: stable
 portfolio_status: beta
 stable_promotion_suspended: true
 
 current_release_engineering:
-  release: "1.1.0"
+  release: "1.2.0"
   mission_schema: "1.1"
   artifact_contract: "local file, containment, SHA-256, producer step, supported format, and bound receipt"
   human_gate_contract: "mission decision plus caller-supplied state-bound approval receipt"
   evaluation_status: "protocol v3 covers all twenty skills; L1 and L2 are complete, while independently administered L3/L4 remain pending, so the official score remains null"
-  local_verification: "296 tests discovered and passed locally with the optional upstream cache present; clean checkout requires 295 passes and skips one optional upstream-cache integrity check; 68 core-plus-pack scripts scanned with zero findings under the current static rules; 20/20 core Skills passed quick_validate"
+  local_verification: "362 tests discovered; local release run requires all 362 with the optional upstream cache present; clean checkout requires 361 passes and skips one optional upstream-cache integrity check; 73 core-plus-pack scripts scanned with zero findings; 20/20 core Skills passed quick_validate"
   distribution_qualification: "provenance/distribution-release-v1.json"
   capability_boundary: "Portfolio capability status remains beta and the official score remains null until protocol-v3 L3/L4 and independent frozen-holdout evidence are complete."
 
 current_capability_upgrade:
   focus: "deeper research reasoning and cross-skill handoffs, not additional skill count"
+  november_distillation: "Evidence-calibrated bilingual writing and reviewer replies; directional citation-neighborhood discovery; context-aware research-memory briefs preserving failed attempts and unresolved evidence; figure-integrated PPTX with selected-page PDF crops and geometry/media checks."
   discovery_chain: "five-view query design, domain templates, citation expansion, saturation assessment, source packages, argument spines, conflict matrices, and discriminating hypotheses"
   analysis_chain: "design-analysis handoff, domain decision maps, canonical result registry, and result-linked writing, figures, data statements, review, and response"
   translation_chain: "evidence-to-work-package proposal compilation and research-to-invention mapping"

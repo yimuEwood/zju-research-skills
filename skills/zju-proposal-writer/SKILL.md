@@ -16,6 +16,7 @@ Build the case, evidence, and executable plan before writing persuasive paragrap
 Choose `compose`, `revise`, or `audit`. Obtain the current official call/template, scheme, language, page/word limits, evaluation criteria, deadline, applicant role, project period, budget rules, and required attachments. Treat the supplied official call as authoritative; never improvise current funding rules.
 
 Read `references/proposal-contract.md` before drafting and `references/scheme-routing.md` for mode, stage, and compliance routing. When evidence or hypothesis artifacts are available, read `references/evidence-to-execution.md` and preserve their IDs through the proposal.
+When drafting or polishing persuasive prose, read `references/direct-proposal-prose.md` to distinguish established evidence, proposed tests, and expected outcomes, and to state the project's contribution without ritual modesty or guaranteed discoveries.
 
 ## Workflow
 

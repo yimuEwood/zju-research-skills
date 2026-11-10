@@ -5,13 +5,15 @@ description: Turn a scientific paper, preprint, thesis chapter, reading note, or
 
 # ZJU Paper to PPT
 
+For a local edit, reuse the existing paper, slide order, terminology, and assets; change the requested slides and affected cross-references. An outline-only request needs an outline, not an unsolicited deck rebuild.
+
 ## Artifact Truth Gate
 
 Treat `deck plan`, `PPTX generated`, and `render QA passed` as separate states. Never claim an actual PPTX, editable elements, speaker notes, source map, or visual QA exists unless the corresponding artifact was created or inspected. When artifact creation is blocked, still return the complete editable-element specification, notes/source-map plan, and render-QA loop, all marked `NOT_GENERATED` or `NOT_INSPECTED`. A supplied count of rendered slides without accessible image files is not visual evidence.
 
 ## Minimum Deck Package
 
-Every response must include the following package, even when source files or artifact generation are blocked:
+For a complete new deck, prepare the following package, including clearly marked gaps when source files or generation are blocked:
 
 - a slide table with `slide_id`, claim/purpose, timing, visual/editable elements, speaker-note objective, citation, and page/figure/table/section anchor; use `SOURCE_REQUIRED` instead of omitting an unavailable anchor;
 - a terminology glossary with the approved Chinese term, retained English term, abbreviation, and consistency note; if no terms are supplied, provide the empty schema and mark it `SOURCE_REQUIRED`;
@@ -36,15 +38,15 @@ Classify the source as `discovery`, `methods`, `resource`, `clinical`, `material
 2. Write a one-sentence take-home message, then build a question-to-evidence arc appropriate to the paper type. Allocate slides from the time budget, including discussion time.
 3. Create a terminology ledger for names, abbreviations, gene/protein labels, materials, datasets, metrics, units, and Chinese translations.
 4. Assign one claim and one audience action to each slide. Link every factual statement, number, and visual to a source anchor; label author interpretation and presenter interpretation separately.
-5. Select figures by evidential value. Preserve labels, scale bars, legends, and panel context; never crop away a qualification or reuse an image without a clear source/license basis.
-6. Draft concise Chinese by default when the user writes Chinese. Keep essential English terms where translation would reduce precision. Put explanation, caveats, and transitions in speaker notes rather than shrinking dense text.
+5. Select the few figures that support the story. Read `references/figure-workflow.md` for selected-page PDF extraction and the executable image/layout contract. Preserve labels, scale bars, legends, and panel context; inspect each crop before insertion. Use full-width evidence, a tall figure with a short explanation, or a two-panel comparison according to the figure's geometry.
+6. Draft concise Chinese by default when the user writes Chinese. Give each result page a specific finding as its title, then show the evidence. Keep technical names consistent; put explanation and transitions in speaker notes. State necessary conditions beside the claim they qualify. Replace vague praise and repetitive summary formulas with the actual result.
 7. Create the actual PPTX with an available presentation workflow. For a source-complete validated JSON deck plan, the deterministic executor can generate a 16:9 PPTX with visible source anchors, speaker notes, registry-resolved values, hashes, and OOXML reopen checks:
 
    `python scripts/build_presentation.py --plan deck-plan.json --registry result-registry.json --output talk.pptx`
 
-   This bounded executor supports text-led evidence decks; it does not replace the richer presentation workflow for image-heavy, template-driven, or complex visual layouts. If the environment cannot produce the required artifact, return a validated deck plan and state that the artifact is not yet generated.
+   The executor supports editable text plus real PNG/JPEG figures in `text`, `figure-dominant`, `figure-text`, and `comparison` layouts. It fits images without stretching or cropping, embeds sources and notes, and estimates text fit before writing. Existing text-only plans remain supported. Use a richer presentation tool for native charts, editable equations, animation, or exact template matching.
 8. Render all slides and inspect them at presentation size. Fix overflow, clipping, alignment, low-resolution crops, inconsistent terms, missing anchors, unreadable axes, and unsupported claims.
-9. Run `scripts/validate_deck_plan.py` on the plan used to generate the deck. Re-open the final PPTX and verify slide count, notes, assets, and output path.
+9. Run `scripts/validate_deck_plan.py` on the plan and `scripts/audit_presentation.py final.pptx --output layout-qa.json` on the final artifact. Correct geometry/media failures, then re-open and inspect the deck. The machine audit does not certify font rendering, crop completeness, or scientific correctness.
 
 ## Incomplete-Input Fallback
 

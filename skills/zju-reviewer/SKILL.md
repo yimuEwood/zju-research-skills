@@ -11,7 +11,7 @@ Review the visible evidence and manuscript logic. Do not impersonate a real revi
 
 Default to `single_review`. Use `panel_review` only when the user explicitly requests multiple reviewers. A panel is mutually blind only if each reviewer receives the same immutable packet in a separate context and reports are frozen before synthesis. If isolation is unavailable, disclose that limitation and do not claim independence.
 
-Read `references/review-axes.md` before reviewing and `references/report-contract.md` before finalizing.
+Read `references/review-axes.md` and `references/claim-centered-review.md` before reviewing, and `references/report-contract.md` before finalizing. Separate demonstrated problems, questions to verify, and optional extensions in the concern wording.
 
 ## Workflow
 

@@ -56,6 +56,7 @@
         "research_question",
         "eligibility_criteria",
         "seed_records",
+        "seed_identifiers",
         "database_constraints",
         "metadata_export",
         "prior_search_map"
@@ -66,8 +67,10 @@
         "evidence_table",
         "screening_flow",
         "search_map",
-        "search_saturation_report"
+        "search_saturation_report",
+        "citation_neighborhood"
       ],
+      "fast_required_input_groups_by_output": {"citation_neighborhood": [["seed_records", "seed_identifiers"]]},
       "risk_level": "low",
       "external_state": "read_only",
       "required_human_gates": [],
@@ -86,6 +89,11 @@
           "path": "skills/zju-literature-search/scripts/query_providers.py",
           "kind": "executor",
           "purpose": "Run bounded Crossref, OpenAlex, Europe PMC, and PubMed searches from explicit live mode or recorded snapshots."
+        },
+        {
+          "path": "skills/zju-literature-search/scripts/citation_neighborhood.py",
+          "kind": "executor",
+          "purpose": "Search Semantic Scholar, resolve seed identities, and collect directed reference/citation edges with bounded pagination and partial-result accounting."
         }
       ],
       "prerequisites": [],
@@ -416,6 +424,7 @@
         "outline",
         "verified_literature",
         "source_text",
+        "manuscript_text",
         "claim_evidence_ledger",
         "writing_contract",
         "analysis_contract",
@@ -426,8 +435,10 @@
         "manuscript_section",
         "polished_text",
         "claim_evidence_ledger",
-        "material_change_log"
+        "material_change_log",
+        "prose_diagnostics"
       ],
+      "fast_required_input_groups_by_output": {"prose_diagnostics": [["source_text", "manuscript_text"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
@@ -451,6 +462,11 @@
           "path": "skills/zju-scientific-writing/scripts/validate_mode_fidelity.py",
           "kind": "validator",
           "purpose": "Enforce factual-signature preservation in polish mode and verified evidence binding in draft mode."
+        },
+        {
+          "path": "skills/zju-scientific-writing/scripts/diagnose_prose.py",
+          "kind": "triage",
+          "purpose": "Locate bilingual stacked hedges, empty preambles and vague self-assessment while preserving source text and quoted/code spans for contextual editorial review."
         }
       ],
       "prerequisites": [
@@ -696,15 +712,24 @@
         "reader_notes",
         "manuscript_packet",
         "source_figures",
-        "deck_constraints"
+        "deck_constraints",
+        "local_pdf",
+        "figure_selections",
+        "pptx"
       ],
       "produces": [
         "presentation",
         "pptx",
         "deck_plan",
         "slide_source_map",
-        "render_qa_report"
+        "render_qa_report",
+        "figure_assets",
+        "presentation_geometry_report"
       ],
+      "fast_required_input_groups_by_output": {
+        "figure_assets": [["local_pdf"], ["figure_selections"]],
+        "presentation_geometry_report": [["pptx"]]
+      },
       "risk_level": "low",
       "external_state": "none",
       "required_human_gates": [],
@@ -718,6 +743,16 @@
           "path": "skills/zju-paper2ppt/scripts/build_presentation.py",
           "kind": "executor",
           "purpose": "Build a real 16:9 source-grounded PPTX with visible sources, speaker notes, result bindings, and a hash-verified artifact manifest."
+        },
+        {
+          "path": "skills/zju-paper2ppt/scripts/extract_figure_assets.py",
+          "kind": "extractor",
+          "purpose": "Render explicitly selected PDF page rectangles into source-bound figure assets with pixel dimensions and crop metadata."
+        },
+        {
+          "path": "skills/zju-paper2ppt/scripts/audit_presentation.py",
+          "kind": "auditor",
+          "purpose": "Inspect actual PPTX shapes, media relationships and text-fit estimates; report geometry separately from visual inspection."
         }
       ],
       "prerequisites": ["zju-paper-reader"],

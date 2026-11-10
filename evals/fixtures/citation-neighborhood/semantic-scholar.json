@@ -1,0 +1,28 @@
+{
+  "schema_version": "1.0",
+  "provider": "semanticscholar",
+  "recorded_at": "2026-11-10T00:00:00Z",
+  "fixture_kind": "synthetic_api_contract_example_not_real_papers",
+  "requests": [
+    {
+      "endpoint": "https://api.semanticscholar.org/graph/v1/paper/DOI:10.5555%2Fseed",
+      "parameters": {"fields": "paperId,externalIds,title,authors,year,venue,abstract,url,citationCount,referenceCount"},
+      "response": {"paperId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Synthetic seed: interfacial charge transport", "year": 2025, "externalIds": {"DOI": "10.5555/seed", "ArXiv": "2501.00001"}, "authors": [{"name": "Fixture Author"}], "citationCount": 1, "referenceCount": 1}
+    },
+    {
+      "endpoint": "https://api.semanticscholar.org/graph/v1/paper/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/references",
+      "parameters": {"fields": "paperId,externalIds,title,authors,year,venue,abstract,url,citationCount,referenceCount,contexts,intents,isInfluential", "offset": 0, "limit": 2},
+      "response": {"offset": 0, "data": [{"citedPaper": {"paperId": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "title": "Synthetic prior method", "year": 2024, "externalIds": {"DOI": "10.5555/prior"}}, "contexts": ["We use the measurement procedure of the earlier study."], "intents": ["methodology"], "isInfluential": false}]}
+    },
+    {
+      "endpoint": "https://api.semanticscholar.org/graph/v1/paper/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/citations",
+      "parameters": {"fields": "paperId,externalIds,title,authors,year,venue,abstract,url,citationCount,referenceCount,contexts,intents,isInfluential", "offset": 0, "limit": 2},
+      "response": {"offset": 0, "data": [{"citingPaper": {"paperId": "cccccccccccccccccccccccccccccccccccccccc", "title": "Synthetic follow-up under humid conditions", "year": 2026, "externalIds": {"DOI": "10.5555/followup"}}, "contexts": ["The earlier effect was not reproduced under humid conditions."], "intents": ["background"], "isInfluential": true}]}
+    },
+    {
+      "endpoint": "https://api.semanticscholar.org/graph/v1/paper/search",
+      "parameters": {"fields": "paperId,externalIds,title,authors,year,venue,abstract,url,citationCount,referenceCount", "offset": 0, "limit": 2, "query": "interfacial charge transport"},
+      "response": {"offset": 0, "total": 2, "data": [{"paperId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "title": "Synthetic seed: interfacial charge transport", "externalIds": {"DOI": "10.5555/seed"}}, {"paperId": "cccccccccccccccccccccccccccccccccccccccc", "title": "Synthetic follow-up under humid conditions", "externalIds": {"DOI": "10.5555/followup"}}]}
+    }
+  ]
+}

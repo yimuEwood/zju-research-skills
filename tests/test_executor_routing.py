@@ -57,6 +57,9 @@ class ExecutorRoutingTests(unittest.TestCase):
             set(validated["logical_capabilities"]),
             {
                 "literature_search",
+                "citation_neighborhood",
+                "prose_diagnostics",
+                "research_resumption",
                 "fulltext_retrieval",
                 "reference_resolution",
                 "structured_fulltext_extraction",
@@ -66,6 +69,8 @@ class ExecutorRoutingTests(unittest.TestCase):
                 "scientific_figure",
                 "document_generation",
                 "presentation",
+                "paper_figure_extraction",
+                "presentation_audit",
                 "citation_library",
                 "chemistry_lookup",
                 "omics_analysis",

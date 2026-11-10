@@ -77,7 +77,10 @@ def route(
         reason = "Fast Mode cannot complete a high-risk or human-gated request; route may be used only for a draft or registered fallback."
     accepted = set(record.get("accepts", []))
     recognized = sorted(set(supplied) & accepted)
-    required_groups = record.get("fast_required_input_groups", [])
+    by_output = record.get("fast_required_input_groups_by_output", {})
+    if not isinstance(by_output, dict):
+        raise FastRouteError(f"{skill_id} has invalid fast_required_input_groups_by_output")
+    required_groups = by_output.get(requested_output, record.get("fast_required_input_groups", []))
     if not isinstance(required_groups, list) or any(
         not isinstance(group, list)
         or not group

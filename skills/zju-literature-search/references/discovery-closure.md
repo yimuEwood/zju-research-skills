@@ -28,6 +28,8 @@ After the first eligible set, choose seeds for distinct reasons: foundational me
 
 Citation count is a discovery aid, never an inclusion or quality criterion.
 
+For an executable one-hop walk, use `scripts/citation_neighborhood.py` as described in `citation-neighborhood.md`. The exported `cites` edge always points from citing work to cited work; forward/backward is recorded separately as the discovery direction. Preserve unresolved neighbors and pagination gaps when adding those edges to the search map.
+
 ## Saturation and stopping
 
 Stopping is a protocol decision, not “the results look sufficient.” Track unique and eligible IDs per round. Run:

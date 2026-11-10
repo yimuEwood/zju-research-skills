@@ -1,10 +1,22 @@
 schema_version: "1.2"
-snapshot_date: "2026-08-15"
-plugin_version: "1.1.0"
+snapshot_date: "2026-11-10"
+plugin_version: "1.2.0"
 distribution_status: stable
 capability_evaluation_status: beta
 official_portfolio_score: null
-reason: "v1.1.0 keeps the distribution stable and adds real literature/PDF/statistics/figure/document executors, 20-Skill L2 deterministic evidence, one-command install/update, Fast Mode, and optional domain packs. Protocol-v3 scientific capability evidence remains beta because independent L3/L4 evaluation is still pending; official scores remain null."
+reason: "v1.2.0 adds evidence-calibrated prose, citation-neighborhood discovery, context-aware research briefs, and figure-integrated paper presentations. Protocol-v3 scientific capability evidence remains beta because independent L3/L4 evaluation is still pending; official scores remain null."
+
+v120_distribution_release:
+  release: "1.2.0"
+  tag: "v1.2.0"
+  qualification: "provenance/distribution-release-v1.json"
+  release_notes: "docs/release-notes-v1.2.0.md"
+  upstream_review: "docs/upstream-review-2026-11.md"
+  distribution_status: stable
+  capability_evaluation_status: beta
+  official_portfolio_score: null
+  capabilities: "Anti-Defensive Writing distilled into scientific writing, proposals, review and replies; read-only bilingual prose diagnostics; forward/backward citation discovery; context-aware mission briefs; Nature-inspired figure-integrated PPTX, PDF crop extraction and geometry/media QA."
+  claim_boundary: "New regression and forward tests are development evidence. They do not supply independent L3/L4 scores."
 
 v110_distribution_release:
   release: "1.1.0"

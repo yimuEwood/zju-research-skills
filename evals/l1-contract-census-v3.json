@@ -5,7 +5,7 @@
   "evidence_class": "release_census",
   "scope": "repository_worktree_inputs",
   "skill_commit": null,
-  "input_tree_sha256": "09f9c808b6adfda1038f404ddf490c8f4c25e7bfeabe743081e567940c5607aa",
+  "input_tree_sha256": "35269cb7748b5acab596e98f473b12b10c85f8ec1f57bbc39e84f9e9f03c0ba5",
   "claim_boundary": "Engineering conformance only. These records cannot supply L2, L3, or L4 evidence, an official capability score, or Stable promotion.",
   "required_check_ids": [
     "skill_format",
@@ -1135,6 +1135,7 @@
       "evidence_paths": [
         "skills/zju-literature-search/SKILL.md",
         "skills/zju-literature-search/agents/openai.yaml",
+        "skills/zju-literature-search/references/citation-neighborhood.md",
         "skills/zju-literature-search/references/database-routing.md",
         "skills/zju-literature-search/references/discovery-closure.md",
         "skills/zju-literature-search/references/domain-query-templates.md",
@@ -1142,6 +1143,7 @@
         "skills/zju-literature-search/references/search-protocol.md",
         "skills/zju-literature-search/references/untrusted-content.md",
         "skills/zju-literature-search/scripts/assess_search_saturation.py",
+        "skills/zju-literature-search/scripts/citation_neighborhood.py",
         "skills/zju-literature-search/scripts/normalize_records.py",
         "skills/zju-literature-search/scripts/query_providers.py"
       ],
@@ -1565,10 +1567,12 @@
         "skills/zju-scientific-writing/agents/openai.yaml",
         "skills/zju-scientific-writing/references/claim-evidence-ledger.md",
         "skills/zju-scientific-writing/references/contribution-contract.md",
+        "skills/zju-scientific-writing/references/direct-scientific-prose.md",
         "skills/zju-scientific-writing/references/writing-modes.md",
         "skills/zju-scientific-writing/scripts/build_research_docx.py",
         "skills/zju-scientific-writing/scripts/check_claim_ledger.py",
         "skills/zju-scientific-writing/scripts/check_writing_contract.py",
+        "skills/zju-scientific-writing/scripts/diagnose_prose.py",
         "skills/zju-scientific-writing/scripts/validate_mode_fidelity.py",
         "skills/zju-statistics-audit/scripts/reconcile_result_registry.py",
         "skills/zju-statistics-audit/scripts/validate_result_handoff.py"
@@ -1911,7 +1915,9 @@
         "skills/zju-paper2ppt/SKILL.md",
         "skills/zju-paper2ppt/agents/openai.yaml",
         "skills/zju-paper2ppt/references/deck-spec.md",
+        "skills/zju-paper2ppt/references/figure-workflow.md",
         "skills/zju-paper2ppt/references/slide-qa.md",
+        "skills/zju-paper2ppt/scripts/audit_presentation.py",
         "skills/zju-paper2ppt/scripts/build_presentation.py",
         "skills/zju-paper2ppt/scripts/validate_deck_plan.py"
       ],
@@ -1977,6 +1983,7 @@
       "evidence_paths": [
         "skills/zju-reviewer/SKILL.md",
         "skills/zju-reviewer/agents/openai.yaml",
+        "skills/zju-reviewer/references/claim-centered-review.md",
         "skills/zju-reviewer/references/report-contract.md",
         "skills/zju-reviewer/references/review-axes.md",
         "skills/zju-reviewer/scripts/validate_review_report.py",
@@ -2044,6 +2051,7 @@
       "evidence_paths": [
         "skills/zju-review-response/SKILL.md",
         "skills/zju-review-response/agents/openai.yaml",
+        "skills/zju-review-response/references/direct-evidence-response.md",
         "skills/zju-review-response/references/package-consistency.md",
         "skills/zju-review-response/references/response-tracker.md",
         "skills/zju-review-response/scripts/validate_response_tracker.py",
@@ -2180,6 +2188,7 @@
       "evidence_paths": [
         "skills/zju-proposal-writer/SKILL.md",
         "skills/zju-proposal-writer/agents/openai.yaml",
+        "skills/zju-proposal-writer/references/direct-proposal-prose.md",
         "skills/zju-proposal-writer/references/evidence-to-execution.md",
         "skills/zju-proposal-writer/references/proposal-contract.md",
         "skills/zju-proposal-writer/references/scheme-routing.md",
@@ -2462,9 +2471,11 @@
         "skills/zju-research-director/references/fast-mode.md",
         "skills/zju-research-director/references/gate-matrix.md",
         "skills/zju-research-director/references/mission-schema.yaml",
+        "skills/zju-research-director/references/research-memory.md",
         "skills/zju-research-director/references/routing-policy.md",
         "skills/zju-research-director/references/trusted-validation-attestation.schema.yaml",
         "skills/zju-research-director/scripts/advance_mission.py",
+        "skills/zju-research-director/scripts/build_research_brief.py",
         "skills/zju-research-director/scripts/check_stage_gate.py",
         "skills/zju-research-director/scripts/merge_artifacts.py",
         "skills/zju-research-director/scripts/migrate_mission.py",
@@ -2516,7 +2527,7 @@
     },
     {
       "path": "NOTICE",
-      "sha256": "b030ac002ad5ec6308fbf5a13d5c85e2c6e973ca53a13b7dc919dfd6b6cc2c0f"
+      "sha256": "4b4fe19a7d967ad82f1a582960c8644811391da9fcd07b89456e25398cd5d186"
     },
     {
       "path": "evals/generate_l1_census_v3.py",
@@ -2528,7 +2539,7 @@
     },
     {
       "path": "provenance/sources.yaml",
-      "sha256": "f0d6e1fc7d214972c0d5bc11733fbb5382e0ecd10034cb63aab79de984254523"
+      "sha256": "041e1ecb91fba44999fc62120448258f4dc671335d5ab83420d053eaae9fcab3"
     },
     {
       "path": "skills/zju-chemistry-databases/SKILL.md",
@@ -2748,11 +2759,15 @@
     },
     {
       "path": "skills/zju-literature-search/SKILL.md",
-      "sha256": "ed68f981412d655b79a2d4399a20414e973fedd3fd5d26930d4ad154ad6c5d10"
+      "sha256": "366b46e20383441dc97c6615fdd6ff70bd6569a040bbca6ea3678190975f4b8b"
     },
     {
       "path": "skills/zju-literature-search/agents/openai.yaml",
       "sha256": "69a265d6dd9b19cfcf0b4b19a9db2b4e6b271823bc86d210985c6dd05c85fe49"
+    },
+    {
+      "path": "skills/zju-literature-search/references/citation-neighborhood.md",
+      "sha256": "d24b25777cf80e895c0d3d3fe1e5b7938728505185f88b23eabb9bc5e71f6e49"
     },
     {
       "path": "skills/zju-literature-search/references/database-routing.md",
@@ -2760,7 +2775,7 @@
     },
     {
       "path": "skills/zju-literature-search/references/discovery-closure.md",
-      "sha256": "b1b829b30472e6c2e849899e28ec62c3db0ef316e353ac8093f8534a3a0cd74c"
+      "sha256": "1398252b6267a5c1309a00b5365b9f86796dcc522e931ef22f12b252ae688536"
     },
     {
       "path": "skills/zju-literature-search/references/domain-query-templates.md",
@@ -2783,12 +2798,16 @@
       "sha256": "b3eae0ab948bf48f23a519c35dce9a03680588bb643452613640926a21ed8080"
     },
     {
+      "path": "skills/zju-literature-search/scripts/citation_neighborhood.py",
+      "sha256": "439b43437e89e9678c35eb499a63c77982366f0eda9d9cdad82ccb0b3ff7c27a"
+    },
+    {
       "path": "skills/zju-literature-search/scripts/normalize_records.py",
-      "sha256": "6fd8defb52bbb6881bcba81816675acd57b17620c1ae92b49992723163d358dc"
+      "sha256": "210962871cead37888bf35424cd892d91fe8ae73b1dcd1b039ffcfdd44053828"
     },
     {
       "path": "skills/zju-literature-search/scripts/query_providers.py",
-      "sha256": "f6ec0e281cb278a6485cade321a13ac51a570d010c198fe670e363ff04f8df6c"
+      "sha256": "394f306f0ef5ba00e65aaa8463f5bfe1d1d2fd55354d4e64a4d784957ea14604"
     },
     {
       "path": "skills/zju-paper-reader/SKILL.md",
@@ -2864,7 +2883,7 @@
     },
     {
       "path": "skills/zju-paper2ppt/SKILL.md",
-      "sha256": "85d90bf789e6bcf426da447e680c90df8de03375f2ee4fc6b6e7800d838265e3"
+      "sha256": "3d76e228284b2ba9c6baa37e97401645fea8a8c3798a83cf899f37aa47fc621c"
     },
     {
       "path": "skills/zju-paper2ppt/agents/openai.yaml",
@@ -2875,12 +2894,20 @@
       "sha256": "a545077dec45502a519ec8a23e2f04a1c4d91dc562aa1a3c988294aa11c613bc"
     },
     {
+      "path": "skills/zju-paper2ppt/references/figure-workflow.md",
+      "sha256": "b62ada512b7556a3d88e3982c8f622782cbc69af46834ab70e5fc2a86e66eb6d"
+    },
+    {
       "path": "skills/zju-paper2ppt/references/slide-qa.md",
-      "sha256": "c634ea96af427b7369009730bae9545c5d4c1ae2cd3867d47703e7c50d43e258"
+      "sha256": "7fa9858050e41776386829dcc72670eade4811352001b690e1a6c10d28d8748a"
+    },
+    {
+      "path": "skills/zju-paper2ppt/scripts/audit_presentation.py",
+      "sha256": "66f8c659459b3f210bd501c01f7be9d2cc1c743a15fdf68a33cda5d5ee422ad6"
     },
     {
       "path": "skills/zju-paper2ppt/scripts/build_presentation.py",
-      "sha256": "f47f4cc070a681e9ee8273523a9741a90ae21dcaf4af411c4716bdb6251de19b"
+      "sha256": "68f340ac818c6cad0d81a320862fbb18070290d04df0db373ddc514ccfd73c90"
     },
     {
       "path": "skills/zju-paper2ppt/scripts/validate_deck_plan.py",
@@ -2888,11 +2915,15 @@
     },
     {
       "path": "skills/zju-proposal-writer/SKILL.md",
-      "sha256": "ba2a5416b6be1a90d1006a8e688251b92f154ddb1ac477e049f142a09ac9552a"
+      "sha256": "a6cc867249d2136aba9e754d02bb6456e16cd4c42bf90ce07e20b89eb41f91af"
     },
     {
       "path": "skills/zju-proposal-writer/agents/openai.yaml",
       "sha256": "0f492bc94eef7dcd562dcc758739dcfee87efce835d937c73a7ee85e594064ce"
+    },
+    {
+      "path": "skills/zju-proposal-writer/references/direct-proposal-prose.md",
+      "sha256": "e3a643e3f9e21657d3a47b2da8888371c8fdd87773d5721e6f94447aa0c1132e"
     },
     {
       "path": "skills/zju-proposal-writer/references/evidence-to-execution.md",
@@ -2956,7 +2987,7 @@
     },
     {
       "path": "skills/zju-research-director/SKILL.md",
-      "sha256": "651628b297c5555705a8ef8046f41b7a2ff117567dd5e8bf1b2243b2fd3d077e"
+      "sha256": "a180d5c2666f2729edf53c33e386e60dd9af1717452c96ce57b5258466153244"
     },
     {
       "path": "skills/zju-research-director/agents/openai.yaml",
@@ -2972,11 +3003,11 @@
     },
     {
       "path": "skills/zju-research-director/references/capability-registry.yaml",
-      "sha256": "d0e86dbc255aba8db5ab44c48ff056c6fa4e21111f1c4648584c7aa7cfa9b503"
+      "sha256": "3d3949e5149a122ceb2aae5f69fdc8f7874e04e6a810d7bb0bfbe96731ea2090"
     },
     {
       "path": "skills/zju-research-director/references/executor-registry.yaml",
-      "sha256": "8f59a13bfc4b5f8c2c9d92e49fa70c9c5b5da10726592631728e16b758833e06"
+      "sha256": "a1f999f7a68e85a2bfecfc8e5ca313547c124c312b83ec808295f207fbc34494"
     },
     {
       "path": "skills/zju-research-director/references/fast-mode.md",
@@ -2991,6 +3022,10 @@
       "sha256": "44f802d1b5244e2bacdd05fcd3d6754a0cb08b50486b5c6ed18644f1301799a5"
     },
     {
+      "path": "skills/zju-research-director/references/research-memory.md",
+      "sha256": "cfbf264cd55feaf6235ef37758375c9d13faeb53469e22745a86bce0f87cd8d7"
+    },
+    {
       "path": "skills/zju-research-director/references/routing-policy.md",
       "sha256": "8d2948c50bd63e2ce45b4a0d3f1ddf9c6d1eccdde4d5cd09cc017204645e200b"
     },
@@ -3001,6 +3036,10 @@
     {
       "path": "skills/zju-research-director/scripts/advance_mission.py",
       "sha256": "c2c1ef138e55de3349b84b37fd7cfb76ad04aac8ce42e57d4437c7dd0788471b"
+    },
+    {
+      "path": "skills/zju-research-director/scripts/build_research_brief.py",
+      "sha256": "7e78cc1295fcb4aadf055f958f28847a58b3ec6b4d5cb9093f0e5f6de2786054"
     },
     {
       "path": "skills/zju-research-director/scripts/check_stage_gate.py",
@@ -3024,7 +3063,7 @@
     },
     {
       "path": "skills/zju-research-director/scripts/route_fast_request.py",
-      "sha256": "189736ba17ef25e09bf31a8bf8866cfa0d730fdfcaeb5ba246279d124524b4a4"
+      "sha256": "2f3de9ac4b6fb8f1c5302b6e8617ccc50bcf7796e57c473e313365f8e1599a35"
     },
     {
       "path": "skills/zju-research-director/scripts/validate_artifact.py",
@@ -3064,11 +3103,15 @@
     },
     {
       "path": "skills/zju-review-response/SKILL.md",
-      "sha256": "3826db20345066e010267a8c2451f83d20f051a2a26e6d9fb43cfd2a6f19feb2"
+      "sha256": "c3753a8bbda33727efc19bb919c70d29f18ca7874fc9907bb0c8835871a1f904"
     },
     {
       "path": "skills/zju-review-response/agents/openai.yaml",
       "sha256": "d7400c19d4ccbd1ab91c0e6f9c676bb751ae22529ec99f4f452aeb805bd30c74"
+    },
+    {
+      "path": "skills/zju-review-response/references/direct-evidence-response.md",
+      "sha256": "cdb0d37b2677400278cbda745b1cd7083eba3ad791c2dbbcfd6ba9e97b5837b4"
     },
     {
       "path": "skills/zju-review-response/references/package-consistency.md",
@@ -3084,11 +3127,15 @@
     },
     {
       "path": "skills/zju-reviewer/SKILL.md",
-      "sha256": "f7027891c9391f07057bd6cb251bafcd3db6de0731ff8855bf043d4fd16ee73a"
+      "sha256": "f4b46bc58e826dc040672bb60ece7b9ba205f6b9d0992361d2aa93bdcc612ef7"
     },
     {
       "path": "skills/zju-reviewer/agents/openai.yaml",
       "sha256": "d147e96d888b0214b3146f0dce67d226874e2b235b5b3f15138bbd6848f1bc9e"
+    },
+    {
+      "path": "skills/zju-reviewer/references/claim-centered-review.md",
+      "sha256": "cf8b6e59bf2ab79e2824b83e936bb6e533851fd9459b8e87896437319dc6d06a"
     },
     {
       "path": "skills/zju-reviewer/references/report-contract.md",
@@ -3132,7 +3179,7 @@
     },
     {
       "path": "skills/zju-scientific-writing/SKILL.md",
-      "sha256": "131dc3aa7745197facbbe778c51c02436364ed8976d2c85372925d2993e9efc6"
+      "sha256": "e832777d375410b4283566503e536e1f418a055e656839afea28f9b99daceb23"
     },
     {
       "path": "skills/zju-scientific-writing/agents/openai.yaml",
@@ -3145,6 +3192,10 @@
     {
       "path": "skills/zju-scientific-writing/references/contribution-contract.md",
       "sha256": "654b0bfe98bc1a0d5fe53e97fbd621fb5fe26a243da367b450db9cbfec917304"
+    },
+    {
+      "path": "skills/zju-scientific-writing/references/direct-scientific-prose.md",
+      "sha256": "65d53cc5e0513b51fbc5adb09d4bd58ec84bd65d98b8eb7c5a62bfc805145586"
     },
     {
       "path": "skills/zju-scientific-writing/references/writing-modes.md",
@@ -3161,6 +3212,10 @@
     {
       "path": "skills/zju-scientific-writing/scripts/check_writing_contract.py",
       "sha256": "020660adc97f7073f9bd717d40e3030887f6eb1334ea5c19d46e4c04de47b67c"
+    },
+    {
+      "path": "skills/zju-scientific-writing/scripts/diagnose_prose.py",
+      "sha256": "ccde6f14229e25421e7c655806d2bc38e2adc345cff4066a0f2b093be9cd428b"
     },
     {
       "path": "skills/zju-scientific-writing/scripts/validate_mode_fidelity.py",

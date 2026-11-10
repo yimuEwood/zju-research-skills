@@ -23,7 +23,10 @@ def text(value: Any) -> str:
 
 
 def normalize_doi(value: Any) -> str:
-    return DOI_PREFIX.sub("", text(value)).strip().lower().rstrip(".,;)")
+    normalized = DOI_PREFIX.sub("", text(value)).strip().lower().rstrip(".,;")
+    while normalized.endswith(")") and normalized.count(")") > normalized.count("("):
+        normalized = normalized[:-1].rstrip(".,;")
+    return normalized
 
 
 def normalize_title(value: Any) -> str:

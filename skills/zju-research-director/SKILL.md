@@ -14,7 +14,7 @@ Choose one mode and state it:
 - `fast`: route one bounded request to exactly one specialist with a minimal evidence packet and no persistent Research Mission. Read `references/fast-mode.md` and run `scripts/route_fast_request.py` when the requested output is structured.
 - `plan`: create or revise the mission, dependency DAG, budgets, gates, and next executable step.
 - `execute`: run the next ready stage, invoke the named specialist skill, merge its artifacts, and re-evaluate downstream readiness.
-- `resume`: validate an existing mission, preserve unresolved state, and continue from the first ready incomplete step.
+- `resume`: validate an existing mission, read `references/research-memory.md`, and build a compact brief of prior results, changed assumptions, and unresolved questions before choosing the next ready step.
 - `audit`: inspect routing, provenance, autonomy, gates, and completion claims without executing stages.
 
 Use `fast` or invoke the specialist directly for an isolated, low-risk request. Use the persistent modes only when two or more capabilities must coordinate or when state, gates, resumability, or release evidence materially matters. Fast Mode never waives a specialist boundary or a required human gate.
@@ -49,7 +49,7 @@ Use `fast` or invoke the specialist directly for an isolated, low-risk request. 
    `python scripts/advance_mission.py --mission updated-mission.json --step S01 --status completed --artifact-id ART-001 --gate-results gate-results.json --trusted-validation-receipts trusted-runner-attestations.json --output advanced-mission.json`
 
    This transition requires completed prerequisites, validated artifacts, and passed gate results; it then unlocks only eligible dependents.
-9. After each stage, update decisions, risks, open loops, route status, produced artifact IDs, and provenance. Revalidate the complete mission; do not discard failed experiments, contradictory evidence, retractions, or superseded artifacts.
+9. After each stage, update decisions, risks, open loops, route status, produced artifact IDs, and provenance. Revalidate the complete mission; do not discard failed experiments, contradictory evidence, retractions, or superseded artifacts. For handoff or a long-running project, use `scripts/build_research_brief.py` as described in `references/research-memory.md`; reuse prior decisions only after matching the recorded experimental context.
 10. Before release, run claim, artifact, integrity, reproducibility, and submission-release gates as applicable. Use independent challenge by `$zju-reviewer`, `$zju-statistics-audit`, or `$zju-research-integrity` when their registered scope applies. Human approval remains mandatory for ethics, patents/legal review, credentialed access, external mutation, and submission.
 11. Stop when the requested deliverables are validated, a gate blocks progress, the autonomy/budget ceiling is reached, or material user judgment is required. Return the complete state needed to resume.
 
