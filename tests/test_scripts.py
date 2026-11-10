@@ -804,7 +804,6 @@ class ScriptTests(unittest.TestCase):
         patent = (ROOT / "skills/zju-paper-to-patent/SKILL.md").read_text(encoding="utf-8")
         chemistry = (ROOT / "skills/zju-chemistry-databases/SKILL.md").read_text(encoding="utf-8")
         proposal = (ROOT / "skills/zju-proposal-writer/SKILL.md").read_text(encoding="utf-8")
-        response = (ROOT / "skills/zju-review-response/SKILL.md").read_text(encoding="utf-8")
         monitor = (ROOT / "skills/zju-literature-monitor/SKILL.md").read_text(encoding="utf-8")
         paper2ppt = (ROOT / "skills/zju-paper2ppt/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("digit-by-digit invariant check", patent)
@@ -814,7 +813,18 @@ class ScriptTests(unittest.TestCase):
         self.assertIn("Never collapse an identity task to a one-line yes/no answer", chemistry)
         self.assertIn("salt/stereochemistry/isotope/charge assessment", chemistry)
         self.assertIn("Reject unsupported superlatives", proposal)
-        self.assertIn("explicitly refuse to write it as completed", response)
+        response = load_module("response_state_invariant", "skills/zju-review-response/scripts/validate_response_tracker.py")
+        pending = {"comment_id": "R1.1", "source_role": "reviewer", "verbatim_comment": "Add stability data",
+                   "action_type": "new_experiment", "requested_action": "Measure next week",
+                   "evidence_status": "pending", "status": "in_progress"}
+        report = response.validate({"items": [pending]})
+        self.assertTrue(report["valid"])
+        self.assertFalse(report["ready"])
+        pending.update(status="verified_complete", response_text="Completed.",
+                       manuscript_change="Added results.", location="Results")
+        report = response.validate({"items": [pending]})
+        self.assertFalse(report["valid"])
+        self.assertTrue(any(item["field"].endswith("evidence_status") for item in report["findings"]))
         self.assertIn("must never be replaced by zero", monitor)
         self.assertIn("screening_accounting", monitor)
         self.assertIn("failed source retains prior state", monitor)
