@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大学术全文获取"
-  short_description: "Find lawful routes to academic full text"
-  default_prompt: "Use $zju-fulltext-access to find a lawful full-text access route for this paper."
+  display_name: "论文全文与浙大馆藏"
+  short_description: "查找开放全文和校内访问入口，核对论文版本、补充材料与更正通知"
+  default_prompt: "请用 $zju-fulltext-access 帮我找这篇论文的正式发表版及补充材料；如果只能通过学校访问，请告诉我具体入口。"

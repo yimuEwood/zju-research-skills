@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大科研文献检索"
-  short_description: "Search and organize scholarly evidence"
-  default_prompt: "Use $zju-literature-search to design and run a traceable literature search for my research question."
+  display_name: "文献检索与引文追踪"
+  short_description: "按研究问题找论文，合并多库结果，检查改动检索式后会漏掉哪些关键论文"
+  default_prompt: "请用 $zju-literature-search 围绕我的问题查找代表性论文和相反结果，说明每篇为什么值得读，并附 DOI 或原始链接。"

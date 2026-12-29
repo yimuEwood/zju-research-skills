@@ -158,7 +158,7 @@ python tools/zju_skills.py doctor --agent all
 - 内置化学、材料、生医、农业和通用计算研究模板；
 - 不保存统一身份认证密码、Cookie 或 Token，也不尝试绕过数据库权限。
 
-校内规则入口：[校外访问](https://libweb.zju.edu.cn/56334/list.htm) · [电子资源使用管理办法](https://libweb.zju.edu.cn/2016/1014/c55987a2245977/page.htm) · [学术道德行为规范及管理办法](https://pi.zju.edu.cn/2019/0920/c66998a2550400/page.htm)
+校内入口：[数据库导航](https://libdb.zju.edu.cn/) · [校外访问](https://libweb.zju.edu.cn/56334/list.htm) · [电子资源使用管理办法](https://libweb.zju.edu.cn/2016/1014/c55987a2245977/page.htm) · [学术不端行为查处细则](https://pi.zju.edu.cn/2019/1213/c67944a2550405/page.htm)
 
 ## 测试情况
 

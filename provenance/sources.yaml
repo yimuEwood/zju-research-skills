@@ -158,16 +158,20 @@ sources:
 zju_authoritative_sources:
   - title: "浙江大学图书馆校外访问"
     url: "https://libweb.zju.edu.cn/56334/list.htm"
-    last_live_verified: "2026-08-11"
+    last_live_verified: "2026-12-29"
     purpose: "Current routing among WebVPN, CARSI, and RVPN."
   - title: "浙江大学图书馆电子资源使用管理办法（试行）"
     url: "https://libweb.zju.edu.cn/2016/1014/c55987a2245977/page.htm"
-    last_live_verified: "2026-08-11"
+    last_live_verified: "2026-12-29"
     purpose: "Credential-sharing, automated-access, and bulk-download restrictions."
-  - title: "浙江大学学术道德行为规范及管理办法"
-    url: "https://pi.zju.edu.cn/2019/0920/c66998a2550400/page.htm"
-    last_live_verified: "2026-08-11"
-    purpose: "Research-integrity principles and institutional routing boundary."
+  - title: "浙江大学图书馆数据库导航"
+    url: "https://libdb.zju.edu.cn/"
+    last_live_verified: "2026-12-29"
+    purpose: "Catalog entries, not proof of individual entitlement."
+  - title: "浙江大学学术不端行为查处细则（浙大发〔2018〕18号）"
+    url: "https://pi.zju.edu.cn/2019/1213/c67944a2550405/page.htm"
+    last_live_verified: "2026-12-29"
+    purpose: "Published text for institutional routing. Check later decisions and applicable rules before acting."
 
 targets:
   zju-literature-search: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills, yorke-scientific-skills, auto-claude-code-research-in-sleep]

@@ -86,7 +86,9 @@ class ScriptTests(unittest.TestCase):
         })
         self.assertTrue(source_pack["source_package_complete"], source_pack)
         self.assertEqual(source_pack["reader_handoff"]["record_id"], "REC-1")
-        self.assertTrue(source_pack["reader_handoff"]["ready"])
+        self.assertTrue(source_pack["reader_handoff"]["candidate_routes_complete"])
+        self.assertEqual(source_pack["completeness_scope"], "candidate_urls_only")
+        self.assertFalse(source_pack["reader_handoff"]["ready"], "A candidate URL is not downloaded text")
         self.assertEqual(source_pack["route_candidates"][0]["route"], "open_access")
 
     def test_reference_metadata_comparison(self):

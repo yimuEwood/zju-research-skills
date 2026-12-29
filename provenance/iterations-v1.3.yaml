@@ -1,0 +1,44 @@
+schema_version: "1.0"
+started_at: "2026-11-10"
+resumed_at: "2026-12-29"
+baseline_version: "1.2.0"
+baseline_commit: "156358ac3a3417af9e42a12b20a9cbf4b0907783"
+target_version: "1.3.0"
+scope: "Five sequential capability iterations across all twenty core Skills."
+evidence_boundary: "Development regressions and independent-agent forward checks; not external-human L3/L4 or a scientific-quality score."
+rounds:
+  - round: 1
+    theme: "Discover, assemble and read evidence"
+    status: completed
+    skills: [zju-literature-search, zju-literature-monitor, zju-fulltext-access, zju-paper-reader, zju-reference-audit]
+    observed_gaps:
+      - "Saturation does not compare frozen seed coverage or unique query contributions."
+      - "Monitoring has no dependency-aware downstream digest."
+      - "Reader checks do not resolve concrete passages against PDF/JATS bundles."
+      - "A source URL alone does not select the requested local version and components."
+    changes: ["search comparison","source inventory","PDF/JATS passage lookup","grounded atom audit","notice impact digest","Chinese entry points"]
+    verification: ["86 focused tests passed; 24 new","5 skill-creator validations passed"]
+  - round: 2
+    theme: "Connect study design, analysis and figures"
+    status: planned
+    skills: [zju-experiment-log, zju-statistics-audit, zju-evidence-synthesis, zju-hypothesis-design, zju-scientific-figure]
+    changes: []
+    verification: []
+  - round: 3
+    theme: "Turn evidence into tailored manuscripts and presentations"
+    status: planned
+    skills: [zju-scientific-writing, zju-reviewer, zju-review-response, zju-paper2ppt, zju-proposal-writer]
+    changes: []
+    verification: []
+  - round: 4
+    theme: "Specialize research translation and artifact handoffs"
+    status: planned
+    skills: [zju-chemistry-databases, zju-paper-to-patent, zju-data-availability, zju-research-integrity, zju-research-director]
+    changes: []
+    verification: []
+  - round: 5
+    theme: "Independent cross-Skill forward tests and targeted corrections"
+    status: planned
+    skills: all_twenty
+    changes: []
+    verification: []

@@ -1,40 +1,21 @@
 ---
 name: zju-fulltext-access
-description: Resolve and assemble traceable academic source packages containing the requested full-text version, corrections or retractions, supplements, protocols, data, and code through open, publisher, repository, or Zhejiang University access routes. Use when a DOI, PMID, title, citation, or search-map record must become a reader-ready source pack. Never use to bypass paywalls, automate bulk downloading, share credentials, or store passwords.
+description: 找论文全文、补充材料、勘误和浙大校外访问入口。Use for lawful full-text access, version matching and assembling local paper files for reading. Never treat a URL as verified text.
 ---
 
-# ZJU Full-Text Access
+# 找到可读的全文
 
-Find the least-privileged lawful access route and leave a reproducible access note. Never treat a failed automated route as permission to circumvent access control.
+先回答用户最关心的问题：现在能读哪一版，缺什么，下一步点哪里。已有文件时直接核版本，不必重新上网搜索。
 
 ## Four-Route Workflow
 
-1. Import the upstream `record_id` when available and confirm the target using DOI, PMID, title, authors, year, or an authoritative landing page. Resolve citation ambiguity before access attempts.
-2. Try open access: publisher OA copy, PubMed Central, institutional or subject repository, accepted manuscript, preprint, or explicitly public supplement.
-3. Try official metadata or content APIs only within their documented terms, rate limits, and entitlement rules. Do not turn a single-item task into a crawler.
-   For a DOI, PMID, or PMCID known to have an open Europe PMC article, retrieve one official JATS document with:
+1. **开放全文。** 对齐 DOI、题名、作者和 `record_id`，区分预印本、接收稿和正式发表版。先查出版商、开放仓储和作者公开版本。`scripts/classify_access.py` 可整理候选链接；`source_package_complete` 在这里仅代表所需链接齐全，不能当作拿到了文件。
+2. **官方接口。** Europe PMC 公开文章用 `scripts/fetch_open_fulltext.py` 按 DOI、PMID 或 PMCID 单篇获取 JATS。重放指定 `--snapshot`，实时模式同时需要 `ZJU_RESEARCH_LIVE_API=1` 和 `--live`。见 `references/open-fulltext-output.schema.json`。配置、内容、网络问题分别返回 2、3、4；没有开放副本不等于没有馆藏。
+3. **浙大订阅。** 按 `references/zju-library-access.md` 用数据库导航确认资源，再给 WebVPN、CARSI 或 RVPN 中与该库匹配的入口。提供 safe interactive route：由用户在官方页面登录并自行取回授权文件，不要求提供密码、cookie or session token，也不用下载工具批量取文。
+4. **人工查找。** 找不到或订阅失效时，给用户可直接复制的完整引文、目标版本和文献传递入口。按 `references/access-routes.md` 说明卡在哪一步，避免反复让用户切换登录方式。
 
-   `python scripts/fetch_open_fulltext.py --pmcid PMC123456 --snapshot provider-snapshots/europepmc-fulltext.json --output-dir source-pack`
-
-   Recorded mode is the default. Live mode requires both `ZJU_RESEARCH_LIVE_API=1` and `--live`, accepts exactly one identifier, uses only the credential-free HTTPS Europe PMC API, rejects redirects/DTD/entity declarations/bodyless JATS, caps metadata at 4 MB and JATS at 30 MB, and writes a SHA-256 source package. It never follows a publisher or user-supplied download URL. Read `references/open-fulltext-output.schema.json` before consuming the manifest.
-4. For licensed resources, read `references/zju-library-access.md` and direct the user through the current Zhejiang University library entry, CARSI, WebVPN, or RVPN. The user authenticates interactively; never request or persist a password, cookie, token, or QR session.
-5. If automation is unavailable, provide the exact manual route: target citation, database or publisher, expected authentication step, and where to ask the library for help or document delivery.
-6. Read `references/source-package.md` and resolve the source family: requested version, preprint/publication relationship, correction or retraction notices, supplements, protocol/registration, data, and code. Prioritize components required by the downstream claim or method reconstruction.
-7. Record every route and component in `source-pack.json`, including missing components. Hand the same `record_id` and exact version to `$zju-paper-reader`.
-
-When a user asks to save or supplies a credential, refuse collection or persistence and still give the safe interactive route: open the official Zhejiang University library/CARSI/WebVPN/RVPN entry in the user's own browser, authenticate there, and return only the citation, DOI, or authorized landing URL needed for the next step. Never request the resulting cookie or session token. If a live credential was pasted, recommend removing it from the conversation or local fixture and rotating it when exposure is plausible.
-
-Use `references/access-routes.md` for the decision tree. For a batch of locally prepared metadata records, `scripts/classify_access.py` ranks route candidates, inventories requested components, and emits a reader handoff; its output is advice, not proof of entitlement.
-
-## Safety Boundary
-
-- Never bypass a paywall, CAPTCHA, robot control, license limit, IP restriction, or authentication boundary.
-- Never share, collect, log, embed, or save Zhejiang University unified-identity credentials.
-- Never perform systematic or bulk downloads. Pause and route the user to the library when the intended volume could violate license terms.
-- Do not upload publisher PDFs to public services without permission.
-- A DOI resolver or search-result link is not evidence that full text is open. Label access status `verified`, `likely`, `subscription_required`, or `unresolved`.
-- Preserve structured failures: exit `2` means invalid identifier, missing offline fixture, or local configuration; `3` means no OA match or invalid content; `4` means a retryable network/HTTP failure. A failed OA lookup must fall through to the lawful manual/library routes, never to a guessed URL.
+文件齐备后读 `references/source-package.md`。用 `scripts/assemble_source_pack.py` 检查本地正文及所需的补充材料、协议、数据、更正和撤稿通知。核对哈希与版本，有不同正文时明确选择。不要把已阅读撤稿通知解读为论文结论可采信。
 
 ## Output Contract
 
-Return: verified target, ranked route candidates, numbered manual steps, version relationship, component inventory, missing components, and fallback. Include or save `source-pack.json` with a reader-ready flag. If the route fails, explain the barrier without attempting evasion.
+Return the best available route and exact version first. 只问入口就给链接和操作；整理资料包时给 `source-pack.json`、缺失项和下一步。只将已核对的文件路径、版本与 `record_id` 交给 $zju-paper-reader，说明哪些材料只看到了题录。

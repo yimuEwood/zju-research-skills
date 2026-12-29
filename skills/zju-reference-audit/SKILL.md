@@ -1,54 +1,20 @@
 ---
 name: zju-reference-audit
-description: Verify scholarly reference metadata field by field and assess whether in-text citations support nearby claims. Use for DOI, PMID, title, author, year, venue, volume, issue, page, retraction, duplicate, citation-placement, and Zotero correction audits. Do not fabricate missing metadata or treat bibliographic existence as proof that a source supports a claim.
+description: 核对参考文献、DOI 和 Zotero 字段，检查正文引用是否支持具体说法。Use to verify bibliographic metadata, locate quoted evidence and assess citation support without inventing missing details.
 ---
 
-# ZJU Reference Audit
+# 引用核验
 
-Separate two questions: “Is this reference bibliographically correct?” and “Does it support this exact claim?” A reference can pass one and fail the other.
-
-For every audit response, use these four headings even for a short question: `Bibliographic identity`, `Claim support`, `Evidence anchors`, and `Safe correction or wording`. Do not return an unstructured prose-only verdict.
+把三件事分开：文献是不是这篇，原话在哪里，这句话能不能支持作者的主张。只核对一条时，先给要改的地方。
 
 ## Workflow
 
-1. Preserve the submitted reference and assign a stable audit ID. Parse identifiers and fields without silently repairing the source text.
-2. Resolve the work through at least two independent authoritative metadata sources when practical: DOI registration agency, PubMed/Europe PMC, publisher record, Crossref, OpenAlex, or another domain registry. Record source URLs and retrieval dates.
-   Resolve a DOI or PMID through the collection's bounded provider executor with:
-
-   `python scripts/resolve_reference.py --doi 10.x/example --snapshot-dir provider-snapshots --output resolution.json`
-
-   The resolver accepts recorded snapshots by default and uses the same explicit live opt-in, allowlist, page/size limits, and HTTP-200 payload validation as `$zju-literature-search`. It retains every provider value, labels source conflicts instead of choosing silently, and reports `verified_two_source` only after at least two exact-identifier matches without material conflicts. Read `references/reference-resolution.schema.json` before using the canonical row.
-3. Compare submitted and canonical fields using `references/audit-protocol.md`. For structured local metadata, run:
-
-   `python scripts/compare_metadata.py --input audit-records.json --output differences.json`
-
-4. Check duplicate records, corrections, retractions, expressions of concern, and version mismatches. Record the status sources and `status_checked_at`; a cached status older than the declared audit window is evidence of a prior check, not a current verdict. Validate local status records when JSON is available:
-
-   `python scripts/validate_status_freshness.py --input status-records.json --as-of 2026-08-10 --max-age-days 90`
-5. For each cited claim, inspect the source passage or data when available and apply `references/support-assessment.md`. Never infer support from title or abstract alone when the claim depends on methods, subgroup results, magnitude, or causality. For a structured claim/fact package, run `python scripts/audit_claim_support.py claim-support.json`; a material claim atom passes only when its key, value, unit, source ID, and non-placeholder anchor resolve to matching evidence.
-6. Return field-level differences, evidence URLs, confidence, recommended corrected citation, and Zotero actions. Keep unresolved conflicts explicit.
-
-Even when only a claim and study-design description are supplied, keep the two audit lanes visible. Report `Bibliographic identity: not assessed` unless a reference record is present, and separately assess `Claim support`. Anchor the latter to the supplied source, such as `[user-provided study design]`, while requesting page, section, figure, table, or paragraph anchors from the full source for a final verdict. Do not collapse missing metadata into a claim-support judgment.
-
-## Status Vocabulary
-
-- `match`: authoritative sources agree with the submitted field.
-- `minor_difference`: punctuation, abbreviation, Unicode, or non-semantic formatting differs.
-- `material_mismatch`: author order, title meaning, year, venue, volume, issue, article/page number, or identifier conflicts.
-- `source_conflict`: authoritative sources disagree; do not choose silently.
-- `not_verified`: suitable evidence was unavailable.
-
-For claim support use `direct`, `partial`, `context_only`, `contradicted`, or `not_assessable`.
-
-## Safety Boundary
-
-- Do not invent a DOI, PMID, page range, author, quotation, or Zotero key.
-- Do not replace a retracted or incorrect source with a merely plausible source without user confirmation.
-- Do not use one aggregator as the sole truth when primary registries are available.
-- Do not describe a work as currently unretracted or correction-free unless a dated status check was actually performed. Report stale or unavailable checks as `not_verified`.
-- Quote only the minimum passage required and preserve page, section, figure, table, or paragraph anchors.
-- Treat resolver exit `5` as a scientifically incomplete result (`single_source_only`, `not_found`, or `source_conflict`), not a successful verification. Exit `2` is invalid/offline configuration; provider network/content failures retain their structured codes.
+1. 保留原始引用及编号。DOI 或 PMID 用 `scripts/resolve_reference.py` 解析，快照用 `--snapshot-dir`，实时请求与 $zju-literature-search 采用相同设置。按 `references/reference-resolution.schema.json` 查看来源差异。退出码 5 表示结果不完整；来源之间互相转录时不当作独立佐证。
+2. 按 `references/audit-protocol.md` 比对原题名、作者顺序、期刊、出版年、卷期、页码或文章号。批量字段差异用 `scripts/compare_metadata.py`。区别在线发表与正式卷期，优先说明影响定位的差异，标点另列。
+3. 向出版方核实版本、更正、关注声明或撤稿。用 `scripts/validate_status_freshness.py` 的 `--as-of` 指定本次核验日期，按任务选 `--max-age-days`。过期或未查标 `not_verified`；无记录不等于没有更正。
+4. 按 `references/support-assessment.md` 拆开数值、对象、对照、时点与因果判断。用 `scripts/audit_claim_support.py` 对照结构化事实；有阅读包时加 `--packet packet.json`。回到整段和图表检查含义，别把原话匹配当成科学支持。
+5. 只有用户描述的研究设计时，标明 `Bibliographic identity: not assessed`；另给 `Claim support` 和 `[user-provided study design]`，说明还需哪一段原文。找不到原文时不补造引文或页码。
 
 ## Output Contract
 
-Return a summary count, then one row per reference with submitted value, canonical value, field status, sources, and correction. Follow with a claim-support matrix and a Zotero action list. Flag changes that require human confirmation.
+Return the discrepancy, its source and a usable correction. 批量任务按原编号列出原值、核验值、来源和 Zotero 修改建议。支撑程度分 direct、partial、context_only、contradicted、not_assessable；给出最窄的有证据表述。保留来源冲突和待核实项，不自动替换文献。

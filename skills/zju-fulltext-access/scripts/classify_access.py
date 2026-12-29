@@ -18,11 +18,14 @@ def text(value: Any) -> str:
 
 def normalized_doi(value: Any) -> str:
     doi = text(value).lower()
-    for prefix in ("https://doi.org/", "http://doi.org/", "doi:"):
+    for prefix in ("https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:"):
         if doi.startswith(prefix):
             doi = doi[len(prefix):]
             break
-    return doi.rstrip(".,;)")
+    doi = doi.strip().rstrip(".,;")
+    while doi.endswith(")") and doi.count(")") > doi.count("("):
+        doi = doi[:-1].rstrip(".,;")
+    return doi
 
 
 def has_sensitive_data(value: Any, path: str = "") -> list[str]:
@@ -100,6 +103,7 @@ def classify(record: dict[str, Any]) -> dict[str, Any]:
         "available_components": sorted(name for name, value in component_urls.items() if value),
         "missing_components": missing,
         "source_package_complete": not missing,
+        "completeness_scope": "candidate_urls_only",
         "reader_handoff": {
             "record_id": target_id,
             "version_requested": text(record.get("version_requested")) or "not_specified",
@@ -107,7 +111,9 @@ def classify(record: dict[str, Any]) -> dict[str, Any]:
             "primary_url": component_urls["full_text"],
             "source_level": "full_text_candidate" if component_urls["full_text"] else "metadata_only",
             "component_urls": component_urls,
-            "ready": bool(component_urls["full_text"]) and not missing,
+            "candidate_routes_complete": bool(component_urls["full_text"]) and not missing,
+            "ready": False,
+            "next_step": "verify_local_components" if component_urls["full_text"] else "obtain_full_text",
         },
         "note": "Classification is not proof of access rights; verify on the target page.",
     }

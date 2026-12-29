@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大论文精读"
-  short_description: "Build bilingual source-grounded paper notes"
-  default_prompt: "Use $zju-paper-reader to create a source-grounded bilingual reader and deep paper card."
+  display_name: "论文精读与图表解释"
+  short_description: "按章节做中英对照，定位关键段落、公式和图表，讲清作者的推理依据"
+  default_prompt: "请用 $zju-paper-reader 带我读这篇论文：先用一句话讲清它解决了什么，再对照关键图表解释证据和局限。"

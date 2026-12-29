@@ -59,7 +59,9 @@
         "seed_identifiers",
         "database_constraints",
         "metadata_export",
-        "prior_search_map"
+        "prior_search_map",
+        "search_benchmark",
+        "search_runs"
       ],
       "produces": [
         "search_protocol",
@@ -68,9 +70,10 @@
         "screening_flow",
         "search_map",
         "search_saturation_report",
-        "citation_neighborhood"
+        "citation_neighborhood",
+        "search_strategy_comparison"
       ],
-      "fast_required_input_groups_by_output": {"citation_neighborhood": [["seed_records", "seed_identifiers"]]},
+      "fast_required_input_groups_by_output": {"citation_neighborhood": [["seed_records", "seed_identifiers"]], "search_strategy_comparison": [["search_benchmark"], ["search_runs"]]},
       "risk_level": "low",
       "external_state": "read_only",
       "required_human_gates": [],
@@ -94,6 +97,11 @@
           "path": "skills/zju-literature-search/scripts/citation_neighborhood.py",
           "kind": "executor",
           "purpose": "Search Semantic Scholar, resolve seed identities, and collect directed reference/citation edges with bounded pagination and partial-result accounting."
+        },
+        {
+          "path": "skills/zju-literature-search/scripts/compare_search_strategies.py",
+          "kind": "comparator",
+          "purpose": "Compare executed query portfolios against the same frozen seeds and isolate unique contributions."
         }
       ],
       "prerequisites": [],
@@ -125,15 +133,18 @@
         "title",
         "metadata_record",
         "access_request",
-        "search_map"
+        "search_map",
+        "component_inventory"
       ],
       "produces": [
         "full_text",
         "full_text_access_plan",
         "supplementary_material_status",
         "access_note",
-        "source_package"
+        "source_package",
+        "local_source_pack"
       ],
+      "fast_required_input_groups_by_output": {"local_source_pack": [["component_inventory"]]},
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": ["external_action"],
@@ -147,6 +158,11 @@
           "path": "skills/zju-fulltext-access/scripts/fetch_open_fulltext.py",
           "kind": "executor",
           "purpose": "Resolve one DOI, PMID, or PMCID to a hash-verified Europe PMC open JATS source package without credentials or paywall access."
+        },
+        {
+          "path": "skills/zju-fulltext-access/scripts/assemble_source_pack.py",
+          "kind": "executor",
+          "purpose": "Select the requested local source version and inventory component hashes and gaps."
         }
       ],
       "prerequisites": ["zju-literature-search"],
@@ -172,14 +188,17 @@
         "reference_list",
         "claim_source_pair",
         "canonical_metadata",
-        "status_records"
+        "status_records",
+        "reading_packet"
       ],
       "produces": [
         "reference_audit",
         "metadata_differences",
         "claim_support_matrix",
-        "zotero_actions"
+        "zotero_actions",
+        "grounded_claim_audit"
       ],
+      "fast_required_input_groups_by_output": {"grounded_claim_audit": [["reading_packet"], ["claim_source_pair"]]},
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": [],
@@ -232,26 +251,30 @@
         "supplementary_material",
         "source_metadata",
         "reader_mode",
-        "source_package"
+        "source_package",
+        "reader_source_bundle",
+        "passage_requests"
       ],
         "produces": [
-          "reader_source_bundle",
-          "paper_card",
+        "reader_source_bundle",
+        "paper_card",
         "bilingual_reader",
         "reader_notes",
         "source_anchor_inventory",
-        "paper_spine"
+        "paper_spine",
+        "reading_packet"
       ],
+      "fast_required_input_groups_by_output": {"reading_packet": [["reader_source_bundle"], ["passage_requests"]]},
       "risk_level": "low",
       "external_state": "none",
       "required_human_gates": [],
         "validators": [
-          {
-            "path": "skills/zju-paper-reader/scripts/prepare_source.py",
-            "kind": "extractor",
-            "purpose": "Extract page-anchored PDF or UTF-8 text into a deterministic reader source bundle with hashes, coverage, and navigation inventories."
-          },
-          {
+        {
+          "path": "skills/zju-paper-reader/scripts/prepare_source.py",
+          "kind": "extractor",
+          "purpose": "Extract page-anchored PDF or UTF-8 text into a deterministic reader source bundle with hashes, coverage, and navigation inventories."
+        },
+        {
           "path": "skills/zju-paper-reader/scripts/validate_reader.py",
           "kind": "validator",
           "purpose": "Check saved Markdown for the required mode-specific structure and source-anchor section."
@@ -260,6 +283,11 @@
           "path": "skills/zju-paper-reader/scripts/parse_jats.py",
           "kind": "extractor",
           "purpose": "Extract stable section, paragraph, figure, table, formula, and reference anchors from a verified JATS article."
+        },
+        {
+          "path": "skills/zju-paper-reader/scripts/build_reading_packet.py",
+          "kind": "extractor",
+          "purpose": "Locate passages in prepared PDF or JATS bundles and report quotation matches and unread material."
         }
       ],
       "prerequisites": ["zju-fulltext-access"],
@@ -502,7 +530,8 @@
         "archive_target",
         "claim_targets",
         "gap_targets",
-        "hypothesis_targets"
+        "hypothesis_targets",
+        "monitor_update"
       ],
       "produces": [
         "literature_monitor",
@@ -510,8 +539,10 @@
         "monitoring_profile",
         "run_ledger",
         "deduplicated_digest",
-        "evidence_linked_action_queue"
+        "evidence_linked_action_queue",
+        "monitor_digest"
       ],
+      "fast_required_input_groups_by_output": {"monitor_digest": [["monitor_update"], ["monitoring_profile"]]},
       "risk_level": "medium",
       "external_state": "conditional_write",
       "required_human_gates": ["external_action"],
@@ -520,6 +551,11 @@
           "path": "skills/zju-literature-monitor/scripts/update_monitor_state.py",
           "kind": "state_updater",
           "purpose": "Apply identifier-first record transitions while preserving history and rejecting credential-like data."
+        },
+        {
+          "path": "skills/zju-literature-monitor/scripts/build_monitor_digest.py",
+          "kind": "executor",
+          "purpose": "Trace version or notice alerts to affected claims and hypotheses via declared dependencies."
         }
       ],
       "prerequisites": ["zju-literature-search"],

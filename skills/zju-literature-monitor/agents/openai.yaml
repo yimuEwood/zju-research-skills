@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Literature Monitor"
-  short_description: "Track new literature with auditable alerts."
-  default_prompt: "Use $zju-literature-monitor to design an auditable literature monitoring run for my topic."
+  display_name: "文献追踪与更新简报"
+  short_description: "跟踪新文献和版本变化，查出哪些结论或假设受勘误、撤稿影响"
+  default_prompt: "请用 $zju-literature-monitor 对比上次检索结果，列出重要的新文献和更正通知，优先说明哪些结论值得重查。"

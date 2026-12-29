@@ -20,14 +20,15 @@ KNOWN_HEADING_RE = re.compile(
     r"(?:abstract|summary|introduction|background|related work|literature review|"
     r"materials and methods|methods?|experimental(?: section)?|results?(?: and discussion)?|"
     r"discussion|conclusions?|limitations?|data availability|acknowledg(?:e)?ments?|references|"
-    r"supplementary (?:information|methods?|results?))$",
+    r"supplementary (?:information|methods?|results?)|摘要|引言|前言|研究背景|材料与方法|实验部分|实验方法|"
+    r"结果(?:与讨论|和讨论)?|讨论|结论|小结|局限性|参考文献|补充材料|数据可用性|致谢)$",
     re.IGNORECASE,
 )
 NUMBERED_HEADING_RE = re.compile(r"^\d+(?:\.\d+){0,3}[.)]?\s+[A-Za-z][^.!?]{1,100}$")
-FIGURE_RE = re.compile(r"(?i)(?<!\w)(?:fig(?:ure)?\.?\s*|图\s*)([A-Za-z]?\d+[A-Za-z]?)")
-TABLE_RE = re.compile(r"(?i)(?<!\w)(?:table\s*|表\s*)([A-Za-z]?\d+[A-Za-z]?)")
+FIGURE_RE = re.compile(r"(?i)(?:(?<!\w)fig(?:ure)?\.?\s*|图\s*)([A-Za-z]?\d+[A-Za-z]?)")
+TABLE_RE = re.compile(r"(?i)(?:(?<!\w)table\s*|表\s*)([A-Za-z]?\d+[A-Za-z]?)")
 EQUATION_RE = re.compile(
-    r"(?i)(?<!\w)(?:eq(?:uation)?\.?\s*\(?\s*|公式\s*)([A-Za-z]?\d+[A-Za-z]?)\s*\)?"
+    r"(?i)(?:(?<!\w)eq(?:uation)?\.?\s*\(?\s*|公式\s*[（(]?\s*)([A-Za-z]?\d+[A-Za-z]?)\s*[）)]?"
 )
 FORMULA_CANDIDATE_RE = re.compile(r"(?:=|≈|≤|≥|∑|∫|√|±|α|β|γ|μ|σ|Δ)")
 
@@ -248,7 +249,7 @@ def _detect_sections(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     for page in pages:
         for line_number, line in enumerate(page["text"].splitlines(), start=1):
-            heading = re.sub(r"\s+", " ", line).strip()
+            heading = re.sub(r"^#{1,6}\s+", "", re.sub(r"\s+", " ", line).strip())
             if _is_heading(heading):
                 found.append(
                     {

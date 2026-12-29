@@ -7,6 +7,7 @@ import argparse
 import copy
 import json
 import re
+import unicodedata
 from pathlib import Path
 from typing import Any
 
@@ -24,16 +25,20 @@ STATE_FIELDS = {
 def clean_doi(value: Any) -> str:
     text = str(value or "").strip().lower()
     text = re.sub(r"^https?://(?:dx\.)?doi\.org/", "", text)
-    return text.rstrip(".,;)")
+    text = text.removeprefix("doi:").strip().rstrip(".,;")
+    while text.endswith(")") and text.count(")") > text.count("("):
+        text = text[:-1].rstrip(".,;")
+    return text
 
 
 def clean_title(value: Any) -> str:
-    return re.sub(r"[^a-z0-9]+", " ", str(value or "").lower()).strip()
+    title = unicodedata.normalize("NFC", str(value or "")).casefold()
+    return re.sub(r"[\W_]+", " ", title).strip()
 
 
 def clean_state(value: Any) -> Any:
     if isinstance(value, str):
-        normalized = re.sub(r"[^a-z0-9]+", "_", value.strip().lower()).strip("_")
+        normalized = re.sub(r"[\W_]+", "_", value.strip().casefold()).strip("_")
         aliases = {
             "version_of_record": "version_of_record",
             "vor": "version_of_record",
@@ -41,6 +46,13 @@ def clean_state(value: Any) -> Any:
             "online_first": "online_first",
             "early_access": "online_first",
             "pre_print": "preprint",
+            "未撤稿": "not_retracted",
+            "已撤稿": "retracted",
+            "无更正": "clear",
+            "未更正": "clear",
+            "已更正": "corrected",
+            "预印本": "preprint",
+            "正式发表": "version_of_record",
         }
         return aliases.get(normalized, normalized)
     if isinstance(value, (bool, int, float)):
@@ -120,7 +132,7 @@ def linked_ids(record: dict[str, Any], field: str) -> list[str]:
     value = record.get(field, [])
     if not isinstance(value, list):
         value = [value]
-    return sorted({str(item).strip() for item in value if str(item).strip()})
+    return sorted({item.strip() for item in value if isinstance(item, str) and item.strip()})
 
 
 def downstream_handoff(record: dict[str, Any], status: str, record_state: dict[str, Any]) -> dict[str, Any]:

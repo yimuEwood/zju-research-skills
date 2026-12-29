@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大参考文献审计"
-  short_description: "Verify references and citation support"
-  default_prompt: "Use $zju-reference-audit to verify these references field by field and report corrections."
+  display_name: "引用与参考文献核验"
+  short_description: "核对题录和原文段落，找出引错的数字、范围或结论，并给出修改建议"
+  default_prompt: "请用 $zju-reference-audit 逐条核对文献和原文，告诉我哪些引用只支持部分结论、哪里需要改，以及怎么改。"
