@@ -10,7 +10,9 @@
     "paper_type": {"enum": ["discovery", "methods", "resource", "clinical", "materials", "review"]},
     "audience": {"type": "string", "minLength": 1},
     "duration_minutes": {"type": "number", "exclusiveMinimum": 0},
-    "terminology_ledger": {"type": "object"},
+    "discussion_seconds": {"type": "number", "minimum": 0},
+    "aspect_ratio": {"const": "16:9"},
+    "terminology_ledger": {"oneOf": [{"type": "object"}, {"type": "array", "items": {"type": "object"}}]},
     "slides": {
       "type": "array",
       "minItems": 1,
@@ -25,7 +27,45 @@
           "speaker_notes": {"type": "string", "minLength": 1},
           "estimated_seconds": {"type": "number", "exclusiveMinimum": 0},
           "on_slide_text": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
-          "layout": {"enum": ["text", "figure-dominant", "figure-text", "comparison"]},
+          "layout": {"enum": ["title", "text", "table", "chart", "figure-dominant", "figure-text", "comparison"]},
+          "chart": {
+            "type": "object", "required": ["type", "categories", "series", "y_title", "format"],
+            "additionalProperties": false,
+            "properties": {
+              "type": {"enum": ["column", "line"]},
+              "categories": {"type": "array", "minItems": 2, "maxItems": 12, "uniqueItems": true, "items": {"type": "string", "minLength": 1}},
+              "y_title": {"type": "string", "minLength": 1, "maxLength": 35},
+              "format": {"enum": ["0", "0.0", "0.00", "0.000", "0%", "0.0%", "0.00%"]},
+              "equally_spaced": {"type": "boolean"},
+              "source_anchor": {"type": "string", "minLength": 1},
+              "alt_text": {"type": "string", "minLength": 1},
+              "series": {
+                "type": "array", "minItems": 1, "maxItems": 4,
+                "items": {
+                  "type": "object", "required": ["name", "values"], "additionalProperties": false,
+                  "properties": {
+                    "name": {"type": "string", "minLength": 1},
+                    "values": {"type": "array", "minItems": 2, "maxItems": 12, "items": {"type": ["number", "string"]}}
+                  }
+                }
+              }
+            }
+          },
+          "table": {
+            "type": "object", "required": ["values"], "additionalProperties": false,
+            "properties": {
+              "source_anchor": {"type": "string", "minLength": 1},
+              "alt_text": {"type": "string", "minLength": 1},
+              "emphasis_column": {"type": "integer", "minimum": 0, "maximum": 5},
+              "values": {
+                "type": "array", "minItems": 2, "maxItems": 7,
+                "items": {
+                  "type": "array", "minItems": 2, "maxItems": 6,
+                  "items": {"oneOf": [{"type": "string", "minLength": 1}, {"type": "number"}]}
+                }
+              }
+            }
+          },
           "figures": {
             "type": "array", "maxItems": 2,
             "items": {

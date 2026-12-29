@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Paper to PPT"
-  short_description: "Build evidence-led Chinese research decks."
-  default_prompt: "Use $zju-paper2ppt to turn this paper into a traceable Chinese research presentation."
+  display_name: "科研汇报与组会 PPT"
+  short_description: "用原始数据做可编辑表格和图表，给每页配讲稿并检查时间和出处"
+  default_prompt: "请用 $zju-paper2ppt 把我给的材料做成组会 PPT，保留可编辑的数据表和逐页讲稿，给讨论留出时间。"

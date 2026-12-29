@@ -1,0 +1,85 @@
+{
+  "project_id": "lab-demo",
+  "source_id": "demo-runs",
+  "paper_type": "methods",
+  "audience": "演示",
+  "duration_minutes": 3,
+  "terminology_ledger": {
+    "横轴": "演示批次"
+  },
+  "slides": [
+    {
+      "slide_id": "C0",
+      "title": "两种材料的合格率相差 8 个百分点",
+      "claim": "两组各检查了 100 片演示样片。",
+      "source_anchors": [
+        "虚构数据，供软件演示"
+      ],
+      "estimated_seconds": 60,
+      "speaker_notes": "这些数字仅用于演示软件的功能，不代表任何真实实验。",
+      "chart": {
+        "type": "column",
+        "categories": [
+          "材料 A",
+          "材料 B"
+        ],
+        "y_title": "合格率",
+        "format": "0%",
+        "series": [
+          {
+            "name": "合格率",
+            "values": [
+              0.78,
+              0.86
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "slide_id": "C1",
+      "title": "两次测量的读数都在第三小时后回落",
+      "claim": "这两条曲线来自单独的演示样本。",
+      "source_anchors": [
+        "虚构数据，供软件演示"
+      ],
+      "estimated_seconds": 60,
+      "speaker_notes": "这些数字仅用于演示软件的功能，不代表任何真实实验。",
+      "chart": {
+        "type": "line",
+        "categories": [
+          "1 h",
+          "2 h",
+          "3 h",
+          "4 h",
+          "5 h"
+        ],
+        "equally_spaced": true,
+        "y_title": "Voltage (mV)",
+        "format": "0",
+        "series": [
+          {
+            "name": "样本 A",
+            "values": [
+              3,
+              9,
+              12,
+              9,
+              5
+            ]
+          },
+          {
+            "name": "样本 B",
+            "values": [
+              5,
+              8,
+              11,
+              6,
+              4
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

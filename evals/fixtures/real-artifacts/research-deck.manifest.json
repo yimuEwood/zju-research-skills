@@ -3,6 +3,8 @@
   "project_id": "DECK-REAL-1",
   "source_id": "STUDY-REAL-1",
   "slide_count": 2,
+  "native_charts": [],
+  "native_tables": [],
   "source_anchors": [
     "analysis-run.json#/analyses/0",
     "protocol://STUDY-REAL-1/endpoint-v1"
@@ -17,14 +19,15 @@
     {
       "result_id": "RES-ANOVA",
       "field": "p_value",
-      "rendered": "0.0000",
-      "format": ".4f"
+      "rendered": "4.40e-08",
+      "format": ".2e"
     }
   ],
+  "figure_assets": [],
   "inputs": {
     "deck_plan": {
       "path": "deck-plan.json",
-      "sha256": "45c523598ce22c07a8f57ddd87c1f4c01e3d90363fbfc26cacd5f473b7bfdda8"
+      "sha256": "cb0868b2c949d4d17cc82b5f1dfd1974e508eb0102bfb2bbc94f51f7efd51e55"
     },
     "result_registry": {
       "path": "result-registry.json",
@@ -35,8 +38,8 @@
   "artifact": {
     "path": "research-deck.pptx",
     "format": "pptx",
-    "sha256": "3b52d7b31196ce4a2182bd3bff47c3b9bceb544f0da4f4394c9457ee52b37554",
-    "bytes": 11082,
+    "sha256": "6d81cdbf1051cfb6ee6c882b5899fc2bce6a9d33a82968c06d5d303bfafc2f20",
+    "bytes": 11647,
     "aspect_ratio": "16:9"
   },
   "qa": {
@@ -48,8 +51,22 @@
     "speaker_notes_present": true,
     "verification": {
       "valid": true,
-      "visible_characters": 769,
+      "visible_characters": 762,
       "findings": []
+    },
+    "geometry_and_media": {
+      "valid": true,
+      "slides": 2,
+      "picture_placements": 0,
+      "notes_count": 2,
+      "native_tables": 0,
+      "table_slides": [],
+      "native_charts": 0,
+      "chart_slides": [],
+      "findings": [],
+      "warnings": [],
+      "render_inspected": false,
+      "scope": "OOXML bounds, overlaps, embedded images/aspect ratio and notes. Crop completeness, font rendering and scientific interpretation require visual review."
     },
     "render_and_human_visual_review": "required"
   }

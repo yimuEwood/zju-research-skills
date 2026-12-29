@@ -18,7 +18,7 @@
       "level": 1,
       "paragraphs": [
         {
-          "text": "The one-way model returned eta squared = {{result:RES-ANOVA:estimate|.3f}} and P = {{result:RES-ANOVA:p_value|.4f}}.",
+          "text": "The one-way model returned eta squared = {{result:RES-ANOVA:estimate|.3f}} and P = {{result:RES-ANOVA:p_value|.2e}}.",
           "source_ids": ["SRC-PROTOCOL"]
         }
       ],

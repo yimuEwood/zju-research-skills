@@ -18,12 +18,40 @@ NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main",
 
 def audit_presentation(path: Path) -> dict:
     findings, warnings, media_count, notes_count = [], [], 0, 0
+    table_slides, chart_slides = [], []
     with zipfile.ZipFile(path) as archive:
         names = set(archive.namelist())
         pres = ET.fromstring(archive.read("ppt/presentation.xml"))
+        # Some minimal packages pass XML parsing but fail to open in PowerPoint.
+        theme_targets = set()
+        for master, prefix in (("slideMasters", "slideMaster"), ("notesMasters", "notesMaster")):
+            filename = f"ppt/{master}/_rels/{prefix}1.xml.rels"
+            if filename in names:
+                for rel in ET.fromstring(archive.read(filename)):
+                    if rel.get("Type", "").endswith("/theme"):
+                        target = posixpath.normpath(posixpath.join("ppt", master, rel.get("Target", ""))).lstrip("/")
+                        if target in theme_targets:
+                            findings.append({"code": "shared_master_theme", "target": target})
+                        theme_targets.add(target)
+        for name in theme_targets:
+            if name not in names:
+                findings.append({"code": "missing_master_theme", "target": name})
+                continue
+            theme = ET.fromstring(archive.read(name))
+            for part in ("fillStyleLst", "lnStyleLst", "effectStyleLst", "bgFillStyleLst"):
+                if len(theme.findall(f".//a:fmtScheme/a:{part}/*", NS)) < 3:
+                    findings.append({"code": "incomplete_theme_style_matrix", "part": part})
+        if "ppt/slideMasters/slideMaster1.xml" in names:
+            master_xml = ET.fromstring(archive.read("ppt/slideMasters/slideMaster1.xml"))
+            for layout in master_xml.findall(".//p:sldLayoutId", NS):
+                if int(layout.get("id", 0)) < 2147483648:
+                    findings.append({"code": "invalid_layout_id"})
         size = pres.find("p:sldSz", NS)
         width, height = int(size.attrib["cx"]), int(size.attrib["cy"])
-        slides = sorted(n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n))
+        slides = sorted((n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
+                        key=lambda n: int(re.search(r"slide(\d+)\.xml", n).group(1)))
+        if not slides:
+            findings.append({"code": "no_slides"})
         for name in slides:
             number = int(re.search(r"slide(\d+)\.xml", name).group(1))
             root = ET.fromstring(archive.read(name))
@@ -31,11 +59,36 @@ def audit_presentation(path: Path) -> dict:
             rels = {r.attrib["Id"]: r.attrib for r in ET.fromstring(archive.read(rel_path))}
             rectangles = []
             for shape in root.findall("p:cSld/p:spTree/*", NS):
-                transform = shape.find("p:spPr/a:xfrm", NS)
+                frame = shape.tag == "{" + NS["p"] + "}graphicFrame"
+                transform = shape.find("p:xfrm" if frame else "p:spPr/a:xfrm", NS)
+                table = shape.find("a:graphic/a:graphicData/a:tbl", NS)
+                data = shape.find("a:graphic/a:graphicData", NS)
+                if data is not None:
+                    chart = data.find("{http://schemas.openxmlformats.org/drawingml/2006/chart}chart")
+                    if chart is not None:
+                        chart_slides.append(number)
+                        rel = rels.get(chart.get("{" + NS["r"] + "}id"), {})
+                        target = posixpath.normpath(posixpath.join("ppt/slides", rel.get("Target", ""))).lstrip("/")
+                        if (data.get("uri") != "http://schemas.openxmlformats.org/drawingml/2006/chart"
+                                or not rel.get("Type", "").endswith("/chart") or target not in names):
+                            findings.append({"slide": number, "code": "missing_chart_part"})
+                if table is not None:
+                    if data.get("uri") != "http://schemas.openxmlformats.org/drawingml/2006/table":
+                        findings.append({"slide": number, "code": "invalid_native_table_uri"})
+                    table_slides.append(number)
+                    rows = table.findall("a:tr", NS)
+                    columns = table.findall("a:tblGrid/a:gridCol", NS)
+                    if not rows or not columns or any(len(row.findall("a:tc", NS)) != len(columns) for row in rows):
+                        findings.append({"slide": number, "code": "invalid_table_grid"})
+                    if not any((n.text or "").strip() for n in table.findall(".//a:t", NS)):
+                        findings.append({"slide": number, "code": "empty_native_table"})
                 if transform is None:
+                    if frame:
+                        findings.append({"slide": number, "code": "missing_graphic_frame_bounds"})
                     continue
                 off, ext = transform.find("a:off", NS), transform.find("a:ext", NS)
                 if off is None or ext is None:
+                    findings.append({"slide": number, "code": "incomplete_bounds"})
                     continue
                 x, y, w, h = (int(off.attrib["x"]), int(off.attrib["y"]),
                                int(ext.attrib["cx"]), int(ext.attrib["cy"]))
@@ -50,7 +103,7 @@ def audit_presentation(path: Path) -> dict:
                     blip = shape.find("p:blipFill/a:blip", NS)
                     rel_id = blip.get("{" + NS["r"] + "}embed") if blip is not None else None
                     relationship = rels.get(rel_id, {})
-                    target = posixpath.normpath(posixpath.join("ppt/slides", relationship.get("Target", "")))
+                    target = posixpath.normpath(posixpath.join("ppt/slides", relationship.get("Target", ""))).lstrip("/")
                     if relationship.get("TargetMode") == "External" or target not in names:
                         findings.append({"slide": number, "code": "missing_embedded_image", "target": target})
                         continue
@@ -84,7 +137,9 @@ def audit_presentation(path: Path) -> dict:
                 else:
                     notes_count += 1
     return {"valid": not findings, "slides": len(slides), "picture_placements": media_count,
-            "notes_count": notes_count, "findings": findings, "warnings": warnings,
+            "notes_count": notes_count, "native_tables": len(table_slides), "table_slides": table_slides,
+            "native_charts": len(chart_slides), "chart_slides": chart_slides,
+            "findings": findings, "warnings": warnings,
             "render_inspected": False,
             "scope": "OOXML bounds, overlaps, embedded images/aspect ratio and notes. Crop completeness, font rendering and scientific interpretation require visual review."}
 

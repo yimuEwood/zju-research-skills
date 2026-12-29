@@ -5,7 +5,7 @@
   "title": "Dose-response analysis report",
   "source": {
     "path": "research-document.json",
-    "sha256": "0d0d7c2f5ed5804a50108966184c77bef11e2b6ca3c70ce5854a42455b667f3d"
+    "sha256": "9f16827e0bdc7a8e6c58f7b1fcb82b0f581b1906760f35d06e89965544d6a008"
   },
   "result_registry": {
     "path": "result-registry.json",
@@ -32,15 +32,15 @@
     {
       "result_id": "RES-ANOVA",
       "field": "p_value",
-      "rendered": "0.0000",
-      "format": ".4f"
+      "rendered": "4.40e-08",
+      "format": ".2e"
     }
   ],
   "artifact": {
     "path": "research-document.docx",
     "format": "docx",
-    "sha256": "4a0b3207a939f76c040d1a4d035e2f45e325b563a5d56f114eb11cde6ead9ef4",
-    "bytes": 4128
+    "sha256": "c389662e5488c5e7ae97b005c4a130a1b97e025bb09dd05a0c1971ebc232ceae",
+    "bytes": 4133
   },
   "qa": {
     "ooxml_reopen": "passed",
@@ -50,7 +50,7 @@
     "visual_render_review": "required",
     "verification": {
       "valid": true,
-      "visible_characters": 572,
+      "visible_characters": 576,
       "findings": []
     }
   }

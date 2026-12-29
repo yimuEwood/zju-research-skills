@@ -78,6 +78,17 @@ def resolve_result_tokens(text: str, results: dict[str, dict[str, Any]]) -> tupl
         if result.get("status") != "verified":
             raise ValueError(f"document token references a non-verified result: {result_id}")
         value = get_path(result, field)
+        is_probability = field.split(".")[-1] in {"p_value", "adjusted_p_value", "raw_p_value", "q_value"}
+        operator = ""
+        if is_probability and isinstance(value, dict):
+            operator = value.get("operator")
+            if operator not in {"<", "<=", ">", ">="}:
+                raise ValueError(f"unsupported probability bound: {result_id}:{field}")
+            if re.search(r"[=<>≤≥]\s*$", text[:match.start()]):
+                raise ValueError("bounded probability already includes an operator; remove the preceding sign")
+            value = value.get("value")
+        if is_probability and (type(value) not in (int, float) or not 0 <= value <= 1):
+            raise ValueError(f"invalid probability: {result_id}:{field}")
         if format_spec:
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 raise ValueError(f"numeric format {format_spec!r} cannot be applied to {result_id}:{field}")
@@ -88,6 +99,14 @@ def resolve_result_tokens(text: str, results: dict[str, dict[str, Any]]) -> tupl
             rendered = json.dumps(value, ensure_ascii=False, sort_keys=True)
         else:
             rendered = str(value)
+        if is_probability:
+            # Keep the true magnitude instead of printing P = 0.000 or rounding a bound.
+            if format_spec and not re.fullmatch(r"\.\d{1,2}[eEfFgG]", format_spec):
+                raise ValueError("use a decimal or scientific number format for a probability")
+            if value != 0 and (float(rendered) == 0 or (operator and float(rendered) != value)):
+                format_spec = ".2e" if not operator else None
+                rendered = format(value, format_spec) if format_spec else str(value)
+            rendered = operator + rendered
         uses.append({"result_id": result_id, "field": field, "rendered": rendered, "format": format_spec})
         return rendered
 
