@@ -12,7 +12,11 @@ def script(skill, filename):
     path = ROOT / "skills" / ("zju-" + skill) / "scripts" / (filename + ".py")
     spec = importlib.util.spec_from_file_location("test_specialization_" + filename, path)
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    sys.path.insert(0, str(path.parent))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.pop(0)
     return module
 
 

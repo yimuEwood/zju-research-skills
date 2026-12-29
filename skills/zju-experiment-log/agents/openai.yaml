@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大实验日志"
-  short_description: "Log experiments with analysis-ready design handoff"
-  default_prompt: "Use $zju-experiment-log to turn these notes and files into a traceable experiment record with design, outcome, artifact-lineage, and analysis-contract handoff."
+  display_name: "实验日志与样品记录"
+  short_description: "把文字、照片、转录和仪器数据整理成实验日志，分清样本与重复读数"
+  default_prompt: "请用 $zju-experiment-log 把这些材料整理成今天的实验记录，保留样品编号、原始文件位置和还没确认的条件。"

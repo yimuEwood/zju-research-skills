@@ -180,10 +180,9 @@ def _shapiro(values: np.ndarray, label: str) -> dict[str, Any]:
     if len(values) < 3:
         return {"check": f"shapiro_{label}", "result": "not_assessed", "reason": "fewer_than_3_values"}
     if len(values) > 5000:
-        values = values[:5000]
-        scope = "first_5000_sorted_values"
-    else:
-        scope = "all_values"
+        return {"check": f"shapiro_{label}", "result": "not_assessed", "n": len(values),
+                "reason": "p_value_not_reliable_above_5000", "consequence": "inspect the full distribution and Q-Q plot"}
+    scope = "all_values"
     if np.ptp(values) == 0:
         return {"check": f"shapiro_{label}", "result": "not_assessed", "reason": "constant_values"}
     statistic, p_value = stats.shapiro(values)
@@ -214,7 +213,7 @@ def _unit_counts(
     paired: bool = False,
 ) -> tuple[int, int]:
     identifiers = [str(rows[index].get(unit_column, "")).strip() for index in selected_indices]
-    if any(not identifier for identifier in identifiers):
+    if any(identifier.casefold() in MISSING for identifier in identifiers):
         raise ValueError(f"{unit_column} contains missing experimental-unit identifiers")
     unique = set(identifiers)
     if not paired and len(unique) != len(identifiers):
@@ -280,16 +279,19 @@ def execute_welch(
     cohen_d = estimate / pooled_sd if pooled_sd else None
     correction = 1 - 3 / (4 * (len(ref) + len(comp)) - 9)
     hedges_g = cohen_d * correction if cohen_d is not None else None
-    levene_stat, levene_p = stats.levene(ref, comp, center="median")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        levene_stat, levene_p = stats.levene(ref, comp, center="median")
+    levene_ok = math.isfinite(levene_stat) and math.isfinite(levene_p)
     mw = stats.mannwhitneyu(comp, ref, alternative="two-sided")
     diagnostics = [
         _shapiro(ref, f"{reference}"),
         _shapiro(comp, f"{comparison}"),
         {
             "check": "levene_median",
-            "result": "variance_difference_flag" if levene_p < 0.05 else "no_strong_variance_difference_detected",
-            "statistic": float(levene_stat),
-            "p_value": float(levene_p),
+            "result": "not_estimable" if not levene_ok else
+                      "variance_difference_flag" if levene_p < 0.05 else "no_strong_variance_difference_detected",
+            "statistic": float(levene_stat) if levene_ok else None,
+            "p_value": float(levene_p) if levene_ok else None,
             "consequence": "Welch inference remains primary; inspect group distributions and influential values",
         },
     ]
@@ -369,7 +371,7 @@ def execute_paired(
         if condition not in {reference, comparison}:
             continue
         unit = str(row.get(unit_column, "")).strip()
-        if not unit:
+        if unit.casefold() in MISSING:
             raise ValueError(f"row {index + 2}: missing paired experimental-unit identifier")
         number = numeric(row.get(value_column), value_column, index + 2)
         if number is None:
@@ -677,6 +679,8 @@ def execute_one_way_anova(
     selected = [index for group_values in values.values() for index, _ in group_values]
     unit_count, observation_count = _unit_counts(rows, unit_column, selected)
     arrays = [np.asarray([number for _, number in values[group]], dtype=float) for group in group_order]
+    if not any(np.ptp(group) > 0 for group in arrays):
+        raise ValueError("one_way_anova needs nonzero within-group variability")
     omnibus = stats.f_oneway(*arrays)
     estimate = _eta_squared(arrays)
     df_between = float(len(arrays) - 1)
@@ -707,7 +711,9 @@ def execute_one_way_anova(
         np.full(len(group), float(np.mean(group)), dtype=float) for group in arrays
     ])
     residuals = combined - fitted_means
-    levene = stats.levene(*arrays, center="median")
+    with np.errstate(invalid="ignore", divide="ignore"):
+        levene = stats.levene(*arrays, center="median")
+    levene_ok = math.isfinite(levene.statistic) and math.isfinite(levene.pvalue)
     kruskal = stats.kruskal(*arrays)
     result = {
         "result_id": result_id_for(analysis, execution),
@@ -727,9 +733,10 @@ def execute_one_way_anova(
             _shapiro(np.sort(residuals), "anova_residuals"),
             {
                 "check": "levene_median",
-                "result": "variance_difference_flag" if levene.pvalue < 0.05 else "no_strong_variance_difference_detected",
-                "statistic": float(levene.statistic),
-                "p_value": float(levene.pvalue),
+                "result": "not_estimable" if not levene_ok else
+                          "variance_difference_flag" if levene.pvalue < 0.05 else "no_strong_variance_difference_detected",
+                "statistic": float(levene.statistic) if levene_ok else None,
+                "p_value": float(levene.pvalue) if levene_ok else None,
                 "consequence": "If variances materially differ, use a justified heteroscedastic or robust provider; this executor does not relabel the model.",
             },
         ],
@@ -1083,6 +1090,31 @@ def _dependency_declared(value: Any) -> bool:
     return True
 
 
+def _check_unit_table(table, contract, contract_path, analyses):
+    linked = table.get("analysis_contract") or {}
+    if table.get("study_id") != contract["study_id"] or linked.get("contract_id") != contract["contract_id"]:
+        raise ValueError("unit table references another study or contract")
+    if linked.get("status") not in {"frozen", "amended"} or linked.get("sha256") != sha256_file(contract_path):
+        raise ValueError("unit table must link to this exact frozen or amended contract")
+    for analysis in analyses:
+        spec = analysis["execution"]
+        if analysis["outcome_ids"] != [table["outcome_id"]] or spec.get("unit") != table["unit"]:
+            raise ValueError("unit table outcome or measurement unit mismatch")
+        expected = "paired_ttest" if table["design"] == "paired" else "welch_ttest"
+        if spec["method"] != expected:
+            raise ValueError("unit table design does not match the requested test")
+        if spec.get("reference_group") != table["effect_order"]["reference"] or spec.get("comparison_group") != table["effect_order"]["comparison"]:
+            raise ValueError("unit table contrast order mismatch")
+        mapping = dict(spec)
+        if expected == "paired_ttest":
+            mapping["group_column"] = spec.get("condition_column") or spec.get("group_column")
+            mapping["experimental_unit_column"] = spec.get("experimental_unit_column") or spec.get("pair_id_column")
+        if any(mapping.get(k) != table["mapping"].get(k) for k in ("experimental_unit_column","group_column","value_column")):
+            raise ValueError("unit table columns differ from the declared analysis")
+        if spec.get("technical_replicate_aggregation") not in (None, table["aggregation"]):
+            raise ValueError("unit table aggregation method differs from the contract")
+
+
 def execute(
     data_path: Path,
     contract_path: Path,
@@ -1168,6 +1200,12 @@ def execute(
             f"{sorted(omitted_same_family)}; execute the complete family or amend the contract"
         )
 
+    unit_table = None
+    if data_path.suffix.lower() == ".json":
+        document = json.loads(data_path.read_text(encoding="utf-8-sig"))
+        if isinstance(document, dict) and document.get("bundle_type") == "experimental-unit-table":
+            unit_table = document
+            _check_unit_table(unit_table, contract, contract_path, selected_analyses)
     results: list[dict[str, Any]] = []
     run_entries: list[dict[str, Any]] = []
     seen_result_ids: set[str] = set()
@@ -1237,6 +1275,10 @@ def execute(
             "and domain adequacy still require review."
         ),
     }
+    if unit_table:
+        summary = {k: unit_table.get(k) for k in ("experiment_id", "data_sha256", "handoff_sha256", "counts", "aggregation", "design")}
+        run_manifest["unit_preparation"] = summary
+        registry["execution_provenance"]["unit_preparation"] = summary
     return registry, run_manifest
 
 

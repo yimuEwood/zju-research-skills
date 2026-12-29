@@ -20,10 +20,10 @@ rounds:
     verification: ["86 focused tests passed; 24 new","5 skill-creator validations passed"]
   - round: 2
     theme: "Connect study design, analysis and figures"
-    status: planned
+    status: completed
     skills: [zju-experiment-log, zju-statistics-audit, zju-evidence-synthesis, zju-hypothesis-design, zju-scientific-figure]
-    changes: []
-    verification: []
+    changes: ["experimental-unit preparation","outcome decision rules","leave-one-out and model sensitivity","weighted forest plot","Chinese entry points"]
+    verification: ["96 focused tests passed; 20 new","5 skill-creator validations passed","synthetic log-ratio forest PNG inspected"]
   - round: 3
     theme: "Turn evidence into tailored manuscripts and presentations"
     status: planned

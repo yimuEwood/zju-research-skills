@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Evidence Synthesis"
-  short_description: "Synthesize evidence with transparent certainty."
-  default_prompt: "Use $zju-evidence-synthesis to build a traceable evidence synthesis from these studies."
+  display_name: "文献综述与证据综合"
+  short_description: "按研究和结局整理证据，解释文献为什么矛盾，检查合并结果是否稳健"
+  default_prompt: "请用 $zju-evidence-synthesis 比较这些论文的研究条件和结论，解释分歧；如能合并，请检查结果是否依赖某一篇研究。"

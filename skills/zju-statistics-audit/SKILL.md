@@ -1,58 +1,21 @@
 ---
 name: zju-statistics-audit
-description: Design, run a bounded supported core of, or audit experiment-linked statistical analyses and reconcile results across manuscripts, figures, tables, supplements, and reviewer responses. Use to profile local CSV/XLSX tables; run prespecified Welch or paired t tests, Pearson correlation, simple OLS, independent one-way ANOVA, or a one-predictor binomial logistic GLM; choose providers for unsupported hierarchical, repeated, clustered, censored, high-dimensional, agricultural, chemical, materials, or biomedical models; or check experimental units, effect sizes, uncertainty, diagnostics, multiplicity, robustness, and numerical consistency. This workflow does not replace domain or clinical statistical responsibility.
+description: 实验单位判断、技术重复汇总、统计复算、效应量和稿件数字核对。Use for design-aware data analysis, method review, uncertainty estimates and reconciling results across text, figures and tables. Do not simplify dependent designs to independent tests.
 ---
 
-# ZJU Statistics Audit
+# 统计分析与核对
 
-Start from the design and estimand, not from a preferred test. Trace every reported number back to its analysis population, experimental unit, model, and uncertainty.
+先说清比较谁、差值按哪个方向算、哪个单位才算一个独立样本。只问统计方法是否合理时，基于现有材料诊断，不擅自重做分析。
 
 ## Workflow
 
-1. Define the scientific question, outcome, estimand, experimental unit, assignment mechanism, grouping structure, repeated measures, and analysis population. If these are missing, flag them before judging tests. Consume the design handoff from `$zju-experiment-log` when available.
-2. Read `references/audit-checklist.md`. Map biological and technical replicates, independence, clustering, pairing, exclusions, missingness, stopping rules, and sample-size rationale.
-3. For planning or reanalysis, read `references/analysis-decision-map.md` and create a versioned analysis contract. Separate primary, secondary, exploratory, QC, and sensitivity analyses. Validate it with:
-
-   `python scripts/validate_analysis_contract.py --input analysis-contract.json --output analysis-contract-report.json`
-
-   When the frozen contract maps to the shipped execution core, add an `execution` object as defined in `references/execution-contract.md`, then execute the local table rather than hand-copying model output:
-
-   `python scripts/execute_analysis.py --data measurements.csv --contract analysis-contract.json --output-dir analysis-output`
-
-   Profile the input separately when an auditable EDA artifact is needed:
-
-   `python scripts/profile_dataset.py --data measurements.xlsx --output eda-report.json`
-
-   The shipped executor supports `welch_ttest`, `paired_ttest`, `pearson_correlation`, `simple_ols`, independent `one_way_anova`, and an unweighted `binomial_logistic_glm` with one continuous predictor. It emits `analysis-run.json` and a canonical `result-registry.json`, binds input and executor hashes, applies declared Holm or Benjamini-Hochberg correction, and rejects unsupported dependence, covariates, separation, or model families explicitly. Do not silently simplify mixed, clustered, multi-predictor, survival, count, multivariate, Bayesian, omics, or other unsupported models into this core.
-
-4. Reconstruct or inspect each executed analysis: variables, preprocessing, model, covariates, interactions, dependence terms, assumptions, multiplicity family, effect estimate, uncertainty, software/version, diagnostics and their consequences, missing-data strategy, and sensitivity analyses. A numerically successful run is not evidence that the model matches the design.
-5. Check whether the method represents the estimand, outcome scale, design, nesting, repeated measures, censoring, distribution, and domain-specific measurement process. Recommend alternatives conditionally; do not prescribe a test without sufficient design information.
-6. Audit effect sizes, confidence intervals, experimental-unit and observation counts, exact or bounded P values, multiple-comparison control, diagnostic results, sensitivity analyses, and missing-data assumptions.
-7. Read `references/result-registry.md`. Register each reportable result once with a stable `result_id`, then map every figure, table, Abstract/Results statement, supplement, and reviewer response back to it. Reconcile all rendered values with:
-
-   `python scripts/reconcile_result_registry.py --input result-registry.json --analysis-contract analysis-contract.json --output consistency-report.json`
-
-   When outputs can use templates, render values directly rather than copying them:
-
-   `python scripts/render_result_tokens.py --registry result-registry.json --template results-template.md --output results.md --uses-output rendered-uses.json`
-
-   For a manuscript package, validate the shared claim/result/evidence IDs across writing, figure, review, and data inventories with:
-
-   `python scripts/validate_result_handoff.py --input result-handoff.json --output result-handoff-report.json`
-
-8. Use `scripts/scan_reporting.py` only as a first-pass offline triage. Manually verify every warning and inspect issues the pattern scanner cannot detect.
-9. Report critical, major, and minor findings using `references/reporting-template.md`, with evidence anchor, consequence, smallest valid repair, and required reanalysis or sensitivity check.
-
-Always emit an explicit severity for each finding. Classify pseudoreplication, wrong experimental unit, fabricated or impossible values, undisclosed outcome switching, and analysis-population errors that can reverse the primary conclusion as `critical`; explain when context lowers the severity. A correct diagnosis without severity and repair is incomplete.
-
-## Integrity and Scope
-
-- Do not infer independence from sample count. Identify the true unit of replication.
-- Do not equate non-significance with equivalence or absence of effect.
-- Do not report a post hoc subgroup as confirmatory without disclosure.
-- Do not invent raw data, sample exclusions, power calculations, effect sizes, intervals, or corrected P values.
-- For clinical, regulatory, or high-stakes decisions, require review by a qualified statistician and applicable governance.
+1. 按 `references/audit-checklist.md` 核对分组、随机化、配对、层级、重复测量、缺失与排除。看到“每组 3 个重复”先区分 3 个独立样本与同一个样本测 3 次。需要时用 `scripts/profile_dataset.py` 看原始表。
+2. 有技术重复时，按 `references/unit-preparation.md` 读取 $zju-experiment-log 导出的设计，用 `scripts/aggregate_readings.py` 汇总。保留原始行对应关系；不同时间点、独立制样和同一样品的测量不能混合平均。
+3. 设计与复算按 `references/analysis-decision-map.md` 确定估计目标、主次结局、对照、分析人群与多重比较。用 `scripts/validate_analysis_contract.py` 核对方案。只有事前冻结或明确修订的合同才交给 `scripts/execute_analysis.py`，格式见 `references/execution-contract.md`。
+4. 内置 Welch、配对 t、Pearson、简单 OLS、独立单因素 ANOVA 和单连续预测量二项 Logistic。模型是否适合由研究设计决定，不能用正态性检验自动选模型。混合效应、聚类、生存和复杂纵向数据交给相应分析工具；非显著不能当成等效。
+5. 报告样本与观测数、估计值、区间、假设检查、缺失处理、原始或调整后 P 值和敏感性。按 `references/result-registry.md` 让每个结果只登记一次。`scripts/render_result_tokens.py` 将同一 `result_id` 填进正文和图注；用 `scripts/reconcile_result_registry.py`、`scripts/validate_result_handoff.py` 检查跨文件一致性。
+6. 审稿时 `scripts/scan_reporting.py` 只做初筛。按 `references/reporting-template.md` 为各问题标明严重性（explicit severity）、原文位置、影响和修法。伪重复（pseudoreplication）、用错实验单位或人群等可能改变主要结论的问题，通常为 critical；说明判断依据。
 
 ## Output Contract
 
-Return: design map, validated analysis contract or reconstruction, `analysis-run.json` when the shipped core was executed, canonical result registry, diagnostic/sensitivity matrix, issue table, cross-artifact consistency report, required author queries, and a prioritized repair plan. Keep automated heuristic findings labeled `triage_only` until manually confirmed.
+Return the answer to the statistical question first. 单项核对先给结论和最小修法；实际复算交付 `analysis-run.json`、`result-registry.json`、必要的单位表和可复查结果。无数据只给方法建议，标清哪些数值无法核验。

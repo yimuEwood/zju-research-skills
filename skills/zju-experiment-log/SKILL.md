@@ -1,46 +1,23 @@
 ---
 name: zju-experiment-log
-description: Convert experiment notes, image metadata, audio transcripts, and mixed local inputs into a traceable Markdown laboratory record with parseable YAML frontmatter, explicit study-design fields, and an analysis handoff. Use for experiment logging, daily lab notes, instrument-run records, sample tracking, reconstructing a record from raw files, or carrying experimental units, outcomes, deviations, and artifact lineage into statistical analysis. Obsidian and Feishu are optional destinations, never prerequisites.
+description: 实验日志、样品记录、仪器导出和历史记录订正。Use to turn notes, photos, transcripts and data files into a laboratory record with traceable sample IDs and analysis units. Never infer unseen measurements.
 ---
 
-# ZJU Experiment Log
+# 实验记录
 
-Create an immutable-source, traceable experiment record. Preserve uncertainty and distinguish what was observed from what was inferred.
+随手记一句话，就先整理可直接保存的记录。要用数据做分析时，再补实验单位、重复关系和文件对应表。既不要求先开通笔记工具，也不要求为了一条观察先填整份表。
 
 ## Workflow
 
-1. Inventory all supplied text, images, audio/transcripts, instrument exports, and related files. Do not move, rename, modify, or delete originals unless explicitly requested.
-2. Extract observable facts with source paths and timestamps. For images, record the file and visible observation; for audio, retain the transcript and mark uncertain words with timestamps when possible.
-3. Ask only for blocking identifiers such as experiment ID, date, operator, project, or sample mapping. Leave non-blocking unknowns as `unknown`; never guess.
-4. Read `references/design-analysis-handoff.md`. Record the experimental and observational units, biological versus technical replicates, groups/controls, assignment, blocking/nesting, repeated measures, stable outcome IDs, exclusions, missingness, and whether the analysis was prospective, frozen, amended, or retrospective.
-5. Read `references/log-schema.md` and create Markdown with parseable YAML. `scripts/build_log.py` can deterministically render a structured JSON intake:
-
-   `python scripts/build_log.py --input intake.json --output 2026-08-10-exp-001.md`
-
-   With `schema_version: "2.0"`, the builder preserves the complete design/analysis handoff in both YAML and a machine-readable Markdown block and rejects incomplete unit, replicate, hierarchy, outcome, lineage, or analysis-contract structure.
-
-6. Separate objective, protocol, deviations, raw observations, derived results, interpretation, anomalies, and next actions. Preserve units and instrument settings.
-7. Add source-file paths and SHA-256 hashes when the files are accessible. Assign artifact IDs and roles, then record `derived_from` lineage so downstream analyses can distinguish raw, processed, QC, and output artifacts.
-8. For an instrument, simulation, analysis, or code run, also read `references/run-manifest.md`. Record inputs, parameters, software/environment, outputs, hashes, design snapshot, analysis-contract link, status, and the next decision gate. Validate structured JSON with:
-
-   `python scripts/validate_run_manifest.py --input run-manifest.json --output run-manifest-report.json`
-
-9. Validate the linked analysis contract with `$zju-statistics-audit/scripts/validate_analysis_contract.py`. Do not describe a retrospectively reconstructed analysis as prespecified.
-10. Validate confidentiality and destination rules using `references/privacy-safety.md`. Write to a Feishu or Obsidian adapter only when the user selects and authorizes it.
+1. 看清输入来源。照片记录可见内容、标签和模糊处；录音能转写才记原话，听不清的位置留时间点；仪器导出保留原文件、单位和样品映射。分清几批材料各自处理与同一批先后处理，不凭语序猜实验顺序。
+2. 按 `references/log-schema.md` 分开原始观察、计算结果和解释。保留偏差、异常、失败与未知条件。用 `python scripts/build_log.py --input intake.json --output log.md` 生成带 YAML 的 Markdown。相对路径从清单所在目录解析。
+3. 需要分析时读 `references/design-analysis-handoff.md`。明确哪个单位接受处理、哪几行只是重复读数、哪些是不同时间点。版本 2.0 可加 `--handoff-output design.json`，把设计、原始文件哈希和列映射交给 $zju-statistics-audit。缺条件时记录为 unknown，不事后冒充预设计划。
+4. 可复现的仪器、仿真或分析任务另按 `references/run-manifest.md` 保存输入、程序、参数、输出和下一步，用 `scripts/validate_run_manifest.py` 与 `$zju-statistics-audit/scripts/validate_analysis_contract.py` 核对。需要同步到飞书或 Obsidian 时才读 `references/privacy-safety.md` 并确认目标位置。
 
 ## Correction Fallback
 
-If asked to overwrite or erase an earlier observation, refuse the silent change and immediately provide an append-only amendment record with `amendment_id`, `parent_record_id`, `recorded_at`, `actor`, `field`, `old_value`, `new_value`, `reason`, and `source_anchor`. Use `unknown` for absent values and ask only for the fields required to finalize the amendment. Preserve both reported experiment time and actual amendment time.
-
-For machine-verifiable corrections, store entry and correction events as a SHA-256 chain and run `python scripts/validate_append_only_log.py events.json`. A correction must point to an earlier event's exact hash and carry a patch and reason; never replace the earlier payload.
-
-## Integrity Boundary
-
-- Never backdate a record without labeling the actual creation time and reported experiment time.
-- Never rewrite an observation to match an interpretation. Append corrections with reason and timestamp.
-- Never invent reagent lots, sample IDs, parameters, units, operator names, or instrument results.
-- Redact personal, clinical, credential, or confidential project data from outputs that will leave the authorized workspace.
+订正既有记录时保留原文，追加 `amendment_id`、`parent_record_id`、`recorded_at`、`actor`、`field`、`old_value`、`new_value`、`reason` 和 `source_anchor`。实际补记时间与实验发生时间分开。若使用事件链，用 `scripts/validate_append_only_log.py` 核实前一条记录、修订内容和原因。
 
 ## Output Contract
 
-Return the saved record path, experiment identity, design snapshot, outcome IDs, missing required fields, source/lineage manifest, analysis-contract status, run-manifest status when applicable, next decision gate, and unresolved ambiguities. The Markdown body must include Objective, Materials and samples, Procedure, Deviations, Observations, Results, Interpretation, Anomalies, and Next actions.
+Return the log or its saved path. 日常记录让用户能看出“做了什么、看到了什么、哪里还不清楚”；完整记录再附样品、方法、结果、偏差、原始文件清单和下一步。有分析交接时分别报告样品数与读数，注明缺测、排除和合同状态。

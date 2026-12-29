@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大统计报告审计"
-  short_description: "Plan, audit, and reconcile statistical results"
-  default_prompt: "Use $zju-statistics-audit to create or audit the analysis contract, diagnostics and sensitivity plan, then reconcile result IDs across text, figures, tables, and supplements."
+  display_name: "统计分析与结果核对"
+  short_description: "核对独立样本数，汇总技术重复，复算统计结果并检查正文和图表是否一致"
+  default_prompt: "请用 $zju-statistics-audit 先判断这份数据里谁是独立样本，再复核效应量、置信区间和图注中的数字。"

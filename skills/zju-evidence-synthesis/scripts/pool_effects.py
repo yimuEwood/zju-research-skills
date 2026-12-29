@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -16,6 +17,8 @@ INFERENCE_METHODS = {"normal", "hartung_knapp", "hartung_knapp_modified"}
 
 
 def _number(value: Any, name: str) -> float:
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must be numeric")
     try:
         result = float(value)
     except (TypeError, ValueError) as exc:
@@ -36,6 +39,10 @@ def _variance(row: dict[str, Any]) -> float:
     level = _number(row.get("confidence_level", 0.95), "confidence_level")
     if not 0 < level < 1 or upper <= lower:
         raise ValueError("confidence interval or confidence_level is invalid")
+    midpoint = (lower + upper) / 2
+    if not math.isclose(_number(row.get("effect_estimate"), "effect_estimate"), midpoint,
+                        abs_tol=0.01 * (upper - lower), rel_tol=1e-12):
+        raise ValueError("asymmetric confidence interval: provide the actual SE on the analysis scale")
     z = NormalDist().inv_cdf(0.5 + level / 2)
     return ((upper - lower) / (2 * z)) ** 2
 
@@ -354,8 +361,23 @@ def pool(payload: dict[str, Any]) -> dict[str, Any]:
                 "upper": transform(prediction["upper"]),
             }
 
+    total = sum(1 / (variance + tau2) for variance in variances)
+    critical = NormalDist().inv_cdf(0.5 + level / 2)
+    points = []
+    for row, effect, variance in zip(rows, effects, variances):
+        half = critical * math.sqrt(variance)
+        point = {"study_id": str(row["study_id"]).strip(), "label": row.get("label") or str(row["study_id"]).strip(),
+                 "source_anchor": row.get("source_anchor"), "estimate": effect, "ci_lower": effect - half,
+                 "ci_upper": effect + half, "standard_error": math.sqrt(variance),
+                 "se_source": "reported" if row.get("standard_error") not in (None, "") else "inverted_normal_ci",
+                 "random_weight": (1 / (variance + tau2)) / total}
+        points.append(point)
     return {
         "schema_version": "2.0",
+        "study_estimates": points,
+        "individual_interval_method": "normal_approximation_on_analysis_scale",
+        "input_sha256": hashlib.sha256(json.dumps(payload, ensure_ascii=False, sort_keys=True,
+                                                   separators=(",", ":"), allow_nan=False).encode()).hexdigest(),
         "model_selection": {
             "tau_squared_estimator": tau_estimator,
             "random_effects_inference": inference,
@@ -384,14 +406,51 @@ def pool(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def sensitivity(payload: dict[str, Any]) -> dict[str, Any]:
+    """Refit the declared model, showing all exclusions rather than choosing one."""
+    primary = pool(payload)
+
+    def compact(result):
+        row = result["random_effects"]
+        natural = (result["back_transformed"] or {}).get("random_effects", row)
+        return {"estimate": row["estimate"], "ci_lower": row["ci_lower"], "ci_upper": row["ci_upper"],
+                "natural_scale": {k: natural[k] for k in ("estimate","ci_lower","ci_upper")},
+                "tau_squared": row["tau_squared"], "k": result["k"],
+                "delta_on_analysis_scale": row["estimate"] - primary["random_effects"]["estimate"],
+                "interval_position": "above_null" if row["ci_lower"] > 0 else
+                                     "below_null" if row["ci_upper"] < 0 else "includes_null",
+                "warnings": [item["code"] for item in result["warnings"]]}
+
+    omitted = []
+    effects = payload["effects"]
+    if len(effects) > 2:
+        for i, study in enumerate(effects):
+            result = pool({**payload, "effects": effects[:i] + effects[i+1:]})
+            omitted.append({"omitted_study_id": str(study["study_id"]).strip(), **compact(result)})
+    variants = []
+    for alternative in payload.get("sensitivity_models", []):
+        if not isinstance(alternative, dict) or set(alternative) != {"tau_squared_estimator","random_effects_inference"}:
+            raise ValueError("sensitivity_models entries must specify only both model options")
+        variants.append({"model": alternative, **compact(pool({**payload, **alternative}))})
+    primary["sensitivity"] = {
+        "primary": compact(primary), "leave_one_out": omitted,
+        "leave_one_out_status": "computed" if omitted else "requires_at_least_three_studies",
+        "model_comparisons": variants,
+        "interpretation": "Refits under declared alternatives. Do not drop studies or select a preferred model based on these changes."}
+    return primary
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--sensitivity", action="store_true", help="Leave one study out and refit specified alternatives")
     args = parser.parse_args()
     try:
-        result = pool(json.loads(args.input.read_text(encoding="utf-8")))
-    except (OSError, json.JSONDecodeError, ValueError, ArithmeticError) as error:
+        if args.output and args.output.resolve() == args.input.resolve():
+            raise ValueError("do not overwrite the effect table")
+        result = (sensitivity if args.sensitivity else pool)(json.loads(args.input.read_text(encoding="utf-8-sig")))
+    except (OSError, json.JSONDecodeError, ValueError, ArithmeticError, TypeError, AttributeError) as error:
         print(json.dumps({"valid": False, "error": str(error)}, ensure_ascii=False, indent=2))
         return 1
     rendered = json.dumps(result, ensure_ascii=False, indent=2)

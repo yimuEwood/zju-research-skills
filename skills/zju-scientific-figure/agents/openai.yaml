@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Scientific Figure"
-  short_description: "Design and audit publication-ready figures."
-  default_prompt: "Use $zju-scientific-figure to build a reproducible scientific figure whose panels, legend values, source data, and transformations resolve to canonical result IDs."
+  display_name: "科研绘图与图注"
+  short_description: "从原始数据和统计结果画图，保留样本、误差线与图注的对应关系"
+  default_prompt: "请用 $zju-scientific-figure 根据这份数据画出适合论文的图，标清独立样本和区间含义，给我可编辑的矢量文件和图注。"

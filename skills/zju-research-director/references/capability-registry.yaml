@@ -325,8 +325,10 @@
         "run_manifest",
         "source_manifest",
         "amendment_record",
-        "design_analysis_handoff"
+        "design_analysis_handoff",
+        "replicate_handoff"
       ],
+      "fast_required_input_groups_by_output": {"replicate_handoff": [["structured_intake"]]},
       "risk_level": "medium",
       "external_state": "conditional_write",
       "required_human_gates": ["external_action"],
@@ -376,9 +378,10 @@
         "figure_and_caption",
         "analysis_code",
         "design_analysis_handoff",
-          "analysis_contract",
-          "execution_spec",
-          "result_registry"
+        "analysis_contract",
+        "execution_spec",
+        "result_registry",
+        "replicate_handoff"
       ],
       "produces": [
         "statistics_audit",
@@ -386,27 +389,29 @@
         "design_map",
         "issue_table",
         "repair_plan",
-          "analysis_contract",
-          "analysis_run",
-          "result_registry",
+        "analysis_contract",
+        "analysis_run",
+        "result_registry",
         "result_use_manifest",
-        "cross_artifact_consistency_report"
+        "cross_artifact_consistency_report",
+        "experimental_unit_table"
       ],
+      "fast_required_input_groups_by_output": {"experimental_unit_table": [["replicate_handoff"], ["data_table"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
         "validators": [
-          {
-            "path": "skills/zju-statistics-audit/scripts/execute_analysis.py",
-            "kind": "executor",
-            "purpose": "Execute the bounded prespecified core of Welch or paired t tests, Pearson correlation, simple OLS, one-way ANOVA, and single-predictor binomial logistic GLM, then emit diagnostics, hashes, and a canonical result registry."
-          },
-          {
-            "path": "skills/zju-statistics-audit/scripts/profile_dataset.py",
-            "kind": "executor",
-            "purpose": "Profile supported local CSV, TSV, JSON, or XLSX tables into deterministic typed summaries and missingness diagnostics before analysis."
-          },
-          {
+        {
+          "path": "skills/zju-statistics-audit/scripts/execute_analysis.py",
+          "kind": "executor",
+          "purpose": "Execute the bounded prespecified core of Welch or paired t tests, Pearson correlation, simple OLS, one-way ANOVA, and single-predictor binomial logistic GLM, then emit diagnostics, hashes, and a canonical result registry."
+        },
+        {
+          "path": "skills/zju-statistics-audit/scripts/profile_dataset.py",
+          "kind": "executor",
+          "purpose": "Profile supported local CSV, TSV, JSON, or XLSX tables into deterministic typed summaries and missingness diagnostics before analysis."
+        },
+        {
           "path": "skills/zju-statistics-audit/scripts/scan_reporting.py",
           "kind": "triage",
           "purpose": "Perform an offline first-pass reporting scan; every warning remains triage_only until manually verified."
@@ -425,6 +430,11 @@
           "path": "skills/zju-statistics-audit/scripts/validate_result_handoff.py",
           "kind": "validator",
           "purpose": "Check result, claim, evidence, analysis, and artifact identifiers across writing, figures, review, and data-sharing consumers."
+        },
+        {
+          "path": "skills/zju-statistics-audit/scripts/aggregate_readings.py",
+          "kind": "executor",
+          "purpose": "Collapse only declared technical replicates per unit and condition, preserving row lineage and missingness."
         }
       ],
       "prerequisites": ["zju-experiment-log"],
@@ -593,8 +603,10 @@
         "systematic_review",
         "evidence_table",
         "claim_evidence_matrix",
-        "conflict_matrix"
+        "conflict_matrix",
+        "pooled_effects"
       ],
+      "fast_required_input_groups_by_output": {"pooled_effects": [["effect_evidence_table"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
@@ -646,15 +658,20 @@
         "conflict_matrix",
         "preliminary_data",
         "anomalous_results",
-        "system_constraints"
+        "system_constraints",
+        "hypothesis_plan",
+        "observed_outcome",
+        "result_registry"
       ],
       "produces": [
         "hypothesis_set",
         "experiment_design",
         "decision_rules",
         "hypothesis_readiness_ranking",
-        "experiment_discrimination_ranking"
+        "experiment_discrimination_ranking",
+        "hypothesis_interpretation"
       ],
+      "fast_required_input_groups_by_output": {"hypothesis_interpretation": [["hypothesis_plan"], ["observed_outcome"]]},
       "risk_level": "high",
       "external_state": "none",
       "required_human_gates": [],
@@ -668,6 +685,11 @@
           "path": "skills/zju-hypothesis-design/scripts/select_experiment_portfolio.py",
           "kind": "executor",
           "purpose": "Select a deterministic constrained experiment portfolio under common costs, dependencies, exclusions, required tests, feasibility, and ethics eligibility, while exposing undiscriminated hypothesis pairs."
+        },
+        {
+          "path": "skills/zju-hypothesis-design/scripts/apply_decision_table.py",
+          "kind": "executor",
+          "purpose": "Apply specified interval or categorical rules to measured outcomes or a verified result."
         }
       ],
       "prerequisites": ["zju-evidence-synthesis"],
@@ -697,7 +719,8 @@
         "image_assets",
         "panel_specification",
         "existing_figure",
-        "export_requirements"
+        "export_requirements",
+        "pooled_effects"
       ],
       "produces": [
         "scientific_figure",
@@ -705,8 +728,10 @@
         "figure_source",
         "figure_legend",
         "figure_qa_report",
-        "result_linked_figure_manifest"
+        "result_linked_figure_manifest",
+        "forest_figure"
       ],
+      "fast_required_input_groups_by_output": {"forest_figure": [["pooled_effects"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
@@ -720,6 +745,11 @@
           "path": "skills/zju-scientific-figure/scripts/render_from_registry.py",
           "kind": "renderer",
           "purpose": "Render supported result-bound point, interval, grouped, regression, forest, ANOVA, or logistic figures to real PNG, SVG, and PDF exports with data-binding and machine-readable QA."
+        },
+        {
+          "path": "skills/zju-scientific-figure/scripts/render_forest.py",
+          "kind": "renderer",
+          "purpose": "Render random-effect weights and confidence intervals on an appropriate natural scale."
         }
       ],
       "prerequisites": ["zju-statistics-audit"],

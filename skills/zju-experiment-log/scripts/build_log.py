@@ -53,9 +53,11 @@ def find_sensitive(value: Any, path: str = "") -> list[str]:
     return found
 
 
-def file_entry(item: Any) -> dict[str, str]:
+def file_entry(item: Any, base: Path | None = None) -> dict[str, str]:
     raw = item if isinstance(item, dict) else {"path": str(item)}
     path = Path(str(raw.get("path", "")))
+    if base is not None:
+        path = (base / path).resolve()
     digest = "unavailable"
     if path.is_file():
         hasher = hashlib.sha256()
@@ -112,6 +114,7 @@ def normalize_v2(data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(lineage, list):
         lineage = data.get("artifact_lineage") if isinstance(data.get("artifact_lineage"), list) else []
     return {
+        **({"technical_readings": data["technical_readings"]} if "technical_readings" in data else {}),
         "study_id": data.get("study_id"),
         "design_stage": data.get("design_stage"),
         "experimental_unit": data.get("experimental_unit"),
@@ -212,11 +215,34 @@ def validate_v2(design: dict[str, Any]) -> list[dict[str, str]]:
     return findings
 
 
-def render(data: dict[str, Any]) -> str:
+def handoff(data: dict[str, Any], base: Path) -> dict[str, Any]:
+    """Export the exact recorded design; no estimation or inference here."""
+    if str(data.get("schema_version")) != "2.0" or not data.get("experiment_id"):
+        raise ValueError("handoff requires schema_version 2.0 and experiment_id")
+    design = normalize_v2(data)
+    if validate_v2(design) or find_sensitive(data):
+        raise ValueError("invalid design or sensitive input")
+    files = [file_entry(item, base) for item in data.get("source_files", [])]
+    if "technical_readings" in design:
+        plan = design["technical_readings"]
+        if not isinstance(plan, dict) or plan.get("outcome_id") not in design["outcome_ids"]:
+            raise ValueError("technical_readings must reference a documented outcome_id")
+        raw = [item for item in design["data_lineage"] if item["role"] == "raw_data"
+               and item["artifact_id"] == plan.get("artifact_id")]
+        if len(raw) != 1 or not raw[0].get("path"):
+            raise ValueError("technical_readings must reference one raw_data artifact with a path")
+        observed = file_entry(raw[0], base)
+        if observed["sha256"] == "unavailable" or raw[0].get("sha256", observed["sha256"]) != observed["sha256"]:
+            raise ValueError("recorded raw data are unavailable or their hashes have changed")
+        design["technical_readings"] = {**plan, "data_sha256": observed["sha256"]}
+    return {"schema_version": "2.0", "experiment_id": data["experiment_id"], **design, "source_files": files}
+
+
+def render(data: dict[str, Any], base: Path | None = None) -> str:
     sensitive = find_sensitive(data)
     if sensitive:
         raise ValueError("Sensitive credential-like fields are not allowed: " + ", ".join(sensitive))
-    files = [file_entry(item) for item in data.get("source_files", [])]
+    files = [file_entry(item, base) for item in data.get("source_files", [])]
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     schema_version = str(data.get("schema_version") or "1.0")
     design = normalize_v2(data) if schema_version == "2.0" else None
@@ -276,9 +302,24 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--handoff-output", type=Path, help="Export a schema 2.0 analysis handoff as JSON")
     args = parser.parse_args()
-    data = json.loads(args.input.read_text(encoding="utf-8-sig"))
-    output = render(data)
+    try:
+        base = args.input.resolve().parent
+        data = json.loads(args.input.read_text(encoding="utf-8-sig"))
+        output = render(data, base)
+        packet = handoff(data, base) if args.handoff_output else None
+        destinations = [args.output.resolve()] + ([args.handoff_output.resolve()] if packet else [])
+        sources = {args.input.resolve(), *(Path(file_entry(item, base)["path"]) for item in data.get("source_files", []))}
+        sources.update((base / row["path"]).resolve() for row in normalize_v2(data)["data_lineage"] if row.get("path"))
+        if len(set(destinations)) != len(destinations) or sources.intersection(destinations):
+            raise ValueError("write the log and handoff to distinct files, separate from raw inputs")
+    except (TypeError, ValueError, OSError, AttributeError) as exc:
+        print(json.dumps({"valid": False, "error": str(exc)}, ensure_ascii=False))
+        return 2
+    if packet:
+        args.handoff_output.parent.mkdir(parents=True, exist_ok=True)
+        args.handoff_output.write_text(json.dumps(packet, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(output, encoding="utf-8")
     print(json.dumps({"output": str(args.output), "schema_version": str(data.get("schema_version") or "1.0"), "source_files": len(data.get("source_files", []))}, ensure_ascii=False))

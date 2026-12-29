@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Hypothesis Design"
-  short_description: "Turn evidence gaps into testable hypotheses."
-  default_prompt: "Use $zju-hypothesis-design to formulate and stress-test hypotheses from this evidence."
+  display_name: "竞争假设与实验设计"
+  short_description: "把现象拆成几种可检验的解释，比较实验方案，再用实际结果逐一判断"
+  default_prompt: "请用 $zju-hypothesis-design 根据这些观察列出竞争解释，选一个最能区分它们的实验，写清出现什么结果时还不能下结论。"
