@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from collections import deque
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,51 @@ ORACLE_ID = "proposal_schedule_resource_risk_v1"
 LEVELS = {"low": 1, "medium": 2, "high": 3}
 
 
+def analyze_schedule(work, order, downstream, horizon, milestones, delays):
+    """Inclusive weeks, finish-to-start edges, unlimited resources for the lower bound."""
+    durations = {k: r["end_week"] - r["start_week"] + 1 for k, r in work.items()}
+    parents = {k: sorted({str(p) for p in r.get("dependencies", [])}) for k, r in work.items()}
+    due = {k: horizon for k in work}
+    for row in milestones:
+        if isinstance(row, dict) and str(row.get("wp_id")) in due and type(row.get("due_week")) is int:
+            key = str(row["wp_id"])
+            due[key] = min(due[key], row["due_week"])
+    starts, ends, planned_ends, chains, counts = {}, {}, {}, {}, {}
+    for k in order:
+        prev = parents[k]
+        longest = max((ends[p] for p in prev), default=0)
+        tied = [p for p in prev if ends[p] == longest]
+        starts[k] = longest + 1
+        ends[k] = longest + durations[k]
+        chains[k] = (chains[tied[0]] if tied else []) + [k]
+        counts[k] = sum(counts[p] for p in tied) if tied else 1
+        # Preserve scheduled starts. Delays can be absorbed by existing gaps but never move work earlier.
+        adjusted_start = max([work[k]["start_week"]] + [planned_ends[p] + 1 for p in prev])
+        planned_ends[k] = adjusted_start + durations[k] + delays.get(k, 0) - 1
+    finish = max(ends.values())
+    terminals = [k for k in order if ends[k] == finish]
+    latest, deadline = {}, {}
+    for k in reversed(order):
+        latest[k] = min((latest[c] - durations[c] for c in downstream[k]), default=finish)
+        deadline[k] = min([due[k]] + [deadline[c] - durations[c] for c in downstream[k]])
+    return {
+        "lower_bound_weeks": finish, "deadline_slack_weeks": horizon - finish,
+        "one_critical_path": chains[terminals[0]], "critical_path_count": sum(counts[t] for t in terminals),
+        "critical_work_packages": [k for k in order if latest[k] == ends[k]],
+        "timing": [{"wp_id": k, "duration_weeks": durations[k],
+                    "earliest_start": starts[k], "earliest_finish": ends[k],
+                    "latest_start_without_slip": latest[k] - durations[k] + 1,
+                    "total_float_weeks": latest[k] - ends[k],
+                    "latest_finish_with_milestones": deadline[k],
+                    "planned_margin_weeks": deadline[k] - work[k]["end_week"]} for k in order],
+        "scenario": {"extra_weeks": delays, "propagated_finish_weeks": planned_ends,
+                     "overrun_weeks": max(0, max(planned_ends.values()) - horizon),
+                     "missed_due_weeks": {k: planned_ends[k] - due[k] for k in order if planned_ends[k] > due[k]}},
+        "scope": "Precedence only; resource capacity is audited separately for the original schedule. "
+                 "Declared criticality is not the same as zero float. Scenario does not change plan validity.",
+    }
+
+
 def audit(payload: dict[str, Any]) -> dict[str, Any]:
     findings: list[dict[str, str]] = []
     project_weeks = payload.get("project_weeks")
@@ -21,7 +67,7 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
         findings.append({"field": "project_weeks", "message": "project_weeks must be a positive integer"})
         project_weeks = 0
     capacities = payload.get("resource_capacities")
-    if not isinstance(capacities, dict) or not capacities or any(not isinstance(value, (int, float)) or isinstance(value, bool) or value < 0 for value in capacities.values()):
+    if not isinstance(capacities, dict) or not capacities or any(not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or value < 0 for value in capacities.values()):
         findings.append({"field": "resource_capacities", "message": "non-negative numeric capacities are required"})
         capacities = {}
     work_rows = payload.get("work_packages")
@@ -50,7 +96,7 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
             for resource, amount in demand.items():
                 if resource not in capacities:
                     findings.append({"field": f"{prefix}.resource_demand", "message": f"unknown resource: {resource}"})
-                if not isinstance(amount, (int, float)) or isinstance(amount, bool) or amount < 0:
+                if not isinstance(amount, (int, float)) or isinstance(amount, bool) or not math.isfinite(amount) or amount < 0:
                     findings.append({"field": f"{prefix}.resource_demand.{resource}", "message": "demand must be non-negative numeric"})
         work[wp_id] = row
 
@@ -82,13 +128,23 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
     if cycle:
         findings.append({"field": "work_packages.dependencies", "message": f"dependency cycle: {cycle}"})
 
+    delays = payload.get("scenario_extra_weeks", {})
+    if not isinstance(delays, dict) or any(k not in work or type(v) is not int or v < 0 for k, v in delays.items()):
+        findings.append({"field": "scenario_extra_weeks", "message": "expected a mapping of known WP IDs to nonnegative integer weeks"})
+        delays = {}
+    structural = bool(work) and not cycle and all(
+        type(r.get("start_week")) is int and type(r.get("end_week")) is int
+        and 1 <= r["start_week"] <= r["end_week"] and isinstance(r.get("dependencies", []), list)
+        and all(str(p) in work for p in r.get("dependencies", [])) for r in work.values())
     overloads: list[dict[str, Any]] = []
     for week in range(1, project_weeks + 1):
         use = {resource: 0.0 for resource in capacities}
         for row in work.values():
             if isinstance(row.get("start_week"), int) and isinstance(row.get("end_week"), int) and row["start_week"] <= week <= row["end_week"]:
-                for resource, amount in (row.get("resource_demand") or {}).items():
-                    if resource in use and isinstance(amount, (int, float)) and not isinstance(amount, bool):
+                if not isinstance(row.get("resource_demand"), dict):
+                    continue
+                for resource, amount in row["resource_demand"].items():
+                    if resource in use and isinstance(amount, (int, float)) and not isinstance(amount, bool) and math.isfinite(amount):
                         use[resource] += float(amount)
         for resource, amount in use.items():
             if amount > float(capacities[resource]) + 1e-12:
@@ -106,7 +162,8 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
         wp_id = str(row["wp_id"])
         milestone_wps.add(wp_id)
         due = row.get("due_week")
-        if not isinstance(due, int) or isinstance(due, bool) or due < work[wp_id].get("end_week", project_weeks + 1) or due > project_weeks:
+        if (type(due) is not int or type(work[wp_id].get("end_week")) is not int
+                or due < work[wp_id]["end_week"] or due > project_weeks):
             findings.append({"field": f"{prefix}.due_week", "message": "milestone must occur at or after its work package end and within the project"})
         if not str(row.get("decision_rule") or "").strip():
             findings.append({"field": f"{prefix}.decision_rule", "message": "testable decision rule is required"})
@@ -141,7 +198,8 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
         if row.get("critical") is True and wp_id not in risk_coverage:
             findings.append({"field": f"work_packages[{wp_id}]", "message": "critical work package lacks a linked risk and contingency"})
 
-    return {"oracle_id": ORACLE_ID, "valid": bool(work) and not findings, "topological_order": order, "dependency_cycle": cycle, "resource_overloads": overloads, "risk_coverage": sorted(risk_coverage), "findings": findings}
+    schedule = analyze_schedule(work, order, downstream, project_weeks, milestones, delays) if structural else None
+    return {"oracle_id": ORACLE_ID, "schedule": schedule, "valid": bool(work) and not findings, "topological_order": order, "dependency_cycle": cycle, "resource_overloads": overloads, "risk_coverage": sorted(risk_coverage), "findings": findings}
 
 
 def main() -> int:

@@ -14,14 +14,28 @@ STATUSES = {"open", "in_progress", "verified_complete", "disagreed_with", "autho
 
 def validate(payload: dict[str, Any]) -> dict[str, Any]:
     findings: list[dict[str, str]] = []
+    if not isinstance(payload, dict) or not isinstance(payload.get("items"), list) or not all(
+            isinstance(c, dict) for c in payload["items"]):
+        return {"valid": False, "ready": False,
+                "findings": [{"severity": "error", "field": "items", "message": "expected a list of action records"}]}
     workflow_v2 = str(payload.get("workflow_version")) == "2.0"
     items = payload.get("items", [])
     ids: set[str] = set()
+    sources, action_ids = {}, set()
     for index, item in enumerate(items, 1):
         item_id = str(item.get("comment_id", ""))
         if not item_id or item_id in ids:
             findings.append({"severity": "error", "field": f"items[{index}].comment_id", "message": "missing or duplicate comment ID"})
         ids.add(item_id)
+        source = (str(item.get("source_role")), str(item.get("source_comment_id", item_id)))
+        original = sources.setdefault(source, item.get("verbatim_comment"))
+        if original != item.get("verbatim_comment"):
+            findings.append({"severity": "error", "field": f"items[{index}].verbatim_comment", "message": "split actions require the same original comment"})
+        if workflow_v2 and item.get("action_id"):
+            action = str(item["action_id"])
+            if action in action_ids:
+                findings.append({"severity": "error", "field": f"items[{index}].action_id", "message": "duplicate action ID"})
+            action_ids.add(action)
         for field in ("source_role", "verbatim_comment", "action_type", "requested_action", "evidence_status", "status"):
             if item.get(field) in (None, ""):
                 findings.append({"severity": "error", "field": f"items[{index}].{field}", "message": "required field missing"})

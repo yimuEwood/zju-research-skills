@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Proposal Writer"
-  short_description: "Build evidence-first research proposals."
-  default_prompt: "Use $zju-proposal-writer to develop this idea into an evidence-grounded research proposal."
+  display_name: "课题申请与开题计划"
+  short_description: "把研究缺口写成可验证的目标，检查关键工期、设备冲突和备选方案"
+  default_prompt: "请用 $zju-proposal-writer 按这份指南检查项目计划，找出最值得改的一处论证和最可能拖期的工作。"

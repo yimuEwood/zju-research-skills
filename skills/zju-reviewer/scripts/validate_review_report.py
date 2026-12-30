@@ -11,6 +11,10 @@ from typing import Any
 
 def validate(payload: dict[str, Any]) -> dict[str, Any]:
     findings: list[dict[str, str]] = []
+    if not isinstance(payload, dict) or not isinstance(payload.get("concerns"), list) or not all(
+            isinstance(c, dict) for c in payload["concerns"]):
+        return {"valid": False, "response_handoff_ready": False,
+                "findings": [{"severity": "error", "field": "concerns", "message": "expected a list of concern records"}]}
     workflow_v2 = str(payload.get("workflow_version")) == "2.0"
     if not payload.get("assessment_boundary"):
         findings.append({"severity": "error", "field": "assessment_boundary", "message": "assessment boundary required"})
@@ -21,6 +25,8 @@ def validate(payload: dict[str, Any]) -> dict[str, Any]:
         if not concern_id or concern_id in ids:
             findings.append({"severity": "error", "field": f"concerns[{index}].concern_id", "message": "missing or duplicate concern ID"})
         ids.add(concern_id)
+        if type(concern.get("blocking", False)) is not bool:
+            findings.append({"severity": "error", "field": f"concerns[{index}].blocking", "message": "expected true or false"})
         for field in ("severity", "axis", "claim_pointer", "evidence_pointer", "concern", "why_it_matters", "resolution_test"):
             if concern.get(field) in (None, ""):
                 findings.append({"severity": "error", "field": f"concerns[{index}].{field}", "message": "required field missing"})

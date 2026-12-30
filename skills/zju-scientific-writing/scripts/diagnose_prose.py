@@ -17,6 +17,24 @@ from typing import Any
 
 RULES = (
     (
+        "buried_action",
+        re.compile(r"希望能够(?:初步)?尝试(?:进行)?(?:一定程度上)?(?:的)?|对.{1,12}?进行了一定程度的(?:探究|研究|分析)"),
+        "读者要先读完一串意图，才能找到实际动作。",
+        "做过比较就直写比较对象和条件。若还在立项，用将来时，不能写成已有结果。",
+    ),
+    (
+        "unsupported_praise",
+        re.compile(r"(?:具有(?:十分|极其|非常)?重要的(?:理论|实践|现实)?意义|展现出(?:了)?巨大的应用潜力)|\b(?:remarkable potential|groundbreaking advancement|unprecedented superiority)\b", re.I),
+        "笼统的评价没有交代比较对象或适用场合。",
+        "若已有数据，改写成相同条件下的对比和代价；没有数据就保留为待检验的设想。",
+    ),
+    (
+        "empty_preamble",
+        re.compile(r"\b(?:it is important to note that|it must be emphasized that|as can be clearly seen[, ]+)\b|(?:众所周知|不难发现|显而易见的是)", re.I),
+        "引导语没有说明证据在哪里。",
+        "直接交代发现。若引导语后是与预期相反的现象，保留这个反差。",
+    ),
+    (
         "stacked_hedge",
         re.compile(r"\b(may|might|could)\s+(?:(?:potentially|possibly|perhaps)\s+)*(?:potentially|possibly|perhaps)\b", re.I),
         "Several qualifiers may express the same uncertainty.",

@@ -466,7 +466,9 @@
         "claim_evidence_ledger",
         "writing_contract",
         "analysis_contract",
-        "result_registry"
+        "result_registry",
+        "manuscript",
+        "revised_manuscript"
       ],
       "produces": [
         "manuscript",
@@ -474,14 +476,15 @@
         "polished_text",
         "claim_evidence_ledger",
         "material_change_log",
-        "prose_diagnostics"
+        "prose_diagnostics",
+        "manuscript_drift_report"
       ],
-      "fast_required_input_groups_by_output": {"prose_diagnostics": [["source_text", "manuscript_text"]]},
+      "fast_required_input_groups_by_output": {"prose_diagnostics": [["source_text", "manuscript_text"]], "manuscript_drift_report": [["source_text", "manuscript_text", "manuscript"], ["revised_manuscript"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
         "validators": [
-          {
+        {
           "path": "skills/zju-scientific-writing/scripts/check_claim_ledger.py",
           "kind": "validator",
           "purpose": "Validate claim identifiers, support states, and traceable evidence bindings."
@@ -505,6 +508,11 @@
           "path": "skills/zju-scientific-writing/scripts/diagnose_prose.py",
           "kind": "triage",
           "purpose": "Locate bilingual stacked hedges, empty preambles and vague self-assessment while preserving source text and quoted/code spans for contextual editorial review."
+        },
+        {
+          "path": "skills/zju-scientific-writing/scripts/compare_manuscripts.py",
+          "kind": "comparator",
+          "purpose": "Locate possible changes in numeric meaning, direction, certainty, and reference scope in the two supplied versions."
         }
       ],
       "prerequisites": [
@@ -781,7 +789,8 @@
         "deck_constraints",
         "local_pdf",
         "figure_selections",
-        "pptx"
+        "pptx",
+        "deck_plan"
       ],
       "produces": [
         "presentation",
@@ -790,11 +799,28 @@
         "slide_source_map",
         "render_qa_report",
         "figure_assets",
-        "presentation_geometry_report"
+        "presentation_geometry_report",
+        "talk_run_sheet"
       ],
       "fast_required_input_groups_by_output": {
-        "figure_assets": [["local_pdf"], ["figure_selections"]],
-        "presentation_geometry_report": [["pptx"]]
+        "figure_assets": [
+          [
+            "local_pdf"
+          ],
+          [
+            "figure_selections"
+          ]
+        ],
+        "presentation_geometry_report": [
+          [
+            "pptx"
+          ]
+        ],
+        "talk_run_sheet": [
+          [
+            "deck_plan"
+          ]
+        ]
       },
       "risk_level": "low",
       "external_state": "none",
@@ -819,6 +845,11 @@
           "path": "skills/zju-paper2ppt/scripts/audit_presentation.py",
           "kind": "auditor",
           "purpose": "Inspect actual PPTX shapes, media relationships and text-fit estimates; report geometry separately from visual inspection."
+        },
+        {
+          "path": "skills/zju-paper2ppt/scripts/rehearse_talk.py",
+          "kind": "executor",
+          "purpose": "Estimate speaking time and produce a slide-wise rehearsal sheet. "
         }
       ],
       "prerequisites": ["zju-paper-reader"],
@@ -843,14 +874,18 @@
         "figure_package",
         "selected_sections",
         "venue_criteria",
-        "immutable_review_packet"
+        "immutable_review_packet",
+        "reviewer_reports",
+        "reviewer_report"
       ],
       "produces": [
         "peer_review",
         "reviewer_report",
         "concern_ledger",
-        "panel_synthesis"
+        "panel_synthesis",
+        "revision_queue"
       ],
+      "fast_required_input_groups_by_output": {"revision_queue": [["reviewer_reports", "reviewer_report"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
@@ -859,6 +894,11 @@
           "path": "skills/zju-reviewer/scripts/validate_review_report.py",
           "kind": "validator",
           "purpose": "Validate assessment boundaries, stable concern IDs, evidence pointers, severities, blocking states, and resolution tests."
+        },
+        {
+          "path": "skills/zju-reviewer/scripts/triage_reviews.py",
+          "kind": "executor",
+          "purpose": "Prioritize submitted review reports without deleting distinct concerns on the same claim."
         }
       ],
       "prerequisites": [],
@@ -890,7 +930,9 @@
         "manuscript",
         "redline_manuscript",
         "response_tracker",
-        "result_registry"
+        "result_registry",
+        "revision_queue",
+        "revised_manuscript"
       ],
       "produces": [
         "review_response",
@@ -898,8 +940,10 @@
         "master_response_tracker",
         "manuscript_change_map",
         "package_consistency_report",
-        "concern_resolution_map"
+        "concern_resolution_map",
+        "response_reconciliation"
       ],
+      "fast_required_input_groups_by_output": {"response_reconciliation": [["response_tracker", "revision_queue"], ["manuscript"], ["revised_manuscript"]]},
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": ["submission_release"],
@@ -908,6 +952,11 @@
           "path": "skills/zju-review-response/scripts/validate_response_tracker.py",
           "kind": "validator",
           "purpose": "Validate stable comment IDs, reviewer boundaries, action states, evidence, exact changes, locations, and completion claims."
+        },
+        {
+          "path": "skills/zju-review-response/scripts/reconcile_responses.py",
+          "kind": "comparator",
+          "purpose": "Compare response actions with both manuscript versions; export a checked letter for a single role."
         }
       ],
       "prerequisites": ["zju-reviewer"],
@@ -1007,8 +1056,10 @@
         "proposal_review_scorecard",
         "objective_work_package_map",
         "milestone_decision_tree",
-        "feasibility_matrix"
+        "feasibility_matrix",
+        "critical_path_report"
       ],
+      "fast_required_input_groups_by_output": {"critical_path_report": [["budget_and_schedule"]]},
       "risk_level": "high",
       "external_state": "none",
       "required_human_gates": ["submission_release"],

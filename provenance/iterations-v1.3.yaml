@@ -26,10 +26,10 @@ rounds:
     verification: ["96 focused tests passed; 20 new","5 skill-creator validations passed","synthetic log-ratio forest PNG inspected"]
   - round: 3
     theme: "Turn evidence into tailored manuscripts and presentations"
-    status: planned
+    status: completed
     skills: [zju-scientific-writing, zju-reviewer, zju-review-response, zju-paper2ppt, zju-proposal-writer]
-    changes: []
-    verification: []
+    changes: ["Trace actual source revisions and per-reviewer actions","Add inclusive-week precedence and scenario margins","Generate editable category charts, tables and run sheets and support desktop PowerPoint"]
+    verification: ["32 new regression cases","38 presentation and 74 editorial/related checks passed in separate runs","Local PowerPoint: opened 5 slides in two examples, rendered all, saved edited copies and verified persistence."]
   - round: 4
     theme: "Specialize research translation and artifact handoffs"
     status: planned

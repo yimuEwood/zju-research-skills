@@ -1,65 +1,25 @@
 ---
 name: zju-scientific-writing
-description: Draft, substantively revise, or language-polish evidence-bound scientific manuscripts in Chinese or English while preserving the author's data, numerical meaning, uncertainty, and verified citations. Use for section drafting, argument construction, restructuring, revision, translation, concision, journal-style polishing, claim-by-claim checks, or keeping Abstract, Results, figures, tables, supplements, and reviewer responses aligned to a canonical result registry. Always select explicit draft, revise, or polish mode; never introduce an untraceable fact or reference.
+description: 中英文科技论文起草、重写、翻译与润色，比较改前改后的数字、限定条件和引文。Use to draft, revise or polish scientific text, edit one paragraph or reconcile manuscript versions. Do not invent evidence or edit beyond the requested scope.
 ---
 
-# ZJU Scientific Writing
+# 科研写作与改稿
 
-Write from an evidence ledger. Improve reasoning and language without manufacturing results, certainty, novelty, mechanisms, references, or compliance claims.
-
-## Select a Mode
-
-- `draft`: construct a section or manuscript from author-supplied data, methods, outline, and verified literature.
-- `revise`: change scientific organization, argument, scope, or interpretation in an existing manuscript; record claim and result impacts explicitly.
-- `polish`: improve existing prose while preserving scientific meaning, numeric values, direction, uncertainty, and citation scope.
-
-Select the mode before editing. Name it when useful; if the user requests only revised prose, return the prose directly. If a request mixes modes, distinguish drafted passages from edits to supplied text. Read `references/writing-modes.md` and `references/claim-evidence-ledger.md`.
-
-For drafting, language editing, or requests for more direct/natural prose, read `references/direct-scientific-prose.md`. Lead with the finding or argument, express warranted uncertainty precisely, and replace empty modesty with supplied evidence. A local polish request needs usable revised prose and consequential notes; keep internal ledgers proportional to the task.
+先交用户能用的文字。问一句怎么改，就改这一句。说“只给正文”，不要加引言、改动说明、模式标签或核对表。输入是中文但要求英语 Results 时，交付英文。已有原文就是局部修改的依据，不要求用户先建数据库。
 
 ## Workflow
 
-1. Define document type, audience/journal, language, section, word limit, terminology, and allowed evidence. Identify required information that is absent.
-2. Build or validate a claim-evidence ledger before prose. Each factual claim must bind to author data, a method/protocol, or a verified source. Author-result claims must bind to stable `result_id` values from `$zju-statistics-audit`, not only to a nearby figure label. Run the local ledger checker when JSON is available:
-
-   `python scripts/check_claim_ledger.py --input claims.json --output ledger-report.json`
-
-3. For a new manuscript, a major rewrite, or any request to make work “submission-ready,” read `references/contribution-contract.md`. Confirm the contributions, their evidence, and claim boundaries before substantive drafting. Map every major Results subsection to at least one confirmed contribution and its evidence. Validate structured JSON with:
-
-   `python scripts/check_writing_contract.py --input writing-contract.json --output writing-contract-report.json`
-
-4. In `draft` mode, build the argument around the question, approach, result with magnitude and uncertainty, and interpretation within design. Explain each experiment's role in efficacy, mechanism, alternatives, or applicability. Keep essential qualifications next to their claims; place fuller limitations where they help interpretation. Keep methods reproducible and results separate from discussion. A metric-only Results subsection without a contribution/evidence mapping remains incomplete.
-5. In `revise` mode, make a section-level change plan, record which claim/result IDs each move affects, revise the argument, and emit before/after claim scope plus follow-up edits required in the Abstract, figures/tables, Methods, supplement, and response letter.
-6. In `polish` mode, create an invariant list for numbers, units, group labels, direction, statistical qualifiers, gene/protein/chemical notation, and citations. Edit against those invariants and report any substantive change separately.
-   When structured assertion ledgers exist, run `python scripts/validate_mode_fidelity.py writing-mode.json`. In `polish`, preserve the exact assertion set and factual signatures. In `draft`, require every output assertion to bind to verified literature or author data.
-7. Reconcile every numerical use against the canonical result registry with `$zju-statistics-audit/scripts/reconcile_result_registry.py`. Never independently retype a rounded value into the Abstract, Results, legend, table, supplement, or response letter.
-   When figure, review, or data-package artifacts are present, also run `$zju-statistics-audit/scripts/validate_result_handoff.py` so claim, evidence, and result IDs resolve across the package.
-8. Audit every sentence for evidence, scope, causality, statistical wording, and citation placement. Invoke `$zju-reference-audit` for unresolved references and `$zju-statistics-audit` for statistical claims.
-9. Before using `submission_ready`, create a reviewer-objection register covering novelty, validity, scope, reproducibility, statistics, and editorial fit. All objections must be resolved, accepted as bounded limitations, or explicitly open; open objections block the readiness label.
-10. Return the revised text plus a change/evidence report. Mark placeholders such as `[AUTHOR DATA REQUIRED]` rather than filling gaps plausibly.
-
-For long text drafts, optionally locate repeated hedge stacks, empty preambles, and defensive framing with `python scripts/diagnose_prose.py --input draft.md --output prose-diagnostics.json`. Review its spans in context; the diagnostic does not edit the draft or decide how certain a scientific claim should be.
-
-For a finalized source-complete artifact, render constrained Markdown or structured JSON plus an optional canonical result registry into a real DOCX:
-
-`python scripts/build_research_docx.py --source manuscript.json --registry result-registry.json --output manuscript.docx`
-
-The builder resolves result tokens, requires stable citation/source anchors, rejects unresolved placeholders, writes real headings and numbering, records hashes, and reopens the OOXML package. A successful package check is not visual page-layout review; render and inspect the DOCX before submission.
+1. 分清任务。`polish` 调语言、译文、字数和节奏，不改论断；`revise` 重组论证或收窄结论；`draft` 从给定材料起草。混合任务只重写获准重写的部分。难以区分时读 [三种编辑模式](references/writing-modes.md)。
+2. 找出本段真正要说的事。结果先交代谁和谁比、何时测、差多少。方法写具体操作和判断依据。讨论从读数过渡到解释，点出还能解释结果的因素。摘要删去铺垫，也要留下会改变结论的条件。按 [直接写科研结果](references/direct-scientific-prose.md) 改写，不靠同义词轮换。
+3. 保住原意。去掉“仅仅尝试”“值得指出”的套话，保留探索性质、反例和未达标指标。“分别取样”不能译成依次处理；技术重复不等于样本数。数字、正负、单位、组名、置信区间、统计限定、化学符号和引文要连在原来的对象上。没有检验不添 significant。Never turn an association into causation.
+4. 逐句回看。先核对表格和原稿，再看摘要、图注与正文是否一致。长稿可用 `python scripts/diagnose_prose.py --input draft.md --output prose.json` 找空话，用 `python scripts/compare_manuscripts.py --before old.md --after new.md --output changes.json` 对比两版。它们只标候选，语义和引用支持仍需看原文。
+5. 完整稿件或投稿前检查再读 [证据表](references/claim-evidence-ledger.md) 与 [贡献和论证](references/contribution-contract.md)。将每项贡献对应到可定位的作者数据或核实的文献，标出哪些段落依赖同一结果。缺出处找 `$zju-reference-audit`，缺统计解释找 `$zju-statistics-audit`。更换结论须列出受影响的图表、补充材料和答审信。
+6. 结构化交接时用 `scripts/check_claim_ledger.py`、`scripts/check_writing_contract.py` 检查对应表。`scripts/validate_mode_fidelity.py` 只用于 draft 或 polish 的结构化断言；论证重写要单列变更理由。已有结果登记表时先核对 `result_id`，再用 [文档结构](references/research-document-source.schema.json) 和 `python scripts/build_research_docx.py --source paper.json --registry results.json --output paper.docx` 成稿。提交前还要检查分页、公式和引文。
 
 ## Missing-Text Fallback
 
-If the source passage or author data is absent, do not produce revised prose and do not stop at a bare request. Return: selected mode; the exact input still needed; an invariant register derived from the user's constraints; a pre-commit statement that preservation is `not_yet_verifiable`; and a material-change log template. For a polish request, include rows for numbers, units, group labels, direction, significance/P values, technical notation, and citations. Mark every check `pending_source_text` until the original and revised passages can be compared.
-
-## Non-Negotiable Rules
-
-- Do not add a citation, fact, number, effect, method detail, ethical approval, data-availability statement, or author contribution that was not supplied and verified.
-- Do not change increase to decrease, significant to non-significant, association to causation, or a bounded conclusion to a universal one.
-- Do not hide contradictory results or limitations to make prose more persuasive.
-- Do not broaden a confirmed contribution during drafting. Record a proposed change and revalidate its evidence and boundary first.
-- Do not imitate copyrighted text or an identifiable living author's exact style. Use general high-impact scientific qualities: precise, economical, evidence-led, and appropriately cautious.
+缺原文就说清需要哪一段。只提供了写作目标时，可给段落结构，不为作者编造实验。在需要审计表时标 `not_yet_verifiable`，数字、单位、分组、方向、显著性、术语和引文逐项记 `pending_source_text`，不报“均已保留”。
 
 ## Output Contract
 
-For a local paragraph, caption, poster, or language-only edit, return the revised text first and only consequential notes. Compare facts internally; use supplied evidence/result IDs when available without requiring the user to build a new ledger or registry for a sentence edit. Honor a request for revised prose only.
-
-For a manuscript draft, substantive multi-section revision, or consistency audit, return mode and scope, evidence-bound text, contribution-to-results map, claim-to-`result_id` map, cross-artifact follow-up map for revise mode, unresolved placeholders, claim-evidence exceptions, result-registry consistency status, reviewer-readiness status when requested, and material-change log. When artifact generation is requested and inputs are complete, also return the DOCX and its manifest; keep OOXML package verification separate from visual render QA. In a requested polish report, confirm whether numbers, direction, significance, units, and citations were preserved.
+Return the requested prose first. 需要解释时才列影响理解的修改或待作者核实的问题。长稿重写附修改位置、论点变化和未解决的证据缺口。要求投稿核查时说明最可能被质疑的结论和判定依据，未解决前不称可以投稿。

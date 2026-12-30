@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Review Response"
-  short_description: "Draft auditable reviewer response packages."
-  default_prompt: "Use $zju-review-response to convert these comments into a concern-to-action-to-evidence-to-manuscript-diff workflow and a traceable response package."
+  display_name: "答审与返修核对"
+  short_description: "把每条评语分解为具体动作，核对稿件改动，分别生成审稿人回复"
+  default_prompt: "请用 $zju-review-response 根据评语和改前改后的原文写简短英文回复，区分已改和未做的部分。"

@@ -1,4 +1,4 @@
 interface:
-  display_name: "浙大科研写作"
-  short_description: "Draft or polish evidence-bound manuscripts"
-  default_prompt: "Use $zju-scientific-writing in draft, revise, or polish mode and bind all scientific claims and numerical statements to verified evidence and canonical result IDs."
+  display_name: "论文写作与中英文改稿"
+  short_description: "改写段落或整稿，保留数字、引文和必要限定，比较两版的科学含义"
+  default_prompt: "请用 $zju-scientific-writing 润色这段科研文字，保留原始数据、条件和引用，直接给出改稿。"
