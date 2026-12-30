@@ -125,6 +125,10 @@ class PortfolioCapabilityCoverageTests(unittest.TestCase):
         result = audit.build()
         self.assertEqual(result["skill_count"], 20)
         self.assertEqual(result["coverage_ready_count"], 20)
+        self.assertEqual({r["skill"]:r["no_direct_test_reference"] for r in result["skills"]
+                          if r["no_direct_test_reference"]}, {})
+        self.assertEqual(audit.script_references("# script('fake', 'example')"), set())
+        self.assertEqual(audit.script_references("script('demo', 'example')"), {"skills/zju-demo/scripts/example.py"})
         self.assertIn("not scientific-quality scores", result["scope"])
         by_skill = {row["skill"]: row for row in result["skills"]}
         self.assertEqual(by_skill["zju-research-director"]["designed_eval_cases"], 20)

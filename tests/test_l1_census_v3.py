@@ -58,6 +58,13 @@ class L1CensusTests(unittest.TestCase):
             self.assertRegex(row["sha256"], r"^[0-9a-f]{64}$")
         self.assertRegex(self.census["input_tree_sha256"], r"^[0-9a-f]{64}$")
 
+    def test_census_tracks_sibling_helpers_and_every_demo_input(self):
+        paths = {row["path"] for row in self.census["input_manifest"]}
+        required = {p.relative_to(ROOT).as_posix() for p in (ROOT/"skills").glob("*/scripts/*.py")}
+        required.update(p.relative_to(ROOT).as_posix() for p in (ROOT/"skills").glob("*/assets/*/*")
+                        if p.is_file() and p.suffix.lower() in L1.TEXT_INPUT_SUFFIXES)
+        self.assertTrue(required <= paths, sorted(required-paths))
+
     def test_text_input_hashes_are_line_ending_independent(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

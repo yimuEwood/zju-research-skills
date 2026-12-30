@@ -201,6 +201,15 @@ def _resource_resolution(context: EvidenceContext, skill_id: str, text: str) -> 
         else:
             context.track(path)
 
+    # Include executable dependencies and bundled examples even if SKILL.md
+    # names only their entry point. Ignore import caches and editor metadata.
+    for folder in ("scripts", "references", "assets"):
+        base = context.root / "skills" / skill_id / folder
+        for path in base.rglob("*"):
+            if (path.is_file() and path.suffix.lower() in TEXT_INPUT_SUFFIXES
+                    and not any(part.startswith(".") or part == "__pycache__" for part in path.relative_to(base).parts)):
+                context.track(path)
+                evidence.add(context.relative(path))
     agent_relative = f"skills/{skill_id}/agents/openai.yaml"
     agent_path = context.root / agent_relative
     evidence.add(agent_relative)

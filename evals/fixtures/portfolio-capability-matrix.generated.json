@@ -1,18 +1,20 @@
 {
   "schema_version": "1.0",
-  "scope": "Capability evidence inventory. Coverage gates show whether an ability has a script/contract test and designed evaluation cases; they are not scientific-quality scores.",
+  "scope": "Static script references in test code, fixtures and designed cases are not scientific-quality scores. This inventory measures neither execution nor statement coverage.",
   "skill_count": 20,
   "coverage_ready_count": 20,
   "missing_fixture_skill_names": [],
   "skills": [
     {
       "skill": "zju-chemistry-databases",
-      "script_count": 3,
+      "script_count": 4,
       "scripts_referenced_by_tests": [
         "build_evidence_matrix.py",
         "compare_conditions.py",
+        "lookup_pubchem.py",
         "validate_chemistry_records.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "chemistry_evidence",
@@ -22,12 +24,14 @@
     },
     {
       "skill": "zju-data-availability",
-      "script_count": 3,
+      "script_count": 4,
       "scripts_referenced_by_tests": [
         "build_release_manifest.py",
+        "package_inventory.py",
         "validate_data_inventory.py",
         "validate_statement_consistency.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "data_inventory",
@@ -44,6 +48,7 @@
         "select_protocol.py",
         "validate_evidence_table.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "conflict_matrix",
@@ -59,6 +64,7 @@
         "validate_append_only_log.py",
         "validate_run_manifest.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "run_manifest",
@@ -68,11 +74,13 @@
     },
     {
       "skill": "zju-fulltext-access",
-      "script_count": 2,
+      "script_count": 3,
       "scripts_referenced_by_tests": [
+        "assemble_source_pack.py",
         "classify_access.py",
         "fetch_open_fulltext.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "route_classification",
@@ -82,11 +90,13 @@
     },
     {
       "skill": "zju-hypothesis-design",
-      "script_count": 2,
+      "script_count": 3,
       "scripts_referenced_by_tests": [
+        "apply_decision_table.py",
         "select_experiment_portfolio.py",
         "validate_hypothesis_set.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "hypothesis_ranking",
@@ -96,10 +106,12 @@
     },
     {
       "skill": "zju-literature-monitor",
-      "script_count": 1,
+      "script_count": 2,
       "scripts_referenced_by_tests": [
+        "build_monitor_digest.py",
         "update_monitor_state.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "state_transition",
@@ -109,13 +121,15 @@
     },
     {
       "skill": "zju-literature-search",
-      "script_count": 4,
+      "script_count": 5,
       "scripts_referenced_by_tests": [
         "assess_search_saturation.py",
         "citation_neighborhood.py",
+        "compare_search_strategies.py",
         "normalize_records.py",
         "query_providers.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "record_normalization",
@@ -125,12 +139,14 @@
     },
     {
       "skill": "zju-paper-reader",
-      "script_count": 3,
+      "script_count": 4,
       "scripts_referenced_by_tests": [
+        "build_reading_packet.py",
         "parse_jats.py",
         "prepare_source.py",
         "validate_reader.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "source_preparation",
@@ -140,12 +156,14 @@
     },
     {
       "skill": "zju-paper-to-patent",
-      "script_count": 3,
+      "script_count": 4,
       "scripts_referenced_by_tests": [
         "audit_claim_map.py",
+        "compare_disclosures.py",
         "separate_prior_art.py",
         "validate_feature_ledger.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "feature_ledger",
@@ -155,13 +173,17 @@
     },
     {
       "skill": "zju-paper2ppt",
-      "script_count": 4,
+      "script_count": 7,
       "scripts_referenced_by_tests": [
         "audit_presentation.py",
         "build_presentation.py",
         "extract_figure_assets.py",
+        "locate_figures.py",
+        "native_chart.py",
+        "rehearse_talk.py",
         "validate_deck_plan.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "deck_plan",
@@ -177,6 +199,7 @@
         "render_proposal_docx.py",
         "validate_proposal_manifest.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "proposal_manifest",
@@ -193,6 +216,7 @@
         "resolve_reference.py",
         "validate_status_freshness.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "metadata_comparison",
@@ -202,22 +226,28 @@
     },
     {
       "skill": "zju-research-director",
-      "script_count": 13,
+      "script_count": 18,
       "scripts_referenced_by_tests": [
         "advance_mission.py",
         "artifact_contract.py",
+        "audit_study.py",
         "authorization_contract.py",
         "build_research_brief.py",
         "check_stage_gate.py",
         "director_common.py",
+        "find_actions.py",
         "merge_artifacts.py",
         "migrate_mission.py",
         "plan_mission.py",
         "resolve_executor.py",
         "route_fast_request.py",
+        "run_study.py",
+        "study_recipe.py",
+        "study_table.py",
         "validate_artifact.py",
         "validate_mission.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 20,
       "capability_fixture_kind": "executor_resolution",
@@ -227,11 +257,13 @@
     },
     {
       "skill": "zju-research-integrity",
-      "script_count": 2,
+      "script_count": 3,
       "scripts_referenced_by_tests": [
         "audit_provenance_manifest.py",
+        "trace_changes.py",
         "triage_integrity_case.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "provenance_manifest",
@@ -241,10 +273,12 @@
     },
     {
       "skill": "zju-review-response",
-      "script_count": 1,
+      "script_count": 2,
       "scripts_referenced_by_tests": [
+        "reconcile_responses.py",
         "validate_response_tracker.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "response_tracker",
@@ -254,10 +288,12 @@
     },
     {
       "skill": "zju-reviewer",
-      "script_count": 1,
+      "script_count": 2,
       "scripts_referenced_by_tests": [
+        "triage_reviews.py",
         "validate_review_report.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "review_report",
@@ -267,11 +303,13 @@
     },
     {
       "skill": "zju-scientific-figure",
-      "script_count": 2,
+      "script_count": 3,
       "scripts_referenced_by_tests": [
+        "render_forest.py",
         "render_from_registry.py",
         "validate_figure_manifest.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "figure_manifest",
@@ -281,14 +319,17 @@
     },
     {
       "skill": "zju-scientific-writing",
-      "script_count": 5,
+      "script_count": 7,
       "scripts_referenced_by_tests": [
         "build_research_docx.py",
         "check_claim_ledger.py",
         "check_writing_contract.py",
+        "compare_manuscripts.py",
         "diagnose_prose.py",
+        "manuscript_source.py",
         "validate_mode_fidelity.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "claim_ledger",
@@ -298,15 +339,19 @@
     },
     {
       "skill": "zju-statistics-audit",
-      "script_count": 7,
+      "script_count": 9,
       "scripts_referenced_by_tests": [
+        "aggregate_readings.py",
         "execute_analysis.py",
+        "measurement_io.py",
+        "profile_dataset.py",
         "reconcile_result_registry.py",
         "render_result_tokens.py",
         "scan_reporting.py",
         "validate_analysis_contract.py",
         "validate_result_handoff.py"
       ],
+      "no_direct_test_reference": [],
       "skill_has_deterministic_test_reference": true,
       "designed_eval_cases": 10,
       "capability_fixture_kind": "bounded_analysis",
