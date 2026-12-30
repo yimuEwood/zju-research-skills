@@ -40,13 +40,22 @@ def page_numbers(value, count):
     return sorted(wanted)
 
 
+def marginal_rule(rect, bounds):
+    """Do not let journal rules join an entire page to a cluster of drawings."""
+    if rect.width > bounds.width * .75 and rect.height < 2:
+        return min(rect.y0-bounds.y0, bounds.y1-rect.y1) < bounds.height * .13
+    if rect.height > bounds.height * .75 and rect.width < 2:
+        return min(rect.x0-bounds.x0, bounds.x1-rect.x1) < bounds.width * .13
+    return False
+
+
 def page_geometry(page):
     """Reason in the original media orientation; output coordinates use displayed rotation."""
     import fitz
     bounds = page.rect * page.derotation_matrix
     lines, captions, large = [], [], []
     for block in page.get_text("dict", flags=fitz.TEXTFLAGS_DICT & ~fitz.TEXT_PRESERVE_IMAGES)["blocks"]:
-        for item in block.get("lines", []):
+        for line_index, item in enumerate(block.get("lines", [])):
             line = "".join(span["text"] for span in item["spans"]).strip()
             if not line:
                 continue
@@ -54,14 +63,21 @@ def page_geometry(page):
             if box.is_empty:
                 continue
             match = CAPTION.match(line)
-            if match and not PROSE.match(line[match.end():].lstrip()):
+            if (match and not PROSE.match(line[match.end():].lstrip())
+                    and (not line_index or line[match.end():].strip())):
                 captions.append((box, match[1], line))
             else:
                 lines.append((box, line))
-    visuals = []
+    visuals, rules = [], []
+    drawings = []
+    for path in page.get_drawings():
+        if marginal_rule(path["rect"], bounds):
+            rules.append(path["rect"])
+        else:
+            drawings.append(path)
     for kind, regions in (
         ("raster", [fitz.Rect(i["bbox"]) for i in page.get_image_info()]),
-        ("vector", page.cluster_drawings(x_tolerance=8, y_tolerance=8)),
+        ("vector", page.cluster_drawings(drawings=drawings, x_tolerance=8, y_tolerance=8) if drawings else []),
     ):
         for box in regions:
             box = box & bounds
@@ -70,7 +86,7 @@ def page_geometry(page):
             elif box.width >= 22 and box.height >= 16 and box.get_area() >= 750:
                 if not any((box & prev).get_area() > .93*box.get_area() for prev,_ in visuals):
                     visuals.append((box, kind))
-    return bounds, lines, captions, visuals, large
+    return bounds, lines, captions, visuals, large, rules
 
 
 def distance_to_caption(box, caption):
@@ -89,11 +105,41 @@ def distance_to_caption(box, caption):
         return None
     return gap + .08*abs(caption.x0-box.x0)
 
+def top_panel_band(geometry):
+    """A single top float can mix diagram paths, axis labels and a column of code."""
+    import fitz
+    bounds, lines, captions, visuals, large, rules = geometry
+    if len(captions) != 1 or large:
+        return None
+    caption = captions[0][0]
+    headers = [r.y1 for r in rules if r.width > bounds.width * .75 and r.y1 < caption.y0]
+    if not headers or caption.y0 > bounds.height * .72:
+        return None
+    top = max(headers)
+    band = fitz.Rect(bounds.x0, top+1, bounds.x1, caption.y0)
+    shapes = [(box, kind) for box, kind in visuals if band.contains(box)]
+    if not shapes:
+        return None
+    labels = [box for box, line in lines if band.contains(box)]
+    if any(len(line) > 58 or box.height > 26 for box, line in lines if band.contains(box)):
+        return None
+    union = fitz.Rect(shapes[0][0])
+    for box in [b for b, _ in shapes] + labels:
+        union |= box
+    if union.y0 - top > 28 or caption.y0 - union.y1 > 36 or union.height < 50:
+        return None
+    return (fitz.Rect(union.x0-4, union.y0-4, union.x1+4, union.y1+4) & band,
+            sorted({kind for _, kind in shapes}))
+
+
 def candidate_rect(index, geometry):
     import fitz
-    bounds, lines, captions, visuals, large = geometry
+    bounds, lines, captions, visuals, large, rules = geometry
     caption = captions[index][0]
     warnings = ["confirm_axes_labels_legend_scale_and_all_panels"]
+    band = top_panel_band(geometry)
+    if band is not None:
+        return *band, warnings + ["top_float_check_labels_and_adjacent_columns"]
     distances = []
     for box, kind in visuals:
         candidates = sorted((d,i) for i,(cap,_,_) in enumerate(captions)
@@ -120,6 +166,10 @@ def candidate_rect(index, geometry):
     # the identified caption or a paragraph of body text.
     label_zone = fitz.Rect(union.x0-52, union.y0-22, union.x1+26, union.y1+38)
     for box, line in lines:
+        # Composite bitmaps normally contain their own ticks. In dense
+        # journals the last line of prose is often only 12 pt above them.
+        if kinds == ["raster"] and (box.y1 <= best.y0-9 or box.y0 >= best.y1+9):
+            continue
         short_axis = box.height < 25 or (box.width < 25 and box.height < union.height * 1.1)
         if ((box & label_zone).get_area() and len(line)<=46 and short_axis and
                 (box.y1 <= caption.y0+1 if above else box.y0 >= caption.y1-1)):
@@ -192,7 +242,7 @@ def inventory(pdf, target, pages=None, bundle=None):
         for number in numbers:
             page = document[number-1]
             geometry = page_geometry(page)
-            _, lines, captions, visuals, large = geometry
+            _, lines, captions, visuals, large, rules = geometry
             rows = []
             for index,(bbox,label,excerpt) in enumerate(captions):
                 region,kinds,warnings = candidate_rect(index, geometry)
@@ -215,7 +265,7 @@ def inventory(pdf, target, pages=None, bundle=None):
                     "candidate_count":len(rows),"graphic_objects":len(visuals),
                     "large_background_or_scan":bool(large),
                     "manual_review":True, "manual_selection_required":not rows or bool(large) or
-                    any(r["rect"] is None for r in rows)}
+                    any(r["rect"] is None or r["edge_check"]["possible_cuts"] for r in rows)}
             output["pages"].append(info)
             output["candidates"].extend(rows)
     for filename, value in (("figure-index.json",output), ("selections.draft.json",output["candidates"])):

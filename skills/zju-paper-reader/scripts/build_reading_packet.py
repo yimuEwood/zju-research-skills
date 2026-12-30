@@ -68,6 +68,7 @@ def index_bundle(bundle: dict) -> tuple[list[dict], list[dict], str]:
         is_pdf = bundle["source"].get("format") == "pdf"
         mode = "page-grounded" if is_pdf else "structure-grounded"
         sections = [{"section_id": s["section_id"], "title": s.get("heading", ""), "anchor": s["anchor"]} for s in bundle.get("detected_sections", [])]
+        labels = {s["section_id"]:s["title"] for s in sections}
         section_starts = {}
         for s in sections:
             match = re.fullmatch(r"\[p\. (\d+), line (\d+)\]", s["anchor"])
@@ -85,14 +86,15 @@ def index_bundle(bundle: dict) -> tuple[list[dict], list[dict], str]:
                               **page_info, "section_id": current_section["section_id"] if current_section else None,
                               "section": current_section["title"] if current_section else "unclassified",
                               "visual_review_required": False})
-            for block in page.get("layout_blocks", []):
+            for block in sorted(page.get("layout_blocks", []), key=lambda b:b.get("reading_order",0)):
                 image = block.get("type") == "image"
+                info = {"section_id":block.get("section_id"), "section":labels.get(block.get("section_id"), "unclassified")}
                 units.append({"anchor": block["anchor"], "kind": "image" if image else "block",
                               "text": block.get("text", ""), "bbox_points": block.get("bbox_points"),
-                              **page_info, "visual_review_required": image})
+                              **info, **page_info, "visual_review_required": image})
                 for line_index, line in enumerate(block.get("text", "").splitlines(), 1):
                     units.append({"anchor": f"[p. {number}, block {block['block_id']}, line {line_index}]",
-                                  "kind": "block_line", "text": line, **page_info,
+                                  "kind": "block_line", "text": line, **info, **page_info,
                                   "visual_review_required": False})
         by_anchor = {unit["anchor"]: unit for unit in units}
         for collection, unit_kind in (("figures", "figure"), ("tables", "table"), ("equations", "equation"), ("formula_candidates", "equation")):
@@ -111,6 +113,8 @@ def index_bundle(bundle: dict) -> tuple[list[dict], list[dict], str]:
 
 def build_packet(bundle: dict, plan: dict) -> dict:
     units, sections, mode = index_bundle(bundle)
+    section_kinds = ({"block"} if bundle.get("extraction", {}).get("section_units") == "block"
+                     else {"line", "paragraph"})
     if not isinstance(plan, dict) or not isinstance(plan.get("requests"), list) or not plan["requests"]:
         raise ValueError("plan.requests must be a nonempty list")
     source_hash = bundle["source"]["sha256"].lower()
@@ -151,7 +155,7 @@ def build_packet(bundle: dict, plan: dict) -> dict:
             ids = {s["section_id"] for s in sections if value.strip().casefold() in
                    {s["title"].casefold(), s["section_id"].casefold(),
                     re.sub(r"^\d+(?:\.\d+)*[.)]?\s+", "", s["title"].casefold())}}
-            hits = [u for u in units if u.get("section_id") in ids and u["kind"] in {"line", "paragraph", "table", "equation"}]
+            hits = [u for u in units if u.get("section_id") in ids and u["kind"] in section_kinds | {"table","equation"}]
         elif selector == "object":
             if not isinstance(value, dict) or value.get("kind") not in {"figure", "table", "equation"} or not isinstance(value.get("label"), str):
                 raise ValueError("object requires kind and label")
@@ -191,7 +195,7 @@ def build_packet(bundle: dict, plan: dict) -> dict:
     delivered = set(returned)
     section_rows = []
     for section in sections:
-        anchors = {u["anchor"] for u in units if u.get("section_id") == section["section_id"] and u["kind"] in {"line", "paragraph"}}
+        anchors = {u["anchor"] for u in units if u.get("section_id") == section["section_id"] and u["kind"] in section_kinds}
         section_rows.append({**section, "text_units": len(anchors), "units_in_packet": len(anchors & delivered),
                              "units_reported_inspected": len(anchors & set(inspected))})
     return {"schema_version": "1.0", "source_id": source_id, "source_sha256": source_hash, "bundle_sha256": canonical_hash(bundle),

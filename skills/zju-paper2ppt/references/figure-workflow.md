@@ -90,3 +90,7 @@ python scripts/audit_presentation.py talk.pptx --output layout-qa.json
 The manifest binds figures to slide IDs, sources, original bytes, dimensions, placement and effective DPI. The audit reads the PPTX itself and checks slide bounds, overlapping objects, embedded-image relationships, aspect ratios and speaker notes. It reports low image resolution and explicit PowerPoint crops for review.
 
 Inspect rendered slides when a reliable renderer is available. Check Chinese glyphs, actual line breaks, axis legibility, figure labels, title hierarchy and whether each page's point is clear. An OOXML pass is not a rendered preview; keep `render_inspected` false until an actual preview has been inspected. If no renderer is available, report that once and still inspect the source images and structure.
+
+## 期刊边线和整栏插图
+
+期刊页眉的细长分隔线可能连到全页图形。`locate_figures.py` 会先排除贴边的长线，再寻找图题附近的图形。`top_float_check_labels_and_adjacent_columns` 表示它以页眉线和图题为界合并了顶部面板，代码、轴标或别栏文字可能也在里面。对照原图检查整张图和面板字母。`possible_cuts = 0` 只表示没有检测到截断单词或部分位图，不代表图例齐全。

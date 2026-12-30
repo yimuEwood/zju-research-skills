@@ -20,6 +20,7 @@ KNOWN_HEADING_RE = re.compile(
     r"(?:abstract|summary|introduction|background|related work|literature review|"
     r"materials and methods|methods?|experimental(?: section)?|results?(?: and discussion)?|"
     r"discussion|conclusions?|limitations?|data availability|acknowledg(?:e)?ments?|references|"
+    r"notes|bibliography|author contributions|competing interests|"
     r"supplementary (?:information|methods?|results?)|摘要|引言|前言|研究背景|材料与方法|实验部分|实验方法|"
     r"结果(?:与讨论|和讨论)?|讨论|结论|小结|局限性|参考文献|补充材料|数据可用性|致谢)$",
     re.IGNORECASE,
@@ -245,6 +246,120 @@ def _is_heading(line: str) -> bool:
     )
 
 
+def _column_order(page):
+    """Infer a prose band with 2–3 columns, leaving floats and stable block IDs intact."""
+    blocks = [b for b in page["layout_blocks"] if b["type"] == "text"]
+    width = page.get("width_points") or 0
+    if not width or not all(b.get("bbox_points") for b in blocks):
+        return blocks
+    columns = []
+    for block in sorted(blocks, key=lambda b: b["bbox_points"][0]):
+        left, top, right, bottom = block["bbox_points"]
+        if not (.19*width <= right-left <= .49*width and block["line_count"] >= 2
+                and block["char_count"] >= 50 and bottom-top >= 15):
+            continue
+        if re.match(r"^(?:fig(?:ure)?\.?|table|图|表)\s*\d", block["text"], re.I):
+            continue
+        if not columns or left-columns[-1][0] > width*.035:
+            columns.append([left, top, right, bottom])
+        else:
+            col = columns[-1]
+            col[1], col[2], col[3] = min(col[1],top), max(col[2],right), max(col[3],bottom)
+    if len(columns) not in (2,3) or any(
+        a[2] > b[0] or min(a[3],b[3])-max(a[1],b[1]) < 12
+        for a, b in zip(columns, columns[1:])
+    ):
+        return blocks
+    # Separate lanes only where there is actual overlapping body text.
+    # Spanning titles, floats and other non-column blocks remain independent.
+    before, after, lanes = [], [], [[] for col in columns]
+    start = min(c[1] for c in columns)
+    for block in blocks:
+        left, top, right, bottom = block["bbox_points"]
+        for n, (x0, y0, x1, y1) in enumerate(columns):
+            if (x0-width*.025 <= left <= x0+width*.06 and right <= x1+width*.03
+                    and bottom >= y0-26 and top <= y1+10):
+                block["reading_column"] = n+1
+                lanes[n].append(block)
+                break
+        else:
+            (before if top < start else after).append(block)
+    page["column_count_candidate"] = len(columns)
+    ordered = []
+    # A bibliography may restart all lanes partway down a page. Only split at
+    # a left-column heading with a true horizontal gap across every lane.
+    cuts = [b["bbox_points"][1] for b in lanes[0] if b["text"].strip().casefold() in
+            {"references", "bibliography", "参考文献"} and not any(
+                item["bbox_points"][1] < b["bbox_points"][1] < item["bbox_points"][3]
+                for lane in lanes for item in lane)]
+    for level in range(len(cuts)+1):
+        for lane in lanes:
+            ordered.extend(sorted((b for b in lane if sum(y <= b["bbox_points"][1] for y in cuts) == level),
+                                  key=lambda b:b["bbox_points"][1]))
+    return before + ordered + after
+
+
+def _layout_sections(pages):
+    """Use block typography as a navigation hint, not a claim about document structure."""
+    from collections import Counter
+    sizes = Counter()
+    for page in pages:
+        for b in page["layout_blocks"]:
+            if b.get("type") != "text" or not b["styles"]:
+                continue
+            typical = Counter(round(span["size"]*2)/2 for span in b["styles"]).most_common(1)[0][0]
+            b["typical_size_points"] = typical
+            if b["char_count"] >= 60:
+                sizes[typical] += b["char_count"]
+    body = sizes.most_common(1)[0][0] if sizes else 0
+    found = []
+    current = None
+    for page in pages:
+        for order, b in enumerate(_column_order(page),1):
+            b["reading_order"] = order
+            title = " ".join(b["text"].split())
+            if not title:
+                continue
+            style = b["styles"][0] if b["styles"] else {}
+            size = style.get("size",0)
+            first_line = " ".join(b["text"].splitlines()[0].split())
+            if b["line_count"] > 1 and KNOWN_HEADING_RE.fullmatch(first_line):
+                title = first_line
+            key = "explicit_heading" if _is_heading(title) else None
+            if title.casefold() in {"editorial","review","article","research article","letter","commentary"}:
+                b["text_role_candidate"] = "running_header_or_article_type"
+                continue
+            if key and re.match(r"^\d+[.)]?\s", title) and body and size < body*.9:
+                key = None
+            if re.match(r"^(?:fig(?:ure)?\.?|table|附?图|表)\s*\d", title,re.I) and not re.match(
+                    r"^(?:fig(?:ure)?\.?|table)\s*\d+\s+(?:shows?|summari[sz]es?|illustrates?)\b",title,re.I):
+                b["text_role_candidate"] = "possible_float"
+                continue
+            bibliography = current and current["heading"].casefold() in {"references", "bibliography", "参考文献"}
+            if not key and not bibliography and body and 0 < b.get("typical_size_points",0) < body*.9:
+                b["text_role_candidate"] = "small_type"
+                continue
+            if page.get("height_points") and b.get("bbox_points") and b["bbox_points"][1] > page["height_points"]*.94:
+                b["text_role_candidate"] = "possible_footer"
+                continue
+            if (not key and body and body*1.06 <= size <= body*1.55 and b["line_count"] <= 2
+                    and 3 <= len(title) <= 100 and title[0].isalpha() and not title.endswith((".", "。", ";"))
+                    and not re.match(r"^(?:fig(?:ure)?\.?|table|附?图|表|eq\.?)\s*\d", title, re.I)
+                    and (style.get("flags", 0) & 16 or "bold" in style.get("font","").lower()
+                         or re.match(r"^(?:rule|step|part|section|chapter)\s*\d",title,re.I)
+                         or size >= body*1.22)):
+                key = "typography_candidate"
+            if key:
+                current = {"section_id": f"section-{len(found)+1:03d}", "heading":title,
+                           "page_start":page["page_number"], "page_end":page["page_number"],
+                           "anchor":b["anchor"], "detection":key}
+                found.append(current)
+            if current:
+                current["page_end"] = page["page_number"]
+                b["section_id"] = current["section_id"]
+    return found
+
+
 def _detect_sections(pages: list[dict[str, Any]]) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     for page in pages:
@@ -293,7 +408,8 @@ def _collect_mentions(
                     rest = line[match.end():].lstrip()
                     prose = re.match(r"(?:shows?|showed|illustrates?|presents?|displays?|depicts?|reports?|is|was)\b"
                                      r"|(?:显示|中|所示|说明|可见|表明|展示|给出|为|是)",rest,re.I)
-                    likely_caption = initial in {"", "supplementary", "extended data", "附"} and not prose
+                    continuation = line_number > 1 and not rest.rstrip(".。 \t")
+                    likely_caption = initial in {"", "supplementary", "extended data", "附"} and not prose and not continuation
                     mentions.append(
                         {
                             "mention_id": f"{kind}-{len(mentions) + 1:03d}",
@@ -435,7 +551,7 @@ def prepare_source(input_path: Path | str, min_ocr_chars: int = 40) -> dict[str,
         mime_type = "text/markdown" if source_format == "markdown" else "text/plain"
 
     pages = _decorate_pages(raw_pages)
-    sections = _detect_sections(pages)
+    sections = _layout_sections(pages) if source_format == 'pdf' else _detect_sections(pages)
     visual_objects = []
     for page in pages:
         for block in page.get("layout_blocks", []):
@@ -489,6 +605,7 @@ def prepare_source(input_path: Path | str, min_ocr_chars: int = 40) -> dict[str,
         "extraction": {
             "parser": parser,
             "text_normalization": "UTF-8, LF newlines, trailing whitespace removed",
+            "section_units": "block" if source_format == "pdf" else "line",
             "ocr_threshold_characters": min_ocr_chars if source_format == "pdf" else None,
         },
         "page_count": page_count,
