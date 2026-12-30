@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "description": "Twenty synthetic reporting defects reserved for future gold-label recall testing. The current triage scanner is not scored against this taxonomy because its warning labels are mostly missing-section checks rather than defect classifiers.",
+  "description": "Twenty synthetic reporting defects. check_reporting_triage.py compares localized review findings with these labels as a developer regression only. Generic missing-keyword flags are excluded. Not blind or part of the release score.",
   "consumption_status": "not_consumed_by_release_score",
   "cases": [
     {"id":"D001","text":"Six mice contributed ten cells each; n=60 independent replicates.","expected_checks":["pseudoreplication","experimental_unit"]},

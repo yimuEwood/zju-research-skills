@@ -42,3 +42,7 @@
 用 [PubChem 的乙醇记录](https://pubchem.ncbi.nlm.nih.gov/compound/702) 核对名称检索、CID 与属性重放。新的联机响应不纳入冻结评测，仓库离线测试不要求账号或 API 密钥。
 
 单篇全文用 [Rougier 等人的公开论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC4161295/) 试跑。Europe PMC 题录可达，该次全文接口超时。按 [PMC OAI-PMH 文档](https://pmc.ncbi.nlm.nih.gov/tools/oai/) 指定 `pmc-oai`，从 DOI 解析到 PMC4161295，实际取回正文并离线重放。解析得到 11 节、25 个正文段落、8 幅图的图注、5 个图片形式的公式和 10 条文末文献。这里只测这篇的取文和定位，不推断其他文献可访问。
+
+## 报告中的统计量和 P 值
+
+参考 [statcheck 对可识别报告格式的说明](https://statcheck.io/)选择相邻检验的核对任务，未引入它的源码、数据或评分。数值复算调用 SciPy 的 [t](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.t.html)、[F](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.f.html)、[χ²](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chi2.html) 和 [标准正态](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.norm.html)尾概率，相关检验限常规 [Pearson](https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html) 情形。显示精度、未决条件和双语复核单由本项目实现。解释时参照 [ASA 的 P 值声明](https://www.amstat.org/Asa/Files/pdfs/p-valuestatement.pdf)，不把越过阈值当作效应大小或重要性。

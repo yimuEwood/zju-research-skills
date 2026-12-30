@@ -438,7 +438,7 @@
       "fast_required_input_groups_by_output": {
         "experimental_unit_table": [["replicate_handoff"], ["data_table"]],
         "dataset_profile": [["data_table", "csv", "tsv", "xlsx", "json"]],
-        "reporting_triage": [["manuscript_text", "analysis_report"]]
+        "reporting_triage": [["manuscript_text", "analysis_report", "manuscript"]]
       },
       "risk_level": "medium",
       "external_state": "none",

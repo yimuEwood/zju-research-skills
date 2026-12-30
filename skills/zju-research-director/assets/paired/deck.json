@@ -40,7 +40,7 @@
       "slide_id": "S2",
       "layout": "table",
       "title": "同一片玻璃的前后差值是比较的单位",
-      "claim": "双侧配对 t 检验，P = {{result:RT:p_value|.3g}}。",
+      "claim": "双侧配对 t 检验，t({{result:RT:degrees_of_freedom|.0f}}) = {{result:RT:test_statistic|.3f}}，P = {{result:RT:p_value|.3g}}。",
       "table": {
         "values": [
           [
@@ -76,7 +76,7 @@
       "slide_id": "S3",
       "layout": "text",
       "title": "透过率的变化有多少来自处理本身？",
-      "claim": "片内平均差的{{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点。",
+      "claim": "片内平均差的 {{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点。",
       "on_slide_text": [
         "本例缺少同一时期未处理的对照样片。",
         "下次可让对照样片同步复测，估计重复测量带来的变化。"

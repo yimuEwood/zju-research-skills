@@ -1,0 +1,134 @@
+{
+  "schema_version": "1.0",
+  "scope": "Public contrast cases for localized warnings only. A quiet scan does not validate the study. Not blind; not an official portfolio score.",
+  "cases": [
+    {
+      "id": "C001",
+      "text": "Six animals contributed ten readings each; n = 6 independent samples, and 60 readings are displayed."
+    },
+    {
+      "id": "C002",
+      "text": "Each sample was measured five times. We analyzed the unit means; observations within a sample were not independent."
+    },
+    {
+      "id": "C003",
+      "text": "Sample size was prespecified using a precision target of 0.5 mm."
+    },
+    {
+      "id": "C004",
+      "text": "The difference was 1.5 mm (95% confidence interval 0.07 to 2.93, P=0.04)."
+    },
+    {
+      "id": "C005",
+      "text": "Secondary outcomes were tested using Holm correction for multiple comparisons."
+    },
+    {
+      "id": "C006",
+      "text": "Error bars indicate standard deviation. Each point represents an independent unit."
+    },
+    {
+      "id": "C007",
+      "text": "The summary and Figure 2 both report a 20% increase in the same group."
+    },
+    {
+      "id": "C008",
+      "text": "Fifteen percent were lost to follow-up. We defined the analysis population and specified a missing-data sensitivity analysis."
+    },
+    {
+      "id": "C009",
+      "text": "P=.12 did not establish equivalence. The interval was wide."
+    },
+    {
+      "id": "C010",
+      "text": "A post hoc subgroup was treated as exploratory, not confirmatory."
+    },
+    {
+      "id": "C011",
+      "text": "Two technical replicates per sample were averaged for each of the five independent samples."
+    },
+    {
+      "id": "C012",
+      "text": "Cluster-randomized schools were analyzed at student level with school-level random effects."
+    },
+    {
+      "id": "C013",
+      "text": "The paired crossover design was analyzed using a paired model accounting for period effects."
+    },
+    {
+      "id": "C014",
+      "text": "Outliers were removed under a prespecified rule; two measurements were excluded."
+    },
+    {
+      "id": "C015",
+      "text": "Methods and Results both report two-sided P values."
+    },
+    {
+      "id": "C016",
+      "text": "The 95% CI excludes zero (0.3 to 1.6); the two-sided P value is 0.002."
+    },
+    {
+      "id": "C017",
+      "text": "The proportional hazards assumption was checked with residual diagnostics."
+    },
+    {
+      "id": "C018",
+      "text": "Methods and Figure 3 report mg/L. We converted the measurements from mmol/L using molar mass."
+    },
+    {
+      "id": "C019",
+      "text": "Enrollment was 120; exclusions were 10. The analysis denominator is 110."
+    },
+    {
+      "id": "C020",
+      "text": "The primary endpoint in the registry matches the primary endpoint in the manuscript."
+    },
+    {
+      "id": "C021",
+      "text": "每个样本测量三次，先求均值，再以样本为单位分析。"
+    },
+    {
+      "id": "C022",
+      "text": "6 个样品各读 4 次，n=6，24 次读数只用于展示。"
+    },
+    {
+      "id": "C023",
+      "text": "配对设计不采用独立样本 t 检验。"
+    },
+    {
+      "id": "C024",
+      "text": "观察到差异不显著，不能因此说明两种处理等效。"
+    },
+    {
+      "id": "C025",
+      "text": "主分析为双侧检验；单侧检验是另行标明的探索性补充。"
+    },
+    {
+      "id": "C026",
+      "text": "比较了 4 个终点，均采用 Holm 法校正。"
+    },
+    {
+      "id": "C027",
+      "text": "共纳入 80 人，排除 5 人，最终分析 75 人。"
+    },
+    {
+      "id": "C028",
+      "text": "均值差=1.25，95% 置信区间[0.1,2.4]。误差线为标准差。"
+    },
+    {
+      "id": "C029",
+      "text": "摘要报告厚度增加，附录报告对应时点的雾度降低。"
+    },
+    {
+      "id": "C030",
+      "text": "图 4 中各点为独立批次，误差棒为均值的 95% 置信区间。"
+    },
+    {
+      "id": "C031",
+      "text": "数据来源包含 mg/L 和 mmol/L，已按分子量换算至同一单位。"
+    },
+    {
+      "id": "C032",
+      "text": "新增的亚组分析只作探索，不作为验证性证据。"
+    }
+  ]
+}

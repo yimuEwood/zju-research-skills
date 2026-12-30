@@ -14,7 +14,7 @@ description: 实验单位判断、技术重复汇总、统计复算、效应量�
 3. 设计与复算按 `references/analysis-decision-map.md` 确定估计目标、主次结局、对照、分析人群与多重比较。用 `scripts/validate_analysis_contract.py` 核对方案。只将明确固定或修订过的分析方案交给 `scripts/execute_analysis.py`，格式见 `references/execution-contract.md`。导入数据时才固定的规则只支持探索性比较，不声称事前注册。
 4. 内置 Welch、配对 t、Pearson、简单 OLS、独立单因素 ANOVA 和单连续预测量二项 Logistic。模型是否适合由研究设计决定，不能用正态性检验自动选模型。混合效应、聚类、生存和复杂纵向数据交给相应分析工具；非显著不能当成等效。
 5. 报告样本与观测数、估计值、区间、假设检查、缺失处理、原始或调整后 P 值和敏感性。按 `references/result-registry.md` 让每个结果只登记一次。`scripts/render_result_tokens.py` 将同一 `result_id` 填进正文和图注；用 `scripts/reconcile_result_registry.py`、`scripts/validate_result_handoff.py` 检查跨文件一致性。
-6. 审稿时 `scripts/scan_reporting.py` 只做初筛。按 `references/reporting-template.md` 为各问题标明严重性（explicit severity）、原文位置、影响和修法。伪重复（pseudoreplication）、用错实验单位或人群等可能改变主要结论的问题，通常为 critical；说明判断依据。
+6. 稿件初筛按[报告检查说明](references/reporting-screen.md)用 `scripts/scan_reporting.py --input draft.docx --output review.md` 复核相邻统计量和 P 值、区间与分母，遇到校正、舍入和单侧方向不明时回查原始输出。按 `references/reporting-template.md` 标明严重性（explicit severity）、原文位置、影响和修法。伪重复（pseudoreplication）、用错实验单位或人群等可能改变主要结论的问题，通常为 critical；说明判断依据。
 
 ## Output Contract
 

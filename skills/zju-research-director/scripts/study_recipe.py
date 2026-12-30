@@ -106,7 +106,8 @@ def narrative(spec, rule, test, estimand, status, effect, plot):
     delta = token("estimate", "+" + fmt) + " " + effect
     interval = (token("ci.level", ".0%") + " 置信区间为 " + token("ci.lower", "+" + fmt)
                 + " 至 " + token("ci.upper", "+" + fmt) + " " + effect)
-    inference = test + "，P = " + token("p_value", ".3g")
+    df = token("degrees_of_freedom", ".0f" if paired else ".3f")
+    inference = test + "，t(" + df + ") = " + token("test_statistic", ".3f") + "，P = " + token("p_value", ".3g")
     contrast = f"{comp} − {ref}"
     means = f"平均{endpoint}分别为 {mean_a}（{ref}）和 {mean_b}（{comp}）。"
     summary = f"{estimand}为 {delta}，{interval}。"
