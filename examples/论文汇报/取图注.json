@@ -1,0 +1,17 @@
+{
+  "source_id": "pmcid:PMC4161295",
+  "requests": [
+    {
+      "request_id": "fig-6",
+      "object": {
+        "kind": "figure",
+        "label": "图6"
+      }
+    },
+    {
+      "request_id": "discussion",
+      "query": "disc radius",
+      "limit": 2
+    }
+  ]
+}

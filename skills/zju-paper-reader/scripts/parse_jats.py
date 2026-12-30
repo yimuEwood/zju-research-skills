@@ -104,7 +104,7 @@ def _article_metadata(root: ElementTree.Element) -> dict[str, Any]:
             if full:
                 authors.append(full)
     identifiers: dict[str, str] = {}
-    for article_id in descendants(root, "article-id"):
+    for article_id in root.findall("./{*}front/{*}article-meta/{*}article-id"):
         kind = str(article_id.get("pub-id-type") or "other").casefold()
         value = normalized_text(article_id)
         if value:
@@ -152,11 +152,44 @@ def _section_records(body: ElementTree.Element) -> tuple[list[dict[str, Any]], d
     return sections, owner
 
 
+def _prose(node: ElementTree.Element) -> tuple[str, list]:
+    parts, review = [], []
+
+    def collect(n):
+        tag = local_name(n)
+        if tag in {"p", "title"}:
+            parts.append(" ")
+        if n.text:
+            parts.append(n.text)
+        for child in n:
+            child_tag = local_name(child)
+            if child_tag in {"fig", "table-wrap", "fn", "supplementary-material"}:
+                parts.append(" ")
+            elif child_tag in {"inline-formula", "disp-formula"}:
+                formula = _formula_text(child)
+                parts.append(formula["text"] or "⟦formula⟧")
+                if formula["visual_review_required"]:
+                    review.append(formula["graphic_hrefs"])
+            else:
+                collect(child)
+            if child.tail:
+                parts.append(child.tail)
+
+    collect(node)
+    return " ".join("".join(parts).split()), review
+
+
 def _paragraph_records(body: ElementTree.Element, owner: dict[int, str]) -> list[dict[str, Any]]:
     records = []
     used: set[str] = set()
+    # A caption, footnote or table cell must not masquerade as author prose.
+    embedded = {id(p) for parent in body.iter() if local_name(parent) in
+                {"fig", "table-wrap", "fn", "caption", "supplementary-material"}
+                for p in descendants(parent, "p")}
     for node in descendants(body, "p"):
-        value = normalized_text(node)
+        if id(node) in embedded:
+            continue
+        value, review = _prose(node)
         if not value:
             continue
         paragraph_id = unique_id("p", str(node.get("id") or ""), len(records) + 1, used)
@@ -167,13 +200,11 @@ def _paragraph_records(body: ElementTree.Element, owner: dict[int, str]) -> list
                 "section_id": section_id,
                 "anchor": f"[JATS sec={section_id} p={paragraph_id}]",
                 "text": value,
+                "visual_review_required": bool(review),
+                "formula_graphics": [link for links in review for link in links],
             }
         )
     return records
-
-
-def _caption(node: ElementTree.Element) -> str:
-    return normalized_text(next(iter(children(node, "caption")), None))
 
 
 def _graphic_hrefs(node: ElementTree.Element) -> list[str]:
@@ -193,15 +224,20 @@ def _object_inventory(body: ElementTree.Element, owner: dict[int, str], tag: str
         object_id = unique_id(prefix, str(node.get("id") or ""), len(records) + 1, used)
         section_id = owner.get(id(node), "body")
         label = normalized_text(next(iter(children(node, "label")), None))
+        caption_node = next(iter(children(node, "caption")), None)
+        caption, review = _prose(caption_node) if caption_node is not None else ("", [])
         record = {
             "object_id": object_id,
             "section_id": section_id,
             "label": label,
-            "caption": _caption(node),
+            "caption": caption,
+            "visual_review_required": tag == "fig" or bool(review),
+            "caption_formula_graphics": [link for links in review for link in links],
             "anchor": f"[JATS sec={section_id} {prefix}={object_id}]",
         }
         if tag == "fig":
-            record["graphic_hrefs"] = _graphic_hrefs(node)
+            record["graphic_hrefs"] = [href for href in _graphic_hrefs(node)
+                                       if href not in record["caption_formula_graphics"]]
         else:
             rows = []
             for row in descendants(node, "tr"):
@@ -214,6 +250,24 @@ def _object_inventory(body: ElementTree.Element, owner: dict[int, str], tag: str
     return records
 
 
+def _formula_text(node: ElementTree.Element) -> dict[str, Any]:
+    tex = normalized_text(first_descendant(node, "tex-math"))
+    math = first_descendant(node, "math")
+    mathml = normalized_text(math)
+    links = _graphic_hrefs(node)
+    parts = [node.text or ""]
+    for child in node:
+        if local_name(child) not in {"label", "alternatives"}:
+            parts.append(normalized_text(child))
+        parts.append(child.tail or "")
+    plain = " ".join("".join(parts).split())
+    kind = ("tex" if tex else "mathml" if mathml else "plain_text" if plain else
+            "image" if links else "unresolved")
+    return {"representation": kind, "text": tex or mathml or plain,
+            "mathml": ElementTree.tostring(math, encoding="unicode") if math is not None else None,
+            "graphic_hrefs": links, "visual_review_required": kind in {"image", "mathml", "unresolved"}}
+
+
 def _formula_inventory(body: ElementTree.Element, owner: dict[int, str]) -> list[dict[str, Any]]:
     records = []
     used: set[str] = set()
@@ -223,17 +277,13 @@ def _formula_inventory(body: ElementTree.Element, owner: dict[int, str]) -> list
         formula_id = unique_id("formula", str(node.get("id") or ""), len(records) + 1, used)
         section_id = owner.get(id(node), "body")
         label = normalized_text(next(iter(children(node, "label")), None))
-        tex = normalized_text(first_descendant(node, "tex-math"))
-        mathml = normalized_text(first_descendant(node, "math"))
-        value = tex or mathml or normalized_text(node)
         records.append(
             {
                 "formula_id": formula_id,
                 "display": local_name(node) == "disp-formula",
                 "section_id": section_id,
                 "label": label,
-                "representation": "tex" if tex else "mathml_text" if mathml else "plain_text",
-                "text": value,
+                **_formula_text(node),
                 "anchor": f"[JATS sec={section_id} eq={formula_id}]",
             }
         )
@@ -252,14 +302,36 @@ def _reference_inventory(root: ElementTree.Element) -> list[dict[str, Any]]:
     return records
 
 
+def _package_source(source: Path) -> tuple[Path, dict]:
+    if source.is_dir():
+        source = source / "source-pack.json"
+    if source.suffix.lower() != ".json":
+        return source, {}
+    try:
+        package = json.loads(source.read_text(encoding="utf-8-sig"))
+        artifact = package["artifact"]
+        pmcid = package["target"]["pmcid"]
+        if (package["status"] != "verified_open_fulltext" or package["reader_handoff"]["ready"] is not True
+                or not re.fullmatch(r"PMC\d+", pmcid) or artifact["filename"] != pmcid + ".xml"
+                or artifact["mime_type"] != "application/xml"):
+            raise ValueError
+    except (KeyError, TypeError, ValueError) as exc:
+        raise JatsParseError("invalid_package", "expected a verified single-article source-pack.json") from exc
+    return source.parent / artifact["filename"], package
+
+
 def parse_jats(path: Path | str) -> dict[str, Any]:
-    source = Path(path)
+    source, package = _package_source(Path(path))
     if not source.is_file():
         raise JatsParseError("source_missing", f"JATS source does not exist: {source}")
     raw = source.read_bytes()
     if len(raw) > MAX_JATS_BYTES:
         raise JatsParseError("source_too_large", f"JATS source exceeds {MAX_JATS_BYTES} bytes")
-    header = raw[:4096].upper()
+    digest = hashlib.sha256(raw).hexdigest()
+    if package and (digest != package["artifact"].get("sha256")
+                    or len(raw) != package["artifact"].get("byte_count")):
+        raise JatsParseError("source_changed", "article does not match the source pack; check the selected version")
+    header = raw.upper()
     if b"<!DOCTYPE" in header or b"<!ENTITY" in header:
         raise JatsParseError("unsafe_xml", "DTD and entity declarations are not accepted")
     try:
@@ -268,10 +340,21 @@ def parse_jats(path: Path | str) -> dict[str, Any]:
         raise JatsParseError("invalid_xml", f"JATS source is not well-formed XML: {exc}") from exc
     if local_name(root) not in {"article", "articles"}:
         raise JatsParseError("not_jats", f"expected article root, found {local_name(root)}")
-    article = root if local_name(root) == "article" else first_descendant(root, "article")
-    if article is None:
-        raise JatsParseError("not_jats", "article collection contains no article")
-    body = first_descendant(article, "body")
+    articles = [root] if local_name(root) == "article" else children(root, "article")
+    if len(articles) != 1:
+        raise JatsParseError("not_jats", "expected exactly one article")
+    article = articles[0]
+    metadata = _article_metadata(article)
+    if package:
+        found = metadata["identifiers"]
+        pmcid = found.get("pmcid") or found.get("pmc", "")
+        ids = {"doi": found.get("doi", ""), "pmid": found.get("pmid", ""),
+               "pmcid": ("PMC" + pmcid) if pmcid.isdigit() else pmcid}
+        compared = [str(package["target"][key]).casefold() == val.casefold()
+                    for key, val in ids.items() if val and package["target"].get(key)]
+        if not compared or not all(compared):
+            raise JatsParseError("identity_mismatch", "source-pack identity and JATS metadata differ")
+    body = article.find("./{*}body")
     if body is None or not normalized_text(body):
         raise JatsParseError("bodyless_jats", "JATS source has no readable article body")
     sections, owner = _section_records(body)
@@ -287,9 +370,10 @@ def parse_jats(path: Path | str) -> dict[str, Any]:
             "filename": source.name,
             "mime_type": "application/xml",
             "byte_count": len(raw),
-            "sha256": hashlib.sha256(raw).hexdigest(),
+            "sha256": digest,
+            **({"target": package["target"], "access": package.get("access", {})} if package else {}),
         },
-        "article": _article_metadata(article),
+        "article": metadata,
         "sections": sections,
         "paragraphs": paragraphs,
         "inventories": {"figures": figures, "tables": tables, "formulas": formulas, "references": references},
@@ -300,6 +384,8 @@ def parse_jats(path: Path | str) -> dict[str, Any]:
             "figures": len(figures),
             "tables": len(tables),
             "formulas": len(formulas),
+            "formulas_needing_visual_review": sum(r["visual_review_required"] for r in formulas),
+            "image_only_formulas": sum(r["representation"] == "image" for r in formulas),
             "references": len(references),
             "body_characters": len(normalized_text(body)),
         },
@@ -308,7 +394,7 @@ def parse_jats(path: Path | str) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", type=Path)
+    parser.add_argument("--input", type=Path, help="JATS XML or a source-pack.json (or directory) from open-text")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--print-schema", action="store_true")
     args = parser.parse_args()
@@ -319,6 +405,9 @@ def main() -> int:
         if args.input is None or args.output is None:
             raise JatsParseError("missing_argument", "--input and --output are required")
         result = parse_jats(args.input)
+        source, _ = _package_source(args.input)
+        if args.output.resolve() in {source.resolve(), args.input.resolve(), (source.parent / "source-pack.json").resolve()}:
+            raise JatsParseError("invalid_output", "choose a new JSON filename for the reader bundle")
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"ok": True, "output": str(args.output), "paragraphs": len(result["paragraphs"])}, ensure_ascii=False))

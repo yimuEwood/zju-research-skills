@@ -484,12 +484,12 @@
     },
     {
       "key": "open-text",
-      "label": "获取一篇 Europe PMC 开放全文",
-      "tags": "开放全文 开源全文 JATS 开放论文 pmcid EuropePMC europe-pmc full-text fulltext OA XML API全文",
+      "label": "获取单篇开放全文",
+      "tags": "开放全文 开源全文 JATS 开放论文 pmcid EuropePMC europe-pmc full-text fulltext OA XML API全文 PMC pmc-oai",
       "skill": "zju-fulltext-access",
       "script": "fetch_open_fulltext.py",
       "output": "open_fulltext_package",
-      "example": "--doi 10.1371/journal.pcbi.1003833 --live --output-dir open-paper",
+      "example": "--pmcid PMC4161295 --provider pmc-oai --live --output-dir open-paper",
       "intent": [
         ["全文", "fulltext", "xml", "jats", "pdf", "正文"],
         ["开放", "下载", "抓取", "pmcid", "pmc", "api", "官方", "取回", "doi", "获取"]
@@ -584,6 +584,19 @@
       "intent": [
         ["溶剂", "物性", "沸点", "熔点", "温度", "压力", "密度", "条件"],
         ["换算", "对比", "可比", "比较", "差异", "不同", "一致", "相同"]
+      ]
+    },
+    {
+      "key": "jats",
+      "label": "从全文包提取章节、图表和公式",
+      "tags": "JATS 文献包 全文包 XML 提取正文 图注 公式索引 source-pack.json 结构化全文 parse",
+      "skill": "zju-paper-reader",
+      "script": "parse_jats.py",
+      "output": "jats_reader_bundle",
+      "example": "--input open-paper --output source.json",
+      "intent": [
+        ["jats", "xml", "全文包", "文献包", "source-pack"],
+        ["表格", "提取", "解析", "图", "锚点", "读取", "公式", "章节", "parse"]
       ]
     }
   ]

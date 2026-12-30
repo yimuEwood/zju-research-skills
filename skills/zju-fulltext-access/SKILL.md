@@ -10,7 +10,7 @@ description: 找论文全文、补充材料、勘误和浙大校外访问入口�
 ## Four-Route Workflow
 
 1. **开放全文。** 对齐 DOI、题名、作者和 `record_id`，区分预印本、接收稿和正式发表版。先查出版商、开放仓储和作者公开版本。`scripts/classify_access.py` 可整理候选链接；`source_package_complete` 在这里仅代表所需链接齐全，不能当作拿到了文件。
-2. **官方接口。** Europe PMC 公开文章用 `scripts/fetch_open_fulltext.py` 按 DOI、PMID 或 PMCID 单篇获取 JATS。重放指定 `--snapshot`，实时模式同时需要 `ZJU_RESEARCH_LIVE_API=1` 和 `--live`。见 `references/open-fulltext-output.schema.json`。配置、内容、网络问题分别返回 2、3、4；没有开放副本不等于没有馆藏。
+2. **官方接口。** 用 `scripts/fetch_open_fulltext.py` 按 DOI、PMID 或 PMCID 获取单篇开放 JATS。默认 Europe PMC，全文超时可按[访问说明](references/access-routes.md)换 `--provider pmc-oai`；已有 PMCID 就直接用它。重放用 `--snapshot`，联网同时需要 `ZJU_RESEARCH_LIVE_API=1` 和 `--live`。结果见 `references/open-fulltext-output.schema.json`。配置、内容、网络问题分别返回 2、3、4；没有开放副本不等于没有馆藏。
 3. **浙大订阅。** 按 `references/zju-library-access.md` 用数据库导航确认资源，再给 WebVPN、CARSI 或 RVPN 中与该库匹配的入口。提供 safe interactive route：由用户在官方页面登录并自行取回授权文件，不要求提供密码、cookie or session token，也不用下载工具批量取文。
 4. **人工查找。** 找不到或订阅失效时，给用户可直接复制的完整引文、目标版本和文献传递入口。按 `references/access-routes.md` 说明卡在哪一步，避免反复让用户切换登录方式。
 

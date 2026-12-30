@@ -277,10 +277,14 @@
         "source_metadata",
         "reader_mode",
         "source_package",
+        "jats_xml",
+        "open_fulltext_package",
+        "jats_reader_bundle",
         "reader_source_bundle",
         "passage_requests"
       ],
-        "produces": [
+      "produces": [
+        "jats_reader_bundle",
         "reader_source_bundle",
         "paper_card",
         "bilingual_reader",
@@ -289,11 +293,14 @@
         "paper_spine",
         "reading_packet"
       ],
-      "fast_required_input_groups_by_output": {"reading_packet": [["reader_source_bundle"], ["passage_requests"]]},
+      "fast_required_input_groups_by_output": {
+        "jats_reader_bundle": [["jats_xml", "open_fulltext_package"]],
+        "reading_packet": [["reader_source_bundle", "jats_reader_bundle"], ["passage_requests"]]
+      },
       "risk_level": "low",
       "external_state": "none",
       "required_human_gates": [],
-        "validators": [
+      "validators": [
         {
           "path": "skills/zju-paper-reader/scripts/prepare_source.py",
           "kind": "extractor",

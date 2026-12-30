@@ -54,7 +54,9 @@ def index_bundle(bundle: dict) -> tuple[list[dict], list[dict], str]:
         titles = {s["section_id"]: s["title"] for s in sections}
         for p in bundle.get("paragraphs", []):
             units.append({"anchor": p["anchor"], "kind": "paragraph", "text": p["text"],
-                          "section_id": p.get("section_id"), "section": titles.get(p.get("section_id"), "body"), "visual_review_required": False})
+                          "section_id": p.get("section_id"), "section": titles.get(p.get("section_id"), "body"),
+                          "visual_review_required": p.get("visual_review_required", False),
+                          "graphic_hrefs": p.get("formula_graphics", [])})
         for collection, unit_kind in (("figures", "figure"), ("tables", "table"), ("formulas", "equation"), ("references", "reference")):
             for item in bundle.get("inventories", {}).get(collection, []):
                 content = item.get("text") or item.get("caption") or ""
@@ -63,7 +65,11 @@ def index_bundle(bundle: dict) -> tuple[list[dict], list[dict], str]:
                 units.append({"anchor": item["anchor"], "kind": unit_kind, "label": item.get("label", ""),
                               "text": content.strip(), "section_id": item.get("section_id"),
                               "section": titles.get(item.get("section_id"), "body"),
-                              "visual_review_required": unit_kind == "figure", "graphic_hrefs": item.get("graphic_hrefs", [])})
+                              "visual_review_required": unit_kind == "figure" or item.get("visual_review_required", False),
+                              "graphic_hrefs": item.get("graphic_hrefs", []),
+                              "caption_formula_graphics": item.get("caption_formula_graphics", []),
+                              **({"representation": item.get("representation"), "mathml": item.get("mathml")}
+                                 if unit_kind == "equation" else {})})
     elif kind == "reader-source-bundle":
         is_pdf = bundle["source"].get("format") == "pdf"
         mode = "page-grounded" if is_pdf else "structure-grounded"
@@ -120,9 +126,12 @@ def build_packet(bundle: dict, plan: dict) -> dict:
     source_hash = bundle["source"]["sha256"].lower()
     if str(plan.get("source_sha256", source_hash)).lower() != source_hash:
         raise ValueError("requested source SHA-256 does not match this bundle")
-    source_id = plan.get("source_id", "sha256:" + source_hash)
+    pmcid = bundle.get("source", {}).get("target", {}).get("pmcid")
+    source_id = plan.get("source_id", "pmcid:" + pmcid if pmcid else "sha256:" + source_hash)
     if not isinstance(source_id, str) or not source_id.strip():
         raise ValueError("source_id must be a nonempty string")
+    if pmcid and source_id.casefold().startswith("pmcid:") and source_id.split(":",1)[1].upper() != pmcid.upper():
+        raise ValueError("requested PMCID does not match the source package")
     ocr = {p["page_number"] for p in bundle.get("ocr_required_pages", [])}
     for u in units:
         u["ocr_review_required"] = u.get("page_number") in ocr
@@ -155,7 +164,7 @@ def build_packet(bundle: dict, plan: dict) -> dict:
             ids = {s["section_id"] for s in sections if value.strip().casefold() in
                    {s["title"].casefold(), s["section_id"].casefold(),
                     re.sub(r"^\d+(?:\.\d+)*[.)]?\s+", "", s["title"].casefold())}}
-            hits = [u for u in units if u.get("section_id") in ids and u["kind"] in section_kinds | {"table","equation"}]
+            hits = [u for u in units if u.get("section_id") in ids and u["kind"] in section_kinds | {"table","equation","figure"}]
         elif selector == "object":
             if not isinstance(value, dict) or value.get("kind") not in {"figure", "table", "equation"} or not isinstance(value.get("label"), str):
                 raise ValueError("object requires kind and label")
@@ -187,10 +196,12 @@ def build_packet(bundle: dict, plan: dict) -> dict:
         request_rows.append({"request_id": identifier, "selector": selector, "selector_value": value,
                              "candidate_count": len(hits) if total is None else total, "limit_reached": limited,
                              "status": "not_found" if not hits else "budget_limited" if omitted else
+                                       "needs_visual_review" if all(h["visual_review_required"] and not h["text"] for h in hits) else
                                        "needs_ocr" if all(h["ocr_review_required"] and not h["text"] for h in hits) else "resolved",
                              "passage_anchors": anchors, "omitted_anchors": omitted,
                              "quotation_status": "not_requested" if quote is None else "matched" if quote_anchors else
-                                                 "not_assessed" if omitted or limited or not anchors or any(h["ocr_review_required"] for h in hits) else "not_matched",
+                                                 "not_assessed" if omitted or limited or not anchors or any(h["ocr_review_required"] or
+                                                                                           h["visual_review_required"] for h in hits) else "not_matched",
                              "quotation_match_anchors": quote_anchors})
     delivered = set(returned)
     section_rows = []

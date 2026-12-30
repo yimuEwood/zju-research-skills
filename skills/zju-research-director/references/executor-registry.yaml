@@ -87,6 +87,7 @@
       "platforms": ["any"],
       "accepts": [
         "reader_source_bundle",
+        "jats_reader_bundle",
         "passage_requests"
       ],
       "produces": ["reading_packet"],
@@ -505,7 +506,7 @@
       "produces": ["open_fulltext_package", "access_log"],
       "priority": 110,
       "availability_probe": {"type": "inventory_key", "key": "script.zju.fulltext_access.fetch_open_fulltext"},
-      "invocation_hint": "Invoke fetch_open_fulltext.py for one identifier at a time; it retrieves only lawful Europe PMC open JATS and never handles credentials or bypasses access controls.",
+      "invocation_hint": "Invoke fetch_open_fulltext.py for one identifier. Select Europe PMC or PMC OAI-PMH for reusable JATS, with PMCID for direct lookup. Do not assume the full text exists.",
       "output_adapter": "native:open_fulltext_output_v1",
       "license_status": "project-owned-apache-2.0"
     },
@@ -531,7 +532,7 @@
       "produces": ["jats_reader_bundle"],
       "priority": 110,
       "availability_probe": {"type": "inventory_key", "key": "script.zju.paper_reader.parse_jats"},
-      "invocation_hint": "Invoke parse_jats.py on a local JATS XML artifact to produce section, paragraph, figure, table, equation, and reference anchors.",
+      "invocation_hint": "Invoke parse_jats.py on a local JATS article, source-pack.json or package directory. Check figure and image-only equation flags before using the text.",
       "output_adapter": "native:jats_reader_bundle_v1",
       "license_status": "project-owned-apache-2.0"
     },

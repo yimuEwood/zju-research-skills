@@ -40,3 +40,5 @@
 用 [NumPy 论文](https://doi.org/10.1038/s41586-020-2649-2) 的 DOI 发起小规模联机检查。Crossref、PubMed 和 Europe PMC 都返回精确匹配。OpenAlex 这次返回 429，只有模拟响应和历史快照用例可供对照，不能写成四库实时成功。复核时分别参照 [OpenAlex 认证](https://help.openalex.org/api/authentication/)、[分页说明](https://help.openalex.org/api/paging/) 和 [Europe PMC API 说明，第 17 页](https://dev.europepmc.org/docs/EBI_Europe_PMC_Web_Service_Reference.pdf#page=17)。另用 `TITLE:graphene` 请求 Europe PMC 两页，每页 2 条，收到 4 个不同记录；这只检验翻页，不测召回率。
 
 用 [PubChem 的乙醇记录](https://pubchem.ncbi.nlm.nih.gov/compound/702) 核对名称检索、CID 与属性重放。新的联机响应不纳入冻结评测，仓库离线测试不要求账号或 API 密钥。
+
+单篇全文用 [Rougier 等人的公开论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC4161295/) 试跑。Europe PMC 题录可达，该次全文接口超时。按 [PMC OAI-PMH 文档](https://pmc.ncbi.nlm.nih.gov/tools/oai/) 指定 `pmc-oai`，从 DOI 解析到 PMC4161295，实际取回正文并离线重放。解析得到 11 节、25 个正文段落、8 幅图的图注、5 个图片形式的公式和 10 条文末文献。这里只测这篇的取文和定位，不推断其他文献可访问。

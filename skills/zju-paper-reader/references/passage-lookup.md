@@ -23,3 +23,9 @@
 新 PDF 的 `section` 请求按文本块返回；旧索引保留按行读取。`block_id` 表示提取时的原位置，`reading_order` 是推测的阅读次序，两者不必相同。例如三栏论文左下方是第 1 节，第二栏顶端是第 2 节，优先从左栏读到底。`column_count_candidate`、`reading_column` 和 `detection: typography_candidate` 都是版式提示；原页与提示不一致时以原页为准。整页文字在左右栏间可能交错，核对引句时优先使用块锚点。
 
 图题、小字、页脚未必属于最近的章节，脚本会把一部分标成 `text_role_candidate`，仍可按 `query`、`object` 或 `anchor` 单独取回。混排、无编号标题、图文跨页或扫描件不要仅靠章节命中判断完整性。`page_start` / `page_end` 表示识别到的块所在范围，并非独立核验的印刷页码。
+
+## JATS 正文包
+
+`scripts/parse_jats.py --input open-paper --output source.json` 从全文包的 `source-pack.json` 和同目录 XML 读取，不依赖最初的绝对路径。清单、文件哈希和正文标识符不一致时回查原件。直接传本地 XML 也可解析，但没有清单供交叉检查。
+
+阅读索引把图注、表格、公式与普通段落分开。`⟦formula⟧` 是待查位置，不能当作公式内容。`image_only_formulas` 仅计数图片公式；`mathml` 保留上标、分数等层级，不能拿压平的文本判断表达式。`needs_visual_review`、`visual_review_pending` 和 `caption_formula_graphics` 提醒你看 PDF 原页或对应图片。一个查询和一个图号命中同一锚点，只算一处来源。
