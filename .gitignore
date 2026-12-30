@@ -12,3 +12,17 @@ evals/results/expansion-full-20260811-a/*
 !evals/results/expansion-full-20260811-a/aggregate-expansion-full-judge-1.json
 evals/cache/
 .pytest_cache/
+
+# Local installs in this checkout are generated copies, not source files.
+/.agents/skills/zju-*/
+/.agents/skills/.zju-research-skills-backups/
+/.agents/skills/.zju-research-skills-install.json
+/.agents/skills/.zju-install-*/
+/.claude/skills/zju-*/
+/.claude/skills/.zju-research-skills-backups/
+/.claude/skills/.zju-research-skills-install.json
+/.claude/skills/.zju-install-*/
+/.opencode/skills/zju-*/
+/.opencode/skills/.zju-research-skills-backups/
+/.opencode/skills/.zju-research-skills-install.json
+/.opencode/skills/.zju-install-*/

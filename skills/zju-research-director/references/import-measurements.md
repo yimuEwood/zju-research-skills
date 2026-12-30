@@ -42,7 +42,7 @@
 1. 用 `python scripts/run_study.py --data samples.xlsx --spec study-spec.json --inspect --output-dir prepared` 核对有效样本数与配对。只检查和汇总，不拟合。输出中的 A 是参照组，B 是比较组，差值按 B − A 计算。只比较一个完整数据集，不自动删行。
 2. 核对 `import.json`、`units.json`、分析方案和模板。可直接改 `report.json` 与 `deck.json` 的措辞。需要改列、改单位或换数据时从原表重新导入。
 3. 运行 `python scripts/run_study.py --input-dir prepared --output-dir report-01`。如已确认所有输入，也可省去 `--inspect`，直接输出报告。成品见 [整套检查](study-bundle.md)。
-4. 用 `python scripts/audit_study.py report-01 --source samples.xlsx` 核对原文件、报告、幻灯片和讲稿。`external_source` 比对整个输入文件的字节，其他工作表改动也会影响结果。没给原文件时只核对输出目录。
+4. 用 `python scripts/audit_study.py report-01 --source samples.xlsx` 核对原文件、报告、幻灯片和讲稿。`external_source` 比对整个输入文件的字节，其他工作表改动也会影响结果。加 `--reanalyze` 会按原配置重读选中表格，逐行对照读数；同时从报告内保存的 `raw.csv` 重建实验单位并重跑原分析，见[复算说明](study-bundle.md)。没给原文件时只核对输出目录。
 
 ## 表格和说明怎么改
 

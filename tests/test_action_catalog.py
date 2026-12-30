@@ -79,6 +79,17 @@ class ActionTests(unittest.TestCase):
             self.assertIn("$zju-fulltext-access", view)
             self.assertNotIn("zju_skills.py run ", view)
 
+    def test_distinguish_editorial_and_campus_requests_from_available_file_tools(self):
+        for q, expected in [("帮我审稿，找出方法缺陷", "reviewer"), ("校外访问 WOS", "fulltext-access")]:
+            result = FIND.find(q)
+            self.assertEqual(result["skills"][0]["skill"], "zju-"+expected)
+            self.assertFalse(any(a["suggested"] for a in result["actions"]))
+        access = FIND.find("题录在附件，能列出开放全文和浙大的入口吗")
+        self.assertEqual([a["key"] for a in access["actions"] if a["suggested"]][0],"access")
+        self.assertNotIn("open-text", [a["key"] for a in access["actions"] if a["suggested"]])
+        self.assertEqual(FIND.find("回复审稿人时是否漏掉要求")["skills"][0]["skill"],"zju-review-response")
+        self.assertTrue(FIND.find("review")["actions"][0]["suggested"])
+
     def test_chinese_english_full_width_and_unrelated_fragments(self):
         for q, skill in [
             ("全文翻译并给中英对照", "paper-reader"), ("summarize this paper", "paper-reader"),

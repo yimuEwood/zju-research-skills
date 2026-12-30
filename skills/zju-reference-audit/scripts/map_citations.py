@@ -255,10 +255,11 @@ MESSAGES = {
 }
 
 
-def audit(path, libraries=(), mode="auto", *, sequential=False):
+def audit(path, libraries=(), mode="auto", *, sequential=False, material=None):
     issues = []
     with readers() as (read_doc,normalizer):
-        text, locations, metadata = read_doc(path)
+        # A composite review may already have selected one view of a tracked DOCX.
+        text, locations, metadata = material if material is not None else read_doc(path)
         records = load_library(libraries,normalizer)
         index = index_records(records)
         raw = list(visible_lines(text,locations,path.suffix.lower()))

@@ -397,6 +397,16 @@ def scan(content: str, *, tails="auto", locations=None) -> dict[str, object]:
             "scope":"Adjacent reported statistics only. Not a reanalysis or a certification of the test, design or manuscript."}
 
 
+def range_note(pair):
+    if "p_range" not in pair:
+        return ""
+    a,b = pair["p_range"]
+    mode = {"upper":"上尾","two-sided":"双侧","greater":"右尾","less":"左尾"}[pair["tail"]]
+    mode += "，按默认假定" if pair.get("tail_assumed") else ""
+    return (f"{mode}，复算 P ≈ {pair['p_recomputed']:.5g}。"
+            f"考虑统计量舍入后约为 [{a:.5g}, {b:.5g}]。")
+
+
 def markdown(result):
     pairs, flags = result["test_pairs"], result["warnings"]
     issues = [f for f in flags if f["kind"] == "review"]
@@ -417,13 +427,7 @@ def markdown(result):
     if pairs:
         parts += ["", "## 统计量和 P 值逐处复核", ""]
         for pair in pairs:
-            info = ""
-            if "p_range" in pair:
-                a,b = pair["p_range"]
-                mode = {"upper":"上尾","two-sided":"双侧","greater":"右尾","less":"左尾"}[pair["tail"]]
-                mode += "，按默认假定" if pair.get("tail_assumed") else ""
-                info = (f"{mode}，复算 P ≈ {pair['p_recomputed']:.5g}。"
-                        f"考虑统计量舍入后约为 [{a:.5g}, {b:.5g}]。")
+            info = range_note(pair)
             verdict = pair.get("reason", "与所示精度相容。")
             parts += [f"- {pair['location']} · {pair['observed']}：{info}{verdict}"]
     absent = [w["message"] for w in flags if w["kind"] == "not_located"]

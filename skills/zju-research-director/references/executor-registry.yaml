@@ -14,6 +14,7 @@
     "hypothesis_interpretation",
     "forest_figure",
     "manuscript_drift_report",
+    "revision_review",
     "revision_queue",
     "response_reconciliation",
     "talk_run_sheet",
@@ -239,6 +240,22 @@
       "license_status": "project-owned-apache-2.0"
     },
     {
+      "provider_id": "script.zju.scientific_writing.review_revision",
+      "kind": "script",
+      "capabilities": ["revision_review"],
+      "platforms": ["any"],
+      "accepts": ["source_text", "manuscript_text", "manuscript", "revised_manuscript"],
+      "produces": ["revision_review"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.scientific_writing.review_revision"
+      },
+      "invocation_hint": "review_revision.py --input new.docx --output-dir revision. Add --before old.docx or --tracked for a comparison; optionally add --library library.bib.",
+      "output_adapter": "native:revision_review_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
       "provider_id": "script.zju.scientific_writing.compare_manuscripts",
       "kind": "script",
       "capabilities": ["manuscript_drift_report"],
@@ -304,14 +321,14 @@
       "kind": "script",
       "capabilities": ["talk_run_sheet"],
       "platforms": ["any"],
-      "accepts": ["deck_plan"],
+      "accepts": ["deck_plan", "pptx"],
       "produces": ["talk_run_sheet"],
       "priority": 110,
       "availability_probe": {
         "type": "inventory_key",
         "key": "script.zju.paper2ppt.rehearse_talk"
       },
-      "invocation_hint": "rehearse_talk.py --plan deck.json --output rehearsal.md. Estimate speaking time and produce a slide-wise rehearsal sheet.",
+      "invocation_hint": "rehearse_talk.py --plan deck.json --output rehearsal.md or --pptx talk.pptx --minutes 8 --discussion 45 --output rehearsal.md. Optionally supply --times measured.json.",
       "output_adapter": "native:talk_run_sheet_v1",
       "license_status": "project-owned-apache-2.0"
     },

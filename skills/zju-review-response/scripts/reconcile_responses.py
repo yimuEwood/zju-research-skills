@@ -42,9 +42,9 @@ def verify_change(item, original, revised):
     if original == revised or before == after:
         issues.append("unchanged")
     # Mere existence in each file is not a change: two pre-existing sentences can be paired incorrectly.
-    if original.count(before) <= revised.count(before) and before not in after:
+    if a["status"] == "unique" and original.count(before) <= revised.count(before) and before not in after:
         issues.append("original_occurrence_not_reduced")
-    if original.count(after) >= revised.count(after) and after not in before:
+    if b["status"] == "unique" and original.count(after) >= revised.count(after) and after not in before:
         issues.append("revision_occurrence_not_added")
     if not issues:
         left, right = a["matches"][0], b["matches"][0]

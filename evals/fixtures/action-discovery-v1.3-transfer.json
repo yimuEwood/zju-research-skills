@@ -1,0 +1,206 @@
+{
+  "schema_version": "1.0",
+  "scope": "40 public developer-authored requests across all 20 specialists and orchestration. Entries were reviewed during development; not blind evaluation or answer-quality scores.",
+  "queries": [
+    {
+      "id": "RUN-01",
+      "query": "我在查聚合物薄膜的耐候性，帮我找论文，先搜 Crossref 和 OpenAlex",
+      "expected": "search"
+    },
+    {
+      "id": "RUN-02",
+      "query": "把合作者发来的 RIS 和我导出的 BibTeX 去重，留两边的备注",
+      "expected": "library"
+    },
+    {
+      "id": "RUN-03",
+      "query": "三条检索式都查完了，比较一下哪些论文只被其中一条召回",
+      "expected": "compare-search"
+    },
+    {
+      "id": "RUN-04",
+      "query": "手里只有题录，能列出开放全文和浙大的入口吗",
+      "expected": "access"
+    },
+    {
+      "id": "RUN-05",
+      "query": "比对下载的几个全文版本，哪些缺少补充材料",
+      "expected": "source-pack"
+    },
+    {
+      "id": "RUN-06",
+      "query": "读 PDF 时先按双栏顺序把正文和图注分开",
+      "expected": "pdf"
+    },
+    {
+      "id": "RUN-07",
+      "query": "帮我把论文里的这段原话定位到具体的 PDF 页和段落",
+      "expected": "read"
+    },
+    {
+      "id": "RUN-08",
+      "query": "正文标了好多 [14]，查一遍引用编号在文末有没有漏",
+      "expected": "citations"
+    },
+    {
+      "id": "RUN-09",
+      "query": "用 PMID 帮我核对题名和作者",
+      "expected": "resolve"
+    },
+    {
+      "id": "RUN-10",
+      "query": "订阅的论文有了更正，影响了哪些已经写下的判断",
+      "expected": "digest"
+    },
+    {
+      "id": "RUN-11",
+      "query": "我的实验笔记是几条文字加两张图，帮我生成实验日志",
+      "expected": "log"
+    },
+    {
+      "id": "RUN-12",
+      "query": "同一块样品扫了三次，先按样品汇总技术重复",
+      "expected": "units"
+    },
+    {
+      "id": "RUN-13",
+      "query": "按已有统计分析方案对两组数据做 Welch 检验",
+      "expected": "stats"
+    },
+    {
+      "id": "RUN-14",
+      "query": "帮忙看看论文结果段里的 t 值和 P 值能不能对上",
+      "expected": "scan"
+    },
+    {
+      "id": "RUN-15",
+      "query": "已有各研究的效应量，按随机效应合并，做逐一剔除",
+      "expected": "pool"
+    },
+    {
+      "id": "RUN-16",
+      "query": "列出几篇文章结论相反的原因，做张冲突矩阵",
+      "expected": "conflicts"
+    },
+    {
+      "id": "RUN-17",
+      "query": "把观察到的结果对照之前定的假设判据，哪些还分不出来",
+      "expected": "decision"
+    },
+    {
+      "id": "RUN-18",
+      "query": "效应量已经算好了，请画出带区间的森林图",
+      "expected": "forest"
+    },
+    {
+      "id": "RUN-19",
+      "query": "按数据和绘图规格导出高分辨率的科学图",
+      "expected": "plot"
+    },
+    {
+      "id": "RUN-20",
+      "query": "投稿前复查整篇改稿，数字和引文一起看，再核对回复",
+      "expected": "revise"
+    },
+    {
+      "id": "RUN-21",
+      "query": "帮我把英文讨论写自然一点，去掉啰嗦的自我辩护",
+      "expected": "style"
+    },
+    {
+      "id": "RUN-22",
+      "query": "两版 Word 论文中，有没有把组名或计量单位换掉",
+      "expected": "diff"
+    },
+    {
+      "id": "RUN-23",
+      "query": "做一次预审，按严重程度给几位评阅人的意见排优先级",
+      "expected": "review"
+    },
+    {
+      "id": "RUN-24",
+      "query": "回复审稿人时有没有漏掉他让我们加对照的要求",
+      "expected": "response"
+    },
+    {
+      "id": "RUN-25",
+      "query": "核对一下答审信与实际修改的位置，找出没答的部分",
+      "expected": "response"
+    },
+    {
+      "id": "RUN-26",
+      "query": "我改完了成品 PPT 的备注，能在十分钟内讲完吗",
+      "expected": "rehearse"
+    },
+    {
+      "id": "RUN-27",
+      "query": "三页 PPT，帮我做一份逐页试讲计时表",
+      "expected": "rehearse"
+    },
+    {
+      "id": "RUN-28",
+      "query": "看下幻灯片里有没有正文重叠或者图片被挤变形",
+      "expected": "slide-qa"
+    },
+    {
+      "id": "RUN-29",
+      "query": "课题经费到位要晚一个月，项目的关键路径会不会变",
+      "expected": "schedule"
+    },
+    {
+      "id": "RUN-30",
+      "query": "把现有的项目申请稿导出成 Word 文档",
+      "expected": "grant"
+    },
+    {
+      "id": "RUN-31",
+      "query": "以 CAS 号查询 PubChem 的化合物信息",
+      "expected": "pubchem"
+    },
+    {
+      "id": "RUN-32",
+      "query": "两个数据库里的熔点不同，核对一下测试条件能否比较",
+      "expected": "conditions"
+    },
+    {
+      "id": "RUN-33",
+      "query": "从技术交底中找出与现有技术逐项对比的特征",
+      "expected": "disclosure"
+    },
+    {
+      "id": "RUN-34",
+      "query": "写一份数据共享清单并生成可供匿名审稿的压缩包",
+      "expected": "archive"
+    },
+    {
+      "id": "RUN-35",
+      "query": "某个源文件被替换了，哪些图表和结论需要重查",
+      "expected": "impact"
+    },
+    {
+      "id": "RUN-36",
+      "query": "续上周的课题，先帮我梳理还有哪些待办和决定",
+      "expected": "brief"
+    },
+    {
+      "id": "RUN-37",
+      "query": "我只有一份测量的 Excel，想一次得到报告、图和组会 PPT",
+      "expected": "study"
+    },
+    {
+      "id": "RUN-38",
+      "query": "在 PPT 里改了标准组的平均值，帮我对照原来的结果复算成品",
+      "expected": "check-study"
+    },
+    {
+      "id": "RUN-39",
+      "query": "给刚入组的同学用这份 PDF 讲一场六分钟读图课",
+      "expected": "paper"
+    },
+    {
+      "id": "RUN-40",
+      "query": "把这些章节按现有数据生成 Word 报告",
+      "expected": "word"
+    }
+  ]
+}

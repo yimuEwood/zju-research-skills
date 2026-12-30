@@ -1,0 +1,96 @@
+{
+  "workflow_version": "2.0",
+  "note": "故意放入状态错误、引文失配和未完成事项的教学示例；不可直接用于真实投稿。",
+  "items": [
+    {
+      "source_role": "reviewer_1",
+      "source_comment_id": "R1.1",
+      "verbatim_comment": "请明确样本数，复核显著性，并增加长期测量。",
+      "action_type": "manuscript_edit",
+      "evidence_status": "verified",
+      "status": "verified_complete",
+      "comment_id": "R1.1a",
+      "action_id": "A01",
+      "concern_id": "Q1",
+      "requested_action": "说明每次读数是否独立。",
+      "manuscript_change": "说明了计数方式。",
+      "response_text": "文中已补充每片先取均值，以玻璃片为配对单位。",
+      "location": "line[5]",
+      "evidence_ids": [
+        "演示记录-01"
+      ],
+      "manuscript_diff": {
+        "before": "6 片玻璃各在处理前后测量两次，每片每个条件先取均值。以玻璃片配对，n = 6。",
+        "after": "每片在两个条件下各测两次。技术重复取平均，配对样本量为 6。",
+        "dependent_artifacts": [
+          "方法",
+          "摘要"
+        ]
+      }
+    },
+    {
+      "source_role": "reviewer_1",
+      "source_comment_id": "R1.1",
+      "verbatim_comment": "请明确样本数，复核显著性，并增加长期测量。",
+      "action_type": "manuscript_edit",
+      "evidence_status": "verified",
+      "status": "verified_complete",
+      "comment_id": "R1.1b",
+      "action_id": "A02",
+      "concern_id": "Q2",
+      "requested_action": "复核显著性并列出检验结果。",
+      "manuscript_change": "补充了新的显著性判断。",
+      "response_text": "我们已检查检验结果并更新正文。",
+      "location": "line[7]",
+      "evidence_ids": [
+        "演示记录-01"
+      ],
+      "manuscript_diff": {
+        "before": "处理后透光率平均高出 0.67 个百分点（95% CI −0.34 至 1.68 个百分点，双侧配对 t(5) = 1.696，P = .151）。本次数据尚不能确定变化方向。",
+        "after": "处理后透光率显著升高 0.67 个百分点（95% CI −0.34 至 1.68 个百分点，双侧配对 t(5) = 1.696，P = .015）。",
+        "dependent_artifacts": [
+          "摘要",
+          "图注",
+          "结论"
+        ]
+      }
+    },
+    {
+      "source_role": "reviewer_1",
+      "source_comment_id": "R1.1",
+      "verbatim_comment": "请明确样本数，复核显著性，并增加长期测量。",
+      "action_type": "new_experiment",
+      "evidence_status": "absent",
+      "status": "open",
+      "comment_id": "R1.1c",
+      "action_id": "A03",
+      "concern_id": "Q3",
+      "requested_action": "增加长期测量。"
+    },
+    {
+      "source_role": "reviewer_2",
+      "source_comment_id": "R2.1",
+      "verbatim_comment": "请在题目中写明表面处理。",
+      "action_type": "manuscript_edit",
+      "evidence_status": "verified",
+      "status": "verified_complete",
+      "comment_id": "R2.1",
+      "action_id": "A04",
+      "concern_id": "Q4",
+      "requested_action": "在标题中标明处理。",
+      "manuscript_change": "修改题目。",
+      "response_text": "题目已改为《表面处理与透光率》。",
+      "location": "line[1]",
+      "evidence_ids": [
+        "演示记录-02"
+      ],
+      "manuscript_diff": {
+        "before": "# 透光率的配对比较",
+        "after": "# 表面处理与透光率",
+        "dependent_artifacts": [
+          "标题页"
+        ]
+      }
+    }
+  ]
+}

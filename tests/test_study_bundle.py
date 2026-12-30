@@ -202,6 +202,68 @@ class Demo(unittest.TestCase):
                 updated.writestr(member, body.replace(old,new,1) if member == part else body)
         return dest
 
+    def test_recompute_from_original_readings_and_compare_with_separate_copy(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", b"5.60%", b"6.50%", "review-copy")
+        revised = dest/"report.docx"
+        output = self.root/"revision-review"
+        cli(TOOL, self.root, "run", "revise", "--study", self.run1, "--input", revised, "--output-dir", output)
+        result = read_json(output/"review.json")
+        self.assertTrue(AUDIT.audit(self.run1)["valid"])
+        replay = result["study"]["reanalysis"]
+        self.assertEqual(replay["status"], "matched")
+        self.assertAlmostEqual(replay["recomputed"]["estimate"], -1.3)
+        self.assertEqual(replay["counts"]["experimental_units"], 10)
+        self.assertEqual(result["counts"]["study"], 1)
+        problem = result["queue"][0]
+        self.assertEqual((problem["expected"], problem["actual"]), ("5.60","6.50"))
+        self.assertEqual(problem["change_id"], "D001")
+        self.assertEqual(problem["location"], "paragraph[4]")
+        self.assertIn("记录 11、12、13", problem["action"])
+        self.assertNotIn("记录 1、2", problem["action"])
+        self.assertIn("Welch", (output/"study.md").read_text(encoding="utf-8"))
+        self.assertIn("study.md", (output/"index.md").read_text(encoding="utf-8"))
+
+    def test_changed_raw_file_blocks_replay_even_when_word_is_unchanged(self):
+        folder = self.root/"raw-change"
+        shutil.copytree(self.run1, folder)
+        raw = folder/"raw.csv"
+        raw.write_bytes(raw.read_bytes() + b"\n")
+        report = AUDIT.audit(folder, reanalyze=True)
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["reanalysis"]["status"],"blocked")
+        self.assertIn("raw.csv",report["reanalysis"]["reason"])
+        self.assertEqual(report["display_issues"],[])
+
+    def test_reaggregation_detects_disagreement_in_saved_units(self):
+        folder = self.root/"changed-aggregates"
+        shutil.copytree(self.run1, folder)
+        table = read_json(folder/"units.json")
+        table["rows"][0][table["mapping"]["value_column"]] += 1
+        write_json(folder/"units.json",table)
+        record = read_json(folder/"study-manifest.json")
+        record["files"]["units.json"] = STUDY.digest(folder/"units.json")
+        write_json(folder/"study-manifest.json",record)
+        report = AUDIT.audit(folder, reanalyze=True)
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["reanalysis"]["status"], "blocked")
+        self.assertIn("实验单位", report["reanalysis"]["reason"])
+
+    def test_replay_detects_change_smaller_than_printed_precision(self):
+        folder = self.root/"hidden-precision"
+        shutil.copytree(self.run1, folder)
+        path = folder/"result-registry.json"
+        registry = read_json(path)
+        registry["results"][0]["estimate"] += .00001
+        write_json(path,registry)
+        manifest = read_json(folder/"study-manifest.json")
+        manifest["files"][path.name] = STUDY.digest(path)
+        write_json(folder/"study-manifest.json",manifest)
+        report = AUDIT.audit(folder, reanalyze=True)
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["display_issues"], [])
+        self.assertEqual(report["reanalysis"]["status"], "different")
+        self.assertEqual(report["reanalysis"]["value_differences"][0]["field"],"estimate")
+
     def test_altered_table_not_rescued_by_notes_with_correct_number(self):
         dest = self.change_office_value("meeting.pptx","ppt/slides/slide2.xml",b"5.60%",b"5.86%","edited-table")
         report = json.loads(cli(TOOL, self.root, "run", "check-study", dest, code=1))

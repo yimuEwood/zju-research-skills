@@ -16,6 +16,67 @@ NS = {"p": "http://schemas.openxmlformats.org/presentationml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
 
 
+def part_rels(archive, member):
+    folder, name = posixpath.split(member)
+    relpath = posixpath.join(folder, "_rels", name + ".rels")
+    if relpath not in archive.namelist():
+        return {}
+    return {r.attrib["Id"]:r.attrib for r in ET.fromstring(archive.read(relpath))}
+
+
+def target_part(member, rel):
+    if rel.get("TargetMode") == "External" or not rel.get("Target"):
+        return None
+    return posixpath.normpath(posixpath.join(posixpath.dirname(member), rel["Target"])).lstrip("/")
+
+
+def ordered_slides(archive):
+    """Presentation order is independent of slide file suffixes and notes filenames."""
+    owner = "ppt/presentation.xml"
+    main = ET.fromstring(archive.read(owner))
+    rels = part_rels(archive, owner)
+    seen, names = set(), set(archive.namelist())
+    for number, entry in enumerate(main.findall("p:sldIdLst/p:sldId", NS), 1):
+        rel = rels.get(entry.get("{"+NS["r"]+"}id"), {})
+        path = target_part(owner, rel)
+        if not rel.get("Type","").endswith("/slide") or path not in names or path in seen:
+            raise ValueError(f"broken or duplicate slide reference at position {number}")
+        seen.add(path)
+        yield path
+
+
+def linked_notes(member, rels):
+    targets = [target_part(member, row) for row in rels.values() if row.get("Type","").endswith("/notesSlide")]
+    return targets[0] if len(targets) == 1 else None
+
+
+def shape_text(shape):
+    return "\n".join("".join((node.text or "") if node.tag.endswith("}t") else "\n"
+                             for node in p.iter() if node.tag.endswith(("}t","}br")))
+                     for p in shape.findall("p:txBody/a:p",NS)).strip()
+
+
+def slide_text(root, *, notes=False):
+    candidates = []
+    for shape in root.findall("p:cSld/p:spTree/p:sp",NS):
+        name = shape.find("./p:nvSpPr/p:cNvPr", NS)
+        placeholder = shape.find("./p:nvSpPr/p:nvPr/p:ph", NS)
+        kind = placeholder.get("type","") if placeholder is not None else ""
+        if kind in {"dt","sldNum","hdr","ftr","sldImg"}:
+            continue
+        text = shape_text(shape)
+        if not text:
+            continue
+        role = name.get("name", "") if name is not None else ""
+        if notes:
+            if kind == "body" or role == "Speaker notes":
+                candidates.append(text)
+            continue
+        if kind in {"title","ctrTitle"} or role == "Slide title":
+            return text
+    return "\n".join(candidates)
+
+
 def audit_presentation(path: Path) -> dict:
     findings, warnings, media_count, notes_count = [], [], 0, 0
     table_slides, chart_slides = [], []
@@ -48,15 +109,15 @@ def audit_presentation(path: Path) -> dict:
                     findings.append({"code": "invalid_layout_id"})
         size = pres.find("p:sldSz", NS)
         width, height = int(size.attrib["cx"]), int(size.attrib["cy"])
-        slides = sorted((n for n in names if re.fullmatch(r"ppt/slides/slide\d+\.xml", n)),
-                        key=lambda n: int(re.search(r"slide(\d+)\.xml", n).group(1)))
+        slides = list(ordered_slides(archive))
         if not slides:
             findings.append({"code": "no_slides"})
-        for name in slides:
-            number = int(re.search(r"slide(\d+)\.xml", name).group(1))
+        hidden = []
+        for number,name in enumerate(slides,1):
             root = ET.fromstring(archive.read(name))
-            rel_path = f"ppt/slides/_rels/slide{number}.xml.rels"
-            rels = {r.attrib["Id"]: r.attrib for r in ET.fromstring(archive.read(rel_path))}
+            if root.get("show","1").lower() in {"false","0","off"}:
+                hidden.append(number)
+            rels = part_rels(archive, name)
             rectangles = []
             for shape in root.findall("p:cSld/p:spTree/*", NS):
                 frame = shape.tag == "{" + NS["p"] + "}graphicFrame"
@@ -68,7 +129,7 @@ def audit_presentation(path: Path) -> dict:
                     if chart is not None:
                         chart_slides.append(number)
                         rel = rels.get(chart.get("{" + NS["r"] + "}id"), {})
-                        target = posixpath.normpath(posixpath.join("ppt/slides", rel.get("Target", ""))).lstrip("/")
+                        target = target_part(name, rel)
                         if (data.get("uri") != "http://schemas.openxmlformats.org/drawingml/2006/chart"
                                 or not rel.get("Type", "").endswith("/chart") or target not in names):
                             findings.append({"slide": number, "code": "missing_chart_part"})
@@ -103,7 +164,7 @@ def audit_presentation(path: Path) -> dict:
                     blip = shape.find("p:blipFill/a:blip", NS)
                     rel_id = blip.get("{" + NS["r"] + "}embed") if blip is not None else None
                     relationship = rels.get(rel_id, {})
-                    target = posixpath.normpath(posixpath.join("ppt/slides", relationship.get("Target", ""))).lstrip("/")
+                    target = target_part(name, relationship)
                     if relationship.get("TargetMode") == "External" or target not in names:
                         findings.append({"slide": number, "code": "missing_embedded_image", "target": target})
                         continue
@@ -127,17 +188,17 @@ def audit_presentation(path: Path) -> dict:
                     overlap_h = min(a[1]+a[3], b[1]+b[3]) - max(a[1], b[1])
                     if overlap_w > 10 and overlap_h > 10:
                         findings.append({"slide": number, "code": "overlapping_shapes"})
-            note = f"ppt/notesSlides/notesSlide{number}.xml"
+            note = linked_notes(name, rels)
             if note not in names:
                 findings.append({"slide": number, "code": "missing_speaker_notes"})
             else:
                 note_root = ET.fromstring(archive.read(note))
-                if not any((n.text or "").strip() for n in note_root.findall(".//a:t", NS)):
+                if not slide_text(note_root, notes=True).split("[Sources]")[0].strip():
                     findings.append({"slide": number, "code": "empty_speaker_notes"})
                 else:
                     notes_count += 1
     return {"valid": not findings, "slides": len(slides), "picture_placements": media_count,
-            "notes_count": notes_count, "native_tables": len(table_slides), "table_slides": table_slides,
+            "notes_count": notes_count, "hidden_slides":hidden, "native_tables": len(table_slides), "table_slides": table_slides,
             "native_charts": len(chart_slides), "chart_slides": chart_slides,
             "findings": findings, "warnings": warnings,
             "render_inspected": False,

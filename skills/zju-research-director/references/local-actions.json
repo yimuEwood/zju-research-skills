@@ -17,14 +17,14 @@
     {
       "key": "compare-search",
       "label": "比较检索式",
-      "tags": "种子召回 文献覆盖 策略差异 检索式 检索策略 检索方案 查全率 召回率 漏检 种子文献 recall",
+      "tags": "种子召回 文献覆盖 策略差异 检索式 检索策略 检索方案 查全率 召回率 漏检 种子文献 recall 独有文献 检索覆盖 增量召回 召回 交集 并集 查全 独有命中",
       "skill": "zju-literature-search",
       "script": "compare_search_strategies.py",
       "output": "search_strategy_comparison",
       "example": "runs.json --output coverage.json",
       "intent": [
-        ["检索", "检出", "召回", "查全"],
-        ["比较", "对比", "漏", "策略", "覆盖", "两套", "种子", "率"]
+        ["检索", "检出", "召回", "查全", "检索式", "检索策略", "检索方案"],
+        ["比较", "对比", "漏", "策略", "覆盖", "两套", "种子", "率", "多个", "差异", "独有", "独有贡献", "交集", "漏检"]
       ]
     },
     {
@@ -127,21 +127,34 @@
       "output": "hypothesis_interpretation",
       "example": "--plan rules.json --observation observed.json --output interpretation.json",
       "intent": [
-        ["假设", "解释", "预设规则"],
-        ["观测", "支持", "推翻", "判断", "区分", "判别"]
+        ["假设", "解释", "预设规则", "判别规则", "判定表", "判别标准"],
+        ["观测", "支持", "推翻", "判断", "区分", "判别", "实验结果", "观测结果", "测量结果"]
       ]
     },
     {
       "key": "forest",
       "label": "森林图",
-      "tags": "合并研究 置信区间 绘图 SVG 森林图 forest pooled-plot",
+      "tags": "合并研究 置信区间 绘图 SVG 森林图 forest pooled-plot 权重图 森林图绘制 forest-plot",
       "skill": "zju-scientific-figure",
       "script": "render_forest.py",
       "output": "forest_figure",
       "example": "--pool pool.json --output-dir figures",
       "intent": [
-        ["合并", "汇总", "meta", "研究", "异质性", "绘制", "画", "plot", "pooled"],
+        ["合并", "汇总", "meta", "研究", "异质性", "绘制", "画", "plot", "pooled", "效应量", "画出", "作图", "作个", "生成"],
         ["森林图", "forest"]
+      ]
+    },
+    {
+      "key": "revise",
+      "label": "投稿前综合复查",
+      "tags": "改稿复查 论文通查 改稿清单 终稿检查 投稿前复查 稿件合查 修订复查 manuscript preflight 全面核稿 交稿前 论文复查 投稿前检查 终稿复查",
+      "skill": "zju-scientific-writing",
+      "script": "review_revision.py",
+      "output": "revision_review",
+      "example": "--input new.md --before old.md --library library.bib --output-dir revision",
+      "intent": [
+        ["改稿", "修订", "论文", "稿件", "终稿", "投稿", "manuscript", "手稿", "论文稿", "改完", "修回前"],
+        ["合查", "全面", "综合", "一并", "一起", "复查", "通查", "preflight", "全面核对", "全稿核对", "全篇核对", "统查", "通读检查"]
       ]
     },
     {
@@ -173,40 +186,40 @@
     {
       "key": "response",
       "label": "核对答审",
-      "tags": "返修 审稿回复 rebuttal 前后对照 回复信 逐条回复 返修信 答审 回信 漏答 修回 答复 回应 返修函 responses 修改清单 返修稿 逐条 回应信",
+      "tags": "返修 审稿回复 rebuttal 前后对照 回复信 逐条回复 返修信 答审 回信 漏答 修回 答复 回应 返修函 responses 修改清单 返修稿 逐条 回应信 答审信 回复意见 回复审稿人 逐项回应 逐点回复 漏回 未答 返修回复 编辑回信",
       "skill": "zju-review-response",
       "script": "reconcile_responses.py",
       "output": "response_reconciliation",
       "example": "--tracker tracker.json --before old.md --after new.md --output checks.json",
       "intent": [
-        ["回复", "答复", "修回", "返修", "审稿"],
-        ["一致", "改稿", "改过", "漏", "对照", "核对", "答复", "回应"]
+        ["回复", "答复", "修回", "返修", "审稿", "答审", "意见回复", "审稿人", "审稿意见", "审稿回复", "回复信", "答复信", "返修信"],
+        ["一致", "改稿", "改过", "漏", "对照", "核对", "答复", "回应", "核实", "逐条", "漏掉", "漏答", "漏回", "改动", "答审", "回信", "解释", "回复", "反驳", "落实"]
       ]
     },
     {
       "key": "rehearse",
       "label": "讲稿排练",
-      "tags": "组会 答辩 控时 超时 排练 预演 试讲 讲稿 用时 讲完 时长 彩排 rehearsal timing pacing",
+      "tags": "组会 答辩 控时 超时 排练 预演 试讲 讲稿 用时 讲完 时长 彩排 幻灯片备注 试讲计时 讲者备注 演讲者备注 讲演备注 排练单 现场计时 排练计时 rehearsal timing pacing speaker notes 逐页计时 备注计时 限时演讲 限时汇报 讲稿时长 时间表 时间分配",
       "skill": "zju-paper2ppt",
       "script": "rehearse_talk.py",
       "output": "talk_run_sheet",
-      "example": "--plan deck.json --output rehearsal.md",
+      "example": "--pptx talk.pptx --minutes 8 --discussion 45 --output rehearsal.md",
       "intent": [
-        ["分钟", "秒", "时长", "时间", "太长", "来得及"],
-        ["试讲", "讲稿", "讲完", "排练", "讲得完", "讲多久", "演讲"]
+        ["分钟", "秒", "时长", "时间", "太长", "来得及", "倒计时", "计时", "超时", "ppt", "pptx", "幻灯片"],
+        ["试讲", "讲稿", "讲完", "排练", "讲得完", "讲多久", "演讲", "试讲计时", "排练计时", "控制时间", "备注", "彩排"]
       ]
     },
     {
       "key": "schedule",
       "label": "试算延期",
-      "tags": "项目书 关键路径 排期 工期 里程碑 延期 进度安排 项目进度 时间表 可行性 申请书 进度表 进度计划 甘特图 timeline delay schedule",
+      "tags": "项目书 关键路径 排期 工期 里程碑 延期 进度安排 项目进度 时间表 可行性 申请书 进度表 进度计划 甘特图 timeline delay schedule 实施计划 工期进度 实施可行性 研究进度 项目周期 时间安排",
       "skill": "zju-proposal-writer",
       "script": "audit_feasibility.py",
       "output": "critical_path_report",
       "example": "feasibility.json",
       "intent": [
-        ["申请书", "项目书", "基金", "计划书", "课题", "项目"],
-        ["工期", "安排", "里程碑", "延期", "可行", "排期", "延误", "时间表"]
+        ["申请书", "项目书", "基金", "计划书", "课题", "项目", "进度", "分工"],
+        ["工期", "安排", "里程碑", "延期", "可行", "排期", "延误", "时间表", "时限", "能否完成", "能完成", "延期风险"]
       ]
     },
     {
@@ -277,14 +290,14 @@
     {
       "key": "slide-qa",
       "label": "检查幻灯片",
-      "tags": "PPTX 版面 重叠 越界 组会 版式 查错 溢出 幻灯片检查 字号 遮挡 超出 文字太小 投影 layout overflow overlap",
+      "tags": "PPTX 版面 重叠 越界 组会 版式 查错 溢出 幻灯片检查 字号 遮挡 超出 文字太小 投影 layout overflow overlap 排版检查 渲染检查 幻灯片QA 放映检查 版面检查 版面审查 画面 变形",
       "skill": "zju-paper2ppt",
       "script": "audit_presentation.py",
       "output": "presentation_geometry_report",
       "example": "talk.pptx --output qa.json",
       "intent": [
-        ["幻灯片", "演示稿", "ppt", "pptx", "slide"],
-        ["版面", "检查", "越界", "太小", "重叠", "遮挡", "挡住", "溢出", "排版", "裁掉", "挤"]
+        ["幻灯片", "演示稿", "ppt", "pptx", "slide", "幻灯", "演示文稿"],
+        ["版面", "检查", "越界", "太小", "重叠", "遮挡", "挡住", "溢出", "排版", "裁掉", "挤", "渲染", "版式", "QA", "变形"]
       ]
     },
     {
@@ -368,14 +381,14 @@
     {
       "key": "pdf",
       "label": "解析论文",
-      "tags": "PDF TXT 原文 页码 阅读 解析 文本 章节结构 索引 提取文字 文字提取 OCR 版面提取 parse extraction",
+      "tags": "PDF TXT 原文 页码 阅读 解析 文本 章节结构 索引 提取文字 文字提取 OCR 版面提取 parse extraction 多栏 双栏 三栏 分栏 跨栏 通栏 栏序 断行 阅读顺序 文本顺序 段落顺序",
       "skill": "zju-paper-reader",
       "script": "prepare_source.py",
       "output": "reader_source_bundle",
       "example": "--input paper.pdf --output source.json",
       "intent": [
-        ["论文", "pdf", "全文", "正文", "文章"],
-        ["解析", "按页", "结构", "文字", "章节", "提取文本", "索引", "ocr"]
+        ["论文", "pdf", "全文", "正文", "文章", "双栏", "多栏"],
+        ["解析", "按页", "结构", "文字", "章节", "提取文本", "索引", "ocr", "分栏", "双栏", "三栏", "多栏", "按栏", "阅读顺序", "正文顺序", "正文提取"]
       ]
     },
     {
@@ -407,27 +420,27 @@
     {
       "key": "brief",
       "label": "恢复研究",
-      "tags": "总控 续做 上次 进度 任务 继续 恢复 续接 之前的课题 下一步 前情 做到 断点 resume context",
+      "tags": "总控 续做 上次 进度 任务 继续 恢复 续接 之前的课题 下一步 前情 做到 断点 resume context 待办 进展 未完成事项 课题进度 课题进展 前期工作 任务状态 续上 上回 交接 工作记录",
       "skill": "zju-research-director",
       "script": "build_research_brief.py",
       "output": "research_brief",
       "example": "--mission mission.json --output brief.json --markdown brief.md",
       "intent": [
-        ["之前", "上次", "先前", "课题", "项目"],
-        ["进度", "继续", "接着", "恢复", "做到", "上回", "回顾"]
+        ["之前", "上次", "先前", "课题", "项目", "上周", "昨天", "此前", "上回", "课题组"],
+        ["进度", "继续", "接着", "恢复", "做到", "上回", "回顾", "进展", "续上", "跟进", "待办", "还有哪些", "复盘", "未完成", "衔接", "接手"]
       ]
     },
     {
       "key": "check-study",
       "label": "核对成品数字",
-      "tags": "回读 数字核对 变动校对 漂移 人工改动 对得上 数字漂移 数值漂移 数值一致 成品 成品核对 手改 变没变 核对数字 交付后",
+      "tags": "回读 数字核对 变动校对 漂移 人工改动 对得上 数字漂移 数值漂移 数值一致 成品 成品核对 手改 变没变 核对数字 交付后 重算成品 对照原表 报告复核 复算成品 数字一致性 稿中数值 回查原表 原始读数复核",
       "skill": "zju-research-director",
       "script": "audit_study.py",
       "output": "study_display_check",
-      "example": "haze-demo",
+      "example": "haze-demo --reanalyze --output check.md",
       "intent": [
         ["成品", "幻灯片", "ppt", "pptx", "讲稿", "报告", "手改", "word", "docx"],
-        ["核对", "一致", "对得上", "漂移", "对不上", "数值", "改过", "改动", "手改", "数字"]
+        ["核对", "一致", "对得上", "漂移", "对不上", "数值", "改过", "改动", "手改", "数字", "重算", "复算", "改了", "改错", "源表", "一致性", "对照原表"]
       ]
     },
     {
@@ -472,14 +485,14 @@
     {
       "key": "access",
       "label": "根据题录整理全文入口",
-      "tags": "获取全文 访问路径 全文入口 OA 链接 开放版本 仓储副本 全文获取 开放获取 全文途径 institutional repository",
+      "tags": "获取全文 访问路径 全文入口 OA 链接 开放版本 仓储副本 全文获取 开放获取 全文途径 institutional repository 全文路径 访问入口 校外访问 浙大 远程访问 数据库导航 webvpn carsi rvpn 访问方式 入口 登录入口 OA入口 题录路径 获取途径",
       "skill": "zju-fulltext-access",
       "script": "classify_access.py",
       "output": "full_text_access_plan",
       "example": "--input metadata.json --output routes.json",
       "intent": [
-        ["论文", "全文", "文章", "元数据", "题录"],
-        ["途径", "获取", "入口", "哪里", "找", "访问", "下载", "开放"]
+        ["论文", "全文", "文章", "元数据", "题录", "期刊", "文献", "校园网", "浙大", "数据库"],
+        ["途径", "获取", "入口", "哪里", "找", "访问", "下载", "开放", "导航", "校外", "校内", "机构", "路径", "登录"]
       ]
     },
     {
@@ -537,13 +550,13 @@
     {
       "key": "grant",
       "label": "把申请书内容排成 Word",
-      "tags": "开题报告 标书 申请书 项目书 基金申请 申报书 申请材料 课题申请 proposal grant docx",
+      "tags": "开题报告 标书 申请书 项目书 基金申请 申报书 申请材料 课题申请 proposal grant docx 申请稿 申请文档 申报材料 立项申请 基金标书 申报稿 项目申请",
       "skill": "zju-proposal-writer",
       "script": "render_proposal_docx.py",
       "output": "proposal_docx",
       "example": "--proposal-manifest proposal.json --output proposal.docx",
       "intent": [
-        ["申请书", "基金", "申报书", "标书", "开题", "项目书", "proposal"],
+        ["申请书", "基金", "申报书", "标书", "开题", "项目书", "proposal", "申请稿", "申报稿", "项目申请", "立项材料", "申报材料"],
         ["生成", "导出", "排版", "word", "docx", "文档", "交付", "渲染"]
       ]
     },

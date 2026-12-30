@@ -8,6 +8,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+import zipfile
 
 import jsonschema
 from scipy import stats
@@ -192,6 +193,46 @@ class CompleteImports(unittest.TestCase):
         self.assertEqual(data["table_import"]["sheet"], "厚度")
         self.assertIn("高于零", audit.slide_values(output/"meeting.pptx")["slide[3].title"])
         self.assertNotIn("百分点", "".join(audit.word_values(output/"report.docx").values()))
+
+    def test_reimport_preserves_identifiers_percent_scale_and_source_rows(self):
+        data = audit.audit(self.ready, source=BOOK, reanalyze=True)
+        self.assertTrue(data["valid"])
+        replay = data["reanalysis"]
+        self.assertEqual((replay["status"], replay["external_reimport"]), ("matched","matched"))
+        self.assertAlmostEqual(replay["recomputed"]["estimate"], 2/3)
+        detail = replay["reading_map"]
+        self.assertEqual((detail["sheet"], detail["multiplier"]), ("透过率", 100))
+        first = detail["rows"][0]
+        self.assertEqual((first["unit_id"], first["group"], first["source_rows"]), ("001","第一次",[2,3]))
+        self.assertAlmostEqual(first["value"], 89.3)
+        self.assertIn("001 | 第一次 | 2、3", audit.render_review(data))
+
+    def test_same_selected_data_in_resaved_workbook_still_distinguished_from_exact_source(self):
+        path = self.root / "resaved.xlsx"
+        shutil.copyfile(BOOK, path)
+        with zipfile.ZipFile(path,"a") as bundle:
+            bundle.comment = b"exported again"
+        result = audit.audit(self.ready, source=path, reanalyze=True)
+        self.assertEqual(result["external_source"], "changed")
+        self.assertFalse(result["valid"])
+        self.assertEqual(result["reanalysis"]["external_reimport"], "matched")
+        self.assertEqual(result["display_issues"], [])
+
+    def test_changed_spreadsheet_does_not_replace_the_analysis_data(self):
+        path = self.root/"changed.xlsx"
+        with zipfile.ZipFile(BOOK) as source, zipfile.ZipFile(path, "w") as target:
+            for name in source.namelist():
+                raw = source.read(name)
+                if name == "xl/worksheets/sheet1.xml":
+                    self.assertIn(b">0.891<", raw)
+                    raw = raw.replace(b">0.891<", b">0.8915<", 1)
+                target.writestr(name,raw)
+        report = audit.audit(self.ready, source=path, reanalyze=True)
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["reanalysis"]["external_reimport"], "different")
+        self.assertEqual(report["reanalysis"]["status"], "matched")
+        self.assertIn("当前结果不能用于新表", audit.render_review(report))
+        self.assertTrue(audit.audit(self.ready)["valid"])
 
     def test_imported_inputs_pass_the_public_schemas(self):
         for name, owner, schema in (("figure-spec","scientific-figure","executable-figure"),

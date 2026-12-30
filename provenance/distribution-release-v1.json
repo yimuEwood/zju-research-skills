@@ -12,18 +12,18 @@
     "l1_contract_checks_passed": 120,
     "l1_contract_checks_total": 120,
     "l1_scorer_complete_skills": 20,
-    "l1_input_files_hashed": 257,
+    "l1_input_files_hashed": 260,
     "l2_deterministic_cases_passed": 400,
     "l2_deterministic_cases_total": 400,
     "l2_scorer_complete_skills": 20,
     "evaluated_skill_commit": "c0041e1863ce1486b11ac5208922c8411b647f5a",
-    "offline_tests_discovered": 625,
-    "local_tests_passed_with_optional_cache": 625,
-    "clean_checkout_required_tests_passed": 624,
+    "offline_tests_discovered": 660,
+    "local_tests_passed_with_optional_cache": 660,
+    "clean_checkout_required_tests_passed": 659,
     "clean_checkout_optional_cache_checks_skipped": 1,
-    "core_skill_scripts_scanned": 96,
+    "core_skill_scripts_scanned": 97,
     "optional_pack_scripts_scanned": 3,
-    "skill_scripts_scanned": 99,
+    "skill_scripts_scanned": 100,
     "static_findings_allowed": 0,
     "ci_operating_systems": [
       "ubuntu-latest",
@@ -40,6 +40,7 @@
     ],
     "local_client_smoke": [
       "Codex skill-creator quick_validate passed for 20 core skills and 3 optional skills",
+      "Codex CLI 0.147.0 app-server skills/list found all 23 enabled project skills, including three optional packs",
       "Claude plugin validate --strict passed with Claude Code 2.1.169",
       "OpenCode debug skill discovered 20/20 repository-local skills with OpenCode 1.2.27"
     ]

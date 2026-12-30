@@ -321,7 +321,7 @@
     },
     {
       "skill": "zju-scientific-writing",
-      "script_count": 7,
+      "script_count": 8,
       "scripts_referenced_by_tests": [
         "build_research_docx.py",
         "check_claim_ledger.py",
@@ -329,6 +329,7 @@
         "compare_manuscripts.py",
         "diagnose_prose.py",
         "manuscript_source.py",
+        "review_revision.py",
         "validate_mode_fidelity.py"
       ],
       "no_direct_test_reference": [],

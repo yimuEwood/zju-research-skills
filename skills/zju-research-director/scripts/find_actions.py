@@ -130,6 +130,21 @@ def _specialists(q, rows):
     return [item for _, item in ranked]
 
 
+def fits_script(q, row):
+    """Distinguish the task someone asked about from the narrower scope of an executor."""
+    if not q or q in {_term(row[k]) for k in ("key", "skill", "output", "label", "script")}:
+        return True
+    if row["key"] == "access":
+        # A campus database login question is not a request to resolve article metadata.
+        return bool(re.search(r"题录|元数据|论文|文献|文章|全文|版本|副本|doi|oa\b|metadata|article",q))
+    if row["key"] == "review":
+        # Written comments can be prioritized. Assessing a manuscript needs the reviewer itself.
+        return bool(re.search(r"意见|评语|评阅报告|审稿报告|评审报告|请求|优先|整理|归类|排序|汇总|reports?|triage|comments?",q))
+    if row["key"] == "open-text" and re.search(r"途径|入口|路径|导航|哪里|校内|校外|登录",q):
+        return bool(re.search(r"拉取|取回|下载|保存|抓取|导入|fetch|download",q))
+    return True
+
+
 def find(query, available_inputs=None):
     """A ranked hint, never permission to execute or to invent missing data."""
     q = _fold(query.strip()).removeprefix("$")
@@ -153,7 +168,7 @@ def find(query, available_inputs=None):
         rows = [r for r in rows if r[0] == 10000]
     skills = _specialists(q, rows)
     for score, row in rows:
-        row["suggested"] = (not q or score >= 8 or
+        row["suggested"] = fits_script(q,row) and (not q or score >= 8 or
                             bool(skills and row["skill"] == skills[0]["skill"] and score >= 1))
     return {"query": query, "skills": skills, "actions": [x for _, x in rows],
             "execution_claim": "not_executed"}

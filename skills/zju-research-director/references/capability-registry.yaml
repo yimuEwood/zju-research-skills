@@ -520,13 +520,18 @@
         "claim_evidence_ledger",
         "material_change_log",
         "prose_diagnostics",
-        "manuscript_drift_report"
+        "manuscript_drift_report",
+        "revision_review"
       ],
-      "fast_required_input_groups_by_output": {"prose_diagnostics": [["source_text", "manuscript_text"]], "manuscript_drift_report": [["source_text", "manuscript_text", "manuscript"], ["revised_manuscript"]]},
+      "fast_required_input_groups_by_output": {
+        "prose_diagnostics": [["source_text", "manuscript_text"]],
+        "manuscript_drift_report": [["source_text", "manuscript_text", "manuscript"], ["revised_manuscript"]],
+        "revision_review": [["revised_manuscript", "manuscript", "manuscript_text", "source_text"]]
+      },
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
-        "validators": [
+      "validators": [
         {
           "path": "skills/zju-scientific-writing/scripts/check_claim_ledger.py",
           "kind": "validator",
@@ -551,6 +556,11 @@
           "path": "skills/zju-scientific-writing/scripts/diagnose_prose.py",
           "kind": "triage",
           "purpose": "Locate bilingual stacked hedges, empty preambles and vague self-assessment while preserving source text and quoted/code spans for contextual editorial review."
+        },
+        {
+          "path": "skills/zju-scientific-writing/scripts/review_revision.py",
+          "kind": "triage",
+          "purpose": "Prioritize factual drift, changed citation targets, reported statistics and prose in a single author checklist."
         },
         {
           "path": "skills/zju-scientific-writing/scripts/compare_manuscripts.py",
@@ -870,7 +880,8 @@
         ],
         "talk_run_sheet": [
           [
-            "deck_plan"
+            "deck_plan",
+            "pptx"
           ]
         ]
       },

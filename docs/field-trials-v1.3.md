@@ -22,11 +22,13 @@ python -X utf8 tools/zju_skills.py demo --output-dir haze
 python -X utf8 tools/zju_skills.py demo --example paired --output-dir glass
 python -X utf8 tools/zju_skills.py run study --data examples/测量表/模拟测量.xlsx --spec examples/测量表/透过率.json --output-dir trans
 python -X utf8 tools/zju_skills.py run study --data examples/测量表/模拟测量.xlsx --spec examples/测量表/厚度.json --output-dir thickness
-python -X utf8 tools/zju_skills.py run check-study trans --source examples/测量表/模拟测量.xlsx --output 成品核对.md
+python -X utf8 tools/zju_skills.py run check-study trans --reanalyze --source examples/测量表/模拟测量.xlsx --output 成品核对.md
 python -X utf8 tools/zju_skills.py run scan --input trans/report.docx --output 统计核对.md
 ```
 
 各目录的 `study-manifest.json` 有原始行数、分析单位数及绑定字段数；`result-uses.json` 留下对应位置。把整个目录复制一份，在副本里改一个表格数字，再运行 `check-study`。返回码 1 表示有改动或差异，并非命令崩溃。
+
+加 `--reanalyze` 从随附的 raw.csv 重建实验单位再运行原分析。四套样例的数值和登记值相符，两个 Excel 案例按给定配置再次导入，数据和行号也一致。另做三个反例：仅在工作簿加入归档注释，文件变了、所选数据相同；修改 D2 的数值，重读的结果不再相同；保存的均值差改变 0.00001、未改变显示精度，仅靠表面显示无法发现，重算后能定位到 estimate。复算用的是同一个执行器，不是独立方法学验证。
 
 ### 改过的成品能不能查出来
 
@@ -57,12 +59,19 @@ python -X utf8 tools/zju_skills.py run scan --input trans/report.docx --output �
 
 [两分钟读图课](../examples/论文汇报/)使用第 6 图。三页 PPT、四条短引文和讲稿都对应同一份 PDF。用桌面 PowerPoint 打开并逐页看图；示例中 3 倍半径对应 9 倍面积，不能把绘图比例写成实验效果。该图来自 Rougier、Droettboom 和 Bourne（2014），[CC0](https://creativecommons.org/publicdomain/zero/1.0/)，README 展示本项目中文幻灯片的导出图。
 
+用成品试讲时曾把生成器附在备注里的图注又读了一遍。剔除附带的图注后，读图课第 2 页的估时从 36 秒改为 23 秒；另存过的 Excel 配对汇报与生成件读出的三页估时同为 21、16、22 秒。隐藏页、改过顺序、备注重命名、备注缺失、手记秒数与估算混用另有测试。这里只核对读取规则，没有测真人语速。
+
 ## 题录、引文和稿件
 
 - 用 NumPy 论文 DOI 查 Crossref、PubMed 和 Europe PMC，均找到同一篇。一次 OpenAlex 请求遇到 HTTP 429，记录为受限，不能当作零结果。另用 Europe PMC 的 `TITLE:graphene` 试了两页，每页两条，得到四条不同的记录。这些只是连通性与翻页检查。
 - 对照 PMID 32939066、题名和卷期页码，保留不同信息对应的来源。真实 Word 测试稿通过段落样式继承编号，修正前没有识别两条题录，修正后识别 2/2。另用带修订的 Word 副本核对段落里的 5.60 → 6.50。
 - 复现：[带错误的引文样例](../examples/引用核对/)与[含统计疑点的稿件](../examples/统计核对/)。匹配引用编号不等于论文支持某句话，仍须回到论文的具体图表或原文。
 - 用 `python -X utf8 evals/check_reporting_triage.py` 重跑统计材料。20 条公开缺陷样例覆盖 28 个已标注问题，全部命中；32 条对照没有触发对应问题。另有 60 个按已知分布构造的数值对和 60 个刻意偏移的 P 值，前者均相容，后者均识别出不相容。只考查脚本声明支持的统计量和格式，不能推断真实投稿中的漏报率。
+
+### 改稿和答审能不能对回来
+
+- [两份模拟稿](../examples/改稿复查/)中，`revise` 找到报告的 t 与 P 不相容、引用 [3] 缺项，以及编号 [1] 未改但 DOI 换了。答审的四条请求中，一条改文不存在，一条位于上述统计疑点所在段，一条未完成，一条标题修改定位成功。这里检查的是明确给出的改文，不评价答复是否充分。
+- 另用桌面 Word 16 在独立组报告副本上打开修订，改 5.60% 为 6.50%。`revise --tracked --study` 回读 53 个位置，52 处相符。唯一差异是第 4 段、R6 的标准组均值，能回到 raw.csv 中第 11–20 条记录。若用不同版本模板作比较，缺少的句子也会出现提示，必须确认两稿来源。
 
 ## 从一句话找到入口
 
@@ -71,16 +80,19 @@ python -X utf8 tools/zju_skills.py run scan --input trans/report.docx --output �
 | 目标 | 改前首选 / 前三 | 改后首选 / 前三 | 分母 |
 |---|---:|---:|---:|
 | 指定本地命令 | 34 / 43 | 70 / 70 | 70 |
-| 按命令所属技能去重 | 17 / 24 | 75 / 87 | 190 |
-| 展示给读者的专业技能建议 | 17 / 24 | 143 / 171 | 190 |
+| 按命令所属技能去重 | 17 / 24 | 80 / 91 | 190 |
+| 展示给读者的专业技能建议 | 17 / 24 | 167 / 185 | 190 |
 
-这是本地 `find` 的排序测试。开发时看过题，调整过别名。本表既不评测 Codex、Claude Code、OpenCode 的自动触发，也不比较模型写作质量。旧稿的 190 条中还有 47 条首选不对。例如，有的任务同时要检索、评审和写作，原题只指定了一个主技能。
+这是本地 `find` 的排序测试。开发时看过题，调整过别名。本表既不评测 Codex、Claude Code、OpenCode 的自动触发，也不比较模型写作质量。旧稿的 190 条中还有 23 条首选不对。例如，有的任务同时要检索、评审和写作，原题只指定了一个主技能。
 
 ```powershell
 python -X utf8 evals/score_action_discovery.py
 python -X utf8 evals/score_action_discovery.py --legacy
 python -X utf8 evals/score_action_discovery.py --legacy --specialists
+python -X utf8 evals/score_action_discovery.py --cases evals/fixtures/action-discovery-v1.3-transfer.json
 ```
+
+另写了 [40 条较长的中文请求](../evals/fixtures/action-discovery-v1.3-transfer.json)，覆盖 20 个技能。首次运行首选 32/40、前三项 37/40。对照误判补充任务词和意图后，首选 40/40。命令目录测试还会检查 70 + 40 条的首选是否真正显示，并用 47 个执行脚本自己的参数解析器检查示例语法，在解析完成时停止，不联网。新题属于本轮开发样例，没有加入上表的旧版比较。
 
 对比旧版本时，把 `git archive --format=zip --output=old-finder.zip 3059de8 skills` 导出的文件解压到一个新目录 `old-finder`，给上述三条命令分别加 `--root old-finder`。不要运行来自陌生仓库的脚本。
 

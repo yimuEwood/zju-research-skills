@@ -20,10 +20,10 @@
 ```powershell
 python -m pip install -r requirements-runtime.txt
 python -X utf8 tools/zju_skills.py run study --data examples/测量表/模拟测量.xlsx --spec examples/测量表/透过率.json --output-dir glass
-python -X utf8 tools/zju_skills.py run check-study glass --source examples/测量表/模拟测量.xlsx --output 成品核对.md
+python -X utf8 tools/zju_skills.py run check-study glass --reanalyze --source examples/测量表/模拟测量.xlsx --output 成品核对.md
 ```
 
-打开 `glass/meeting.pptx` 看三页组会，`glass/report.docx` 看一页报告。想知道某个点怎么来的，`units.json` 里能查到它对应的原始读数。第三页的[均值差区间图](docs/assets/v13-interval.png)可直接在 PowerPoint 里编辑。若端点挤在一起，会自动换成[数值表](docs/assets/v13-narrow.png)。改稿后可以再跑最后一行，给核对单换个新名字。若表格里的数字变了，程序会标明第几页、第几行、第几列。
+打开 `glass/meeting.pptx` 看三页组会，`glass/report.docx` 看一页报告。想知道某个点怎么来的，看 `成品核对.md`。它会从原始读数重跑分析，再按样品列出原表的行号。[分步操作](examples/测量表/)里还有一份厚度数据，可以试试独立两组比较。第三页的[均值差区间图](docs/assets/v13-interval.png)可直接在 PowerPoint 里编辑。若端点挤在一起，会自动换成[数值表](docs/assets/v13-narrow.png)。改稿后可以再跑最后一行，给核对单换个新名字。若表格里的数字变了，程序会标明第几页、第几行、第几列。
 
 想先看独立样本的例子？运行 `python -X utf8 tools/zju_skills.py demo --output-dir haze`。两个示例用的都是模拟数据，重跑时请换一个新目录。
 
@@ -37,7 +37,11 @@ python -X utf8 tools/zju_skills.py run check-study glass --source examples/测�
 
 **改论文时，找出改了意思的地方。** 润色会把有依据的判断放在前面，删掉重复辩解，保留真正影响结论的条件。可以比较两版 Word，或查看一份带修订的文稿，核对改动有没有换掉组别、方向、数字、误差类型和引用。审稿人的一条长评可以拆开处理，答复还能对回原文。
 
-**投稿前，拿一段故意写错的稿子试试。** [引用核对](examples/引用核对/)里有个正文编号在文末找不到，另有两条文献共用一个 DOI；[统计核对](examples/统计核对/)里有一个均值差落在了自己的置信区间外。脚本会给出位置和回查线索，不会替你猜应该改成哪个数字。
+**回复里写了“已修改”，稿子里能找到吗？** 用[这两份短稿和答审记录](examples/改稿复查/)试试。一个 P 值从 .151 改成了 .015，还有一句话连引用编号都没变，文末却换了篇论文。`run revise` 把这些问题放在同一张清单里，点开就能对照改稿和回复。
+
+只想查其中一项也可以。 [引用核对](examples/引用核对/)里有个正文编号在文末找不到，另有两条文献共用一个 DOI；[统计核对](examples/统计核对/)里有一个均值差落在了自己的置信区间外。脚本会给出位置和回查线索，不会替你猜应该改成哪个数字。
+
+**已经在 PowerPoint 里改完了？** [直接从成品排练](examples/组会演示/)，按实际页序提取讲稿，跳过隐藏页。试讲时记下每页秒数，就能看出哪里该压缩、还剩多久讨论。
 
 **查文献时，保留没查完的部分。** Crossref、OpenAlex、Europe PMC、PubMed 的结果可以按稳定标识符合并，也能一起整理 RIS 和 BibTeX。多页查询中断时会标出进度。搜到题录后，可以继续找开放全文、读 JATS，或从正文回查某条引文。
 
@@ -49,7 +53,7 @@ python -X utf8 tools/zju_skills.py find "核对 Word 引用编号"
 python -X utf8 tools/zju_skills.py run paper --help
 ```
 
-目前有 [46 个命令入口](skills/zju-research-director/references/local-actions.json)。测量表自动报告只适用于一个连续指标的两组独立比较或两条件配对。复杂随访、分层抽样和多重结局需要另定分析方案。
+目前有 [47 个命令入口，按任务整理](docs/commands-v1.3.md)。测量表自动报告只适用于一个连续指标的两组独立比较或两条件配对。复杂随访、分层抽样和多重结局需要另定分析方案。
 
 ## 能做什么
 
@@ -76,6 +80,8 @@ python -X utf8 tools/zju_skills.py doctor --agent codex --scope project --projec
 ```
 
 把 `codex` 换成 `claude` 或 `opencode` 可安装到其他客户端。打开目标目录，新开一个对话试用。`--with-runtime` 在当前 Python 环境安装锁定版本的依赖；已经装过可以省略。使用虚拟环境时，运行脚本也要选同一个解释器。
+
+如果你直接把源码仓库当工作区，项目目录填 `.`。Codex 扫描技能时会遇到 Git 仓库边界，装在上级目录里的技能不一定会出现在仓库里。本仓库忽略安装器生成的本地副本；开发时请编辑 `skills/` 或 `packs/`，再执行 `update` 同步。
 
 <details>
 <summary>安装到用户目录、更新和卸载</summary>
@@ -133,15 +139,15 @@ python -X utf8 tools/zju_skills.py install --agent codex --scope project --proje
 | 工程检查 | v1.2.0 | v1.3.0 |
 |---|---:|---:|
 | 核心技能 / 可选包 | 20 / 3 | 20 / 3 |
-| 离线测试数 | 362 | 625 |
-| 检查的 Python 执行脚本（含领域包） | 73 | 99 |
+| 离线测试数 | 362 | 660 |
+| 检查的 Python 执行脚本（含领域包） | 73 | 100 |
 | L1 基础检查 | 120/120 | 120/120 |
-| L1 纳入文件摘要的输入数 | 189 | 257 |
+| L1 纳入文件摘要的输入数 | 189 | 260 |
 | L2 确定性案例 | 400/400 | 400/400 |
 
 四套模拟报告共回读了 **218 处**自动填入的字段，另从 Word 正文复算了 4 组检验统计量与 P 值。脚本能检查数字和位置，不能替作者判断结论。测试题、运行命令、两篇公开 PDF 的实测记录和失败样例见[复测笔记](docs/field-trials-v1.3.md)。
 
-本地完整回归包括 1 项依赖上游缓存的检查，干净检出时这项会跳过，其余 624 项必须通过。GitHub Actions 覆盖 Ubuntu、Windows 和 Python 3.11、3.13。L2 每个技能各 20 例，其中含 5 个反例。详见 [L2 报告](docs/evaluation/l2-deterministic-report-v3.md)和[发布记录](provenance/distribution-release-v1.json)。这些检查的范围有交集，不相加，也不换算成科研准确率。
+本地完整回归包括 1 项依赖上游缓存的检查，干净检出时这项会跳过，其余 659 项必须通过。GitHub Actions 覆盖 Ubuntu、Windows 和 Python 3.11、3.13。L2 每个技能各 20 例，其中含 5 个反例。详见 [L2 报告](docs/evaluation/l2-deterministic-report-v3.md)和[发布记录](provenance/distribution-release-v1.json)。这些检查的范围有交集，不相加，也不换算成科研准确率。
 
 应用包按正式版发布。独立科研能力测评仍是 Beta，**当前没有官方总分**。
 
@@ -193,7 +199,7 @@ python -X utf8 tools/zju_skills.py install --agent codex --scope project --proje
 ```text
 skills/       20 个核心 Skills
 packs/        可选领域包
-examples/     测量表、读图课、引用和统计样例
+examples/     测量表、读图课、试讲、改稿、答审与引用样例
 evals/        案例、协议、评分器与证据模板
 tests/        离线测试和真实产物测试
 provenance/   来源、版本和发布状态
