@@ -497,12 +497,14 @@ def build_presentation(
             entry["slide_id"] = str(slide["slide_id"])
         all_result_uses.extend(uses)
         all_anchors.update(anchors)
+        all_anchors.update(slide.get("source_details", []))
         rendered_slides.append({
             "slide_id": str(slide["slide_id"]),
             "title": title,
             "body_lines": rendered_lines,
             "speaker_notes": notes,
             "source_anchors": anchors,
+            "source_details": slide.get("source_details", []),
             "result_uses": uses,
             "figures": figures,
             "layout": layout,
@@ -644,7 +646,7 @@ def build_presentation(
             _zip_write(
                 archive,
                 f"ppt/notesSlides/notesSlide{index}.xml",
-                _notes_xml(slide["speaker_notes"], slide["source_anchors"], slide["result_uses"]),
+                _notes_xml(slide["speaker_notes"], slide["source_anchors"] + slide["source_details"], slide["result_uses"]),
             )
             _zip_write(
                 archive,
@@ -661,6 +663,8 @@ def build_presentation(
         expected_charts=charts,
         expected_tables={i: row["table"]["values"] for i, row in enumerate(rendered_slides, 1) if row["table"]},
         expected_anchors=all_anchors,
+        expected_notes={i: s["source_anchors"] + s["source_details"]
+                        for i,s in enumerate(rendered_slides,1)},
         expected_result_ids={item["result_id"] for item in all_result_uses},
     )
     if not verification["valid"]:
@@ -721,6 +725,7 @@ def verify_pptx(
     expected_charts: dict[int, dict] | None = None,
     expected_tables: dict[int, list[list[str]]] | None = None,
     expected_anchors: set[str] | None = None,
+    expected_notes: dict[int,list[str]] | None = None,
     expected_result_ids: set[str] | None = None,
 ) -> dict[str, Any]:
     findings: list[str] = []
@@ -761,6 +766,13 @@ def verify_pptx(
             for i, expected in (expected_charts or {}).items():
                 if not native_chart.verify(archive, i, expected):
                     findings.append(f"slide {i}: chart or embedded workbook differs from plan")
+            for i, expected in (expected_notes or {}).items():
+                note = ET.fromstring(archive.read(f"ppt/notesSlides/notesSlide{i}.xml"))
+                paragraphs = ["".join(t.text or "" for t in p.iter(f"{{{DML}}}t"))
+                              for p in note.iter(f"{{{DML}}}p")]
+                start = paragraphs.index("[Sources]")+1 if "[Sources]" in paragraphs else None
+                if start is None or paragraphs[start:start+len(expected)] != ["- "+s for s in expected]:
+                    findings.append(f"slide {i}: source labels or evidence differ from speaker notes")
             for i, expected in (expected_tables or {}).items():
                 root = ET.fromstring(archive.read(f"ppt/slides/slide{i}.xml"))
                 tables = root.findall(f".//{{{DML}}}tbl")

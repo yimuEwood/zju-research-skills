@@ -84,6 +84,9 @@ def validate(payload: dict[str, Any]) -> dict[str, Any]:
         anchors = slide.get("source_anchors")
         if not isinstance(anchors, list) or not anchors or not all(_text(a) for a in anchors):
             error(f"{path}.source_anchors", "supply a list of nonempty source labels")
+        details = slide.get("source_details", [])
+        if not isinstance(details, list) or not all(_text(a) for a in details):
+            error(f"{path}.source_details", "supply a list of attribution or locator notes")
         lines = slide.get("on_slide_text", [])
         if not _text(lines) and not (isinstance(lines, list) and all(_text(x) for x in lines)):
             error(f"{path}.on_slide_text", "supply text or a list of strings")

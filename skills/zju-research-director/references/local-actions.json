@@ -297,6 +297,15 @@
       "script": "run_study.py",
       "output": "study_bundle",
       "example": "--data samples.xlsx --spec study-spec.json --output-dir study-report"
+    },
+    {
+      "key": "paper",
+      "label": "从论文到组会汇报",
+      "tags": "文献汇报 PDF 论文精读 出处 讲稿 选图 PPT 原文引用 开题",
+      "skill": "zju-research-director",
+      "script": "run_paper.py",
+      "output": "paper_talk",
+      "example": "--pdf paper.pdf --query \"Results\" --output-dir paper-prep"
     }
   ]
 }

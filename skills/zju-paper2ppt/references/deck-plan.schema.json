@@ -24,6 +24,7 @@
           "title": {"type": "string", "minLength": 1},
           "claim": {"type": "string", "minLength": 1},
           "source_anchors": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+          "source_details": {"type": "array", "items": {"type": "string", "minLength": 1}},
           "speaker_notes": {"type": "string", "minLength": 1},
           "estimated_seconds": {"type": "number", "exclusiveMinimum": 0},
           "on_slide_text": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},

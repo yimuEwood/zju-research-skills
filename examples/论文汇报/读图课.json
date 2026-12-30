@@ -1,0 +1,92 @@
+{
+  "source_sha256": "95b6714aa1ce1e058475c9a807fa85e058bdaa5c3261e792dc5e8dfd9ae83ad6",
+  "source_id": "Rougier et al. (2014)",
+  "credit": "Rougier NP, Droettboom M, Bourne PE. Ten Simple Rules for Better Figures. PLoS Comput Biol 10:e1003833 (2014). https://doi.org/10.1371/journal.pcbi.1003833 · CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ · 原图来自图 6，按版面裁切，中文说明为本次解读。",
+  "project_id": "visual-ratio",
+  "paper_type": "methods",
+  "audience": "课题组",
+  "duration_minutes": 2,
+  "discussion_seconds": 24,
+  "terminology_ledger": {},
+  "figures": [
+    {
+      "figure_id": "P5-Fig6-2",
+      "page": 5,
+      "label": "6",
+      "rect": [
+        53.054,
+        451.265,
+        559.287,
+        627.715
+      ],
+      "padding_points": 0,
+      "source_sha256": "95b6714aa1ce1e058475c9a807fa85e058bdaa5c3261e792dc5e8dfd9ae83ad6",
+      "reader_caption_anchors": [
+        "[p. 5, block page-0005-block-0008, line 1]"
+      ],
+      "crop_confirmed": true,
+      "caption": "图 6　左侧分别用面积和半径表示数值，右侧两幅柱状图的纵轴起点不同。",
+      "alt_text": "两组圆形和两组条形对照。红色那组的视觉差异更大。"
+    }
+  ],
+  "slides": [
+    {
+      "title": "30 和 10，画出来像几倍？",
+      "layout": "title",
+      "claim": "同一组数：30、20、15、10。",
+      "on_slide_text": [
+        "如果用圆表示，最大的圆面积应是最小的几倍？"
+      ],
+      "speaker_notes": "假设四个样品的读数分别是三十、二十、十五和十。最大的读数是最小的三倍。如果把这一组数画成四个圆，你希望最大的圆看起来有多大？",
+      "estimated_seconds": 24,
+      "evidence": [
+        {
+          "block": "p5b8",
+          "quotation": "four values: 30, 20, 15, 10",
+          "inspected": true
+        }
+      ]
+    },
+    {
+      "title": "半径放大 3 倍，面积就变成 9 倍",
+      "claim": "看左侧最大和最小的圆：黑圆面积比为 3∶1，红圆为 9∶1。",
+      "speaker_notes": "先看左上角的黑圆，面积直接对应读数。左下角改用半径对应读数，半径扩大三倍，面积就扩大九倍。再看右边，同一组柱子，上图从零开始，下图从八十开始。两张图给你的第一印象一样吗？",
+      "boundary": "面积比由圆面积公式推算，属于本次讲解，不是作者新测量的效应。",
+      "estimated_seconds": 41,
+      "figure_ids": [
+        "P5-Fig6-2"
+      ],
+      "evidence": [
+        {
+          "block": "p5b8",
+          "quotation": "used the disc radius",
+          "inspected": true
+        },
+        {
+          "block": "p5b8",
+          "quotation": "80 to 100",
+          "inspected": true
+        }
+      ]
+    },
+    {
+      "title": "下次做图，先请同学读一遍",
+      "claim": "把图交给一个没看过原始数据的人，问他读出了什么。",
+      "on_slide_text": [
+        "圆的大小代表什么？",
+        "柱子的起点在哪里？",
+        "图注还要交代哪个条件，才能让别人复述你的比较？"
+      ],
+      "speaker_notes": "我们可以交换自己的图，先不解释，让对方说说比较了什么，差异有多大。如果读出来的倍数不对，就回头查面积映射、纵轴起点和图注。谁愿意拿一张图试试？",
+      "estimated_seconds": 31,
+      "boundary": "这是给课题组的练习建议，不是论文评估过的干预效果。",
+      "evidence": [
+        {
+          "block": "p1b13",
+          "quotation": "The caption explains how to read",
+          "inspected": true
+        }
+      ]
+    }
+  ]
+}
