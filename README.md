@@ -9,7 +9,7 @@
 
 ![Excel 配对示例：6 片玻璃，4 片上升、2 片下降](docs/assets/v13-paired.png)
 
-**ZJU Research OS v1.3.0** 包含 19 个专业技能和 1 个负责衔接任务的 Research Director。可以在 Codex、Claude Code 或 OpenCode 里用，也可以单独运行仓库里的 Python 脚本。项目由社区维护，与浙江大学官方无关。
+**ZJU Research OS v1.3.1** 包含 19 个专业技能和 1 个负责衔接任务的 Research Director。可以在 Codex、Claude Code 或 OpenCode 里用，也可以单独运行仓库里的 Python 脚本。项目由社区维护，与浙江大学官方无关。
 
 [安装](#安装) · [用自己的数据](skills/zju-research-director/references/import-measurements.md) · [论文读图课](examples/论文汇报/) · [五轮改动](docs/five-round-optimization-v1.3.md) · [测试记录](docs/field-trials-v1.3.md)
 
@@ -28,6 +28,8 @@ python -X utf8 tools/zju_skills.py run check-study glass --reanalyze --source ex
 想先看独立样本的例子？运行 `python -X utf8 tools/zju_skills.py demo --output-dir haze`。两个示例用的都是模拟数据，重跑时请换一个新目录。
 
 ## v1.3 这次改了什么
+
+**按编号回到论文原页。** 搜“图 2”“Table A.1”或“算法 1”，先看对应的图题、表题或算法，再读引用它的正文。做组会时，多行子图会一起圈选。看一篇双栏论文的[定位结果与复现方法](docs/field-trials-v1.3.md#按编号读多栏论文)。
 
 **拿论文开组会。** 给一篇 PDF，先看分栏正文、图注和截图范围，再选这次要讲的图。下面这页来自一篇讲科学绘图的文章。同一组数据，按面积和按半径画圆，给人的印象差得很远。幻灯片里保留原图、图号和出处，备注里有讲解和引文。想换成自己的论文，见[选图与讲稿示例](examples/论文汇报/)。
 
@@ -136,10 +138,10 @@ python -X utf8 tools/zju_skills.py install --agent codex --scope project --proje
 
 ## 测试情况
 
-| 工程检查 | v1.2.0 | v1.3.0 |
+| 工程检查 | v1.2.0 | v1.3.1 |
 |---|---:|---:|
 | 核心技能 / 可选包 | 20 / 3 | 20 / 3 |
-| 离线测试数 | 362 | 660 |
+| 离线测试数 | 362 | 672 |
 | 检查的 Python 执行脚本（含领域包） | 73 | 100 |
 | L1 基础检查 | 120/120 | 120/120 |
 | L1 纳入文件摘要的输入数 | 189 | 260 |
@@ -147,7 +149,7 @@ python -X utf8 tools/zju_skills.py install --agent codex --scope project --proje
 
 四套模拟报告共回读了 **218 处**自动填入的字段，另从 Word 正文复算了 4 组检验统计量与 P 值。脚本能检查数字和位置，不能替作者判断结论。测试题、运行命令、两篇公开 PDF 的实测记录和失败样例见[复测笔记](docs/field-trials-v1.3.md)。
 
-本地完整回归包括 1 项依赖上游缓存的检查，干净检出时这项会跳过，其余 659 项必须通过。GitHub Actions 覆盖 Ubuntu、Windows 和 Python 3.11、3.13。L2 每个技能各 20 例，其中含 5 个反例。详见 [L2 报告](docs/evaluation/l2-deterministic-report-v3.md)和[发布记录](provenance/distribution-release-v1.json)。这些检查的范围有交集，不相加，也不换算成科研准确率。
+本地完整回归包括 1 项依赖上游缓存的检查，干净检出时这项会跳过，其余 671 项必须通过。GitHub Actions 覆盖 Ubuntu、Windows 和 Python 3.11、3.13。L2 每个技能各 20 例，其中含 5 个反例。详见 [L2 报告](docs/evaluation/l2-deterministic-report-v3.md)和[发布记录](provenance/distribution-release-v1.json)。这些检查的范围有交集，不相加，也不换算成科研准确率。
 
 应用包按正式版发布。独立科研能力测评仍是 Beta，**当前没有官方总分**。
 

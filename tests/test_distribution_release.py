@@ -61,8 +61,8 @@ class DistributionReleaseTests(unittest.TestCase):
         codex = json.loads((ROOT / ".codex-plugin" / "plugin.json").read_text(encoding="utf-8"))
         claude = json.loads((ROOT / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
         opencode = json.loads((ROOT / "opencode.json").read_text(encoding="utf-8"))
-        self.assertEqual(codex["version"], "1.3.0")
-        self.assertEqual(claude["version"], "1.3.0")
+        self.assertEqual(codex["version"], "1.3.1")
+        self.assertEqual(claude["version"], "1.3.1")
         self.assertEqual(codex["name"], claude["name"])
         self.assertEqual(opencode["skills"], {"paths": ["./skills"]})
 

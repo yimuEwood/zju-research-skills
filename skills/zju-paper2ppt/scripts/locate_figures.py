@@ -10,11 +10,12 @@ import re
 
 CAPTION = re.compile(
     r"^\s*(?:Supplementary\s+|Extended\s+Data\s+)?(?:Fig(?:ure)?\.?|附?图)\s*"
-    r"([A-Z]?\d+(?:[.-]\d+)?[a-z]?)\s*(?:[|:：.、．。–—-]\s*|\s+|(?=[\u4e00-\u9fff]))",
+    r"((?:[A-Z]\.?)?\d+(?:[.-]\d+)*[a-z]?)(?![A-Za-z0-9]|[.-]\d)\s*(?:[|:：.、．。–—-]\s*|\s+|(?=[\u4e00-\u9fff]))",
     re.I,
 )
-PROSE = re.compile(r"^(?:shows?|showed|illustrates?|presents?|displays?|depicts?|reports?|summari[sz]es?|is|was)\b"
-                   r"|^(?:显示|中|所示|说明|可见|表明|展示|给出|为|是)", re.I)
+PROSE = re.compile(r"^(?:(?:also|further)\s+)?(?:shows?|showed|illustrates?|presents?|displays?|depicts?|reports?|"
+                   r"compares?|compared|summari[sz]es?|lists?|provides?|demonstrates?|is|was)\b"
+                   r"|^(?:显示|中|所示|说明|可见|表明|展示|给出|为|是|列出|比较|对比|汇总|进一步)", re.I)
 
 
 def coordinates(rect):
@@ -63,7 +64,7 @@ def page_geometry(page):
             if box.is_empty:
                 continue
             match = CAPTION.match(line)
-            if (match and not PROSE.match(line[match.end():].lstrip())
+            if (match and not PROSE.match(line[match.end(1):].lstrip())
                     and (not line_index or line[match.end():].strip())):
                 captions.append((box, match[1], line))
             else:
@@ -132,6 +133,43 @@ def top_panel_band(geometry):
             sorted({kind for _, kind in shapes}))
 
 
+def preceding_grid_rows(row, geometry):
+    """Extend only a repeating multi-column grid, stopping at any caption or body text."""
+    import fitz
+    _, lines, captions, visuals, _, _ = geometry
+    if len(row) < 2:
+        return []
+    extra = []
+    while row:
+        previous = []
+        for lower in row:
+            aligned = []
+            for box, kind in visuals:
+                gap = lower.y0 - box.y1
+                if not 0 <= gap <= min(44, lower.height + 8):
+                    continue
+                if (min(lower.width, box.width) < .78 * max(lower.width, box.width)
+                        or min(lower.height, box.height) < .65 * max(lower.height, box.height)):
+                    continue
+                overlap = min(lower.x1, box.x1) - max(lower.x0, box.x0)
+                if overlap >= .8 * max(lower.width, box.width):
+                    aligned.append((gap, box, kind))
+            if not aligned:
+                return extra
+            previous.append(min(aligned, key=lambda item: item[0]))
+        row = [item[1] for item in previous]
+        if (len({tuple(b) for b in row}) != len(row)
+                or max(b.y0 for b in row) >= min(b.y1 for b in row)):
+            return extra
+        band = fitz.Rect(min(b.x0 for b in row),min(b.y0 for b in row),
+                         max(b.x1 for b in row),max(b.y1 + gap for gap,b,_ in previous))
+        if any(b.intersects(band) for b,_,_ in captions) or any(
+                b.intersects(band) and len(text) > 58 for b,text in lines):
+            return extra
+        extra.extend((box, kind) for _,box,kind in previous)
+    return extra
+
+
 def candidate_rect(index, geometry):
     import fitz
     bounds, lines, captions, visuals, large, rules = geometry
@@ -152,19 +190,30 @@ def candidate_rect(index, geometry):
     best = distances[0][1]
     above = best.y1 <= caption.y0+3
     union = fitz.Rect(best)
+    row = [best]
     kinds = [distances[0][2]]
     for gap, box, kind in distances[1:]:
         if ((box.y1 <= caption.y0+3) == above and gap <= distances[0][0]+42
                 and min(box.y1,best.y1)-max(box.y0,best.y0) >= min(box.height,best.height)*.4):
             union |= box
+            row.append(box)
             kinds.append(kind)
+    stacked = preceding_grid_rows(row, geometry) if above else []
+    for box, kind in stacked:
+        union |= box
+        kinds.append(kind)
+    if stacked:
+        warnings.append("stacked_grid_check_all_rows")
     if len(kinds)>1 or len(distances)>len(kinds):
         warnings.append("multiple_objects_check_panel_extent")
     if not above:
         warnings.append("graphic_below_caption_check_association")
     # Pull nearby short axis labels into a candidate but never silently include
     # the identified caption or a paragraph of body text.
-    label_zone = fitz.Rect(union.x0-52, union.y0-22, union.x1+26, union.y1+38)
+    if stacked:
+        label_zone = fitz.Rect(union.x0-23, union.y0-12, union.x1+14, union.y1+38)
+    else:
+        label_zone = fitz.Rect(union.x0-52, union.y0-22, union.x1+26, union.y1+38)
     for box, line in lines:
         # Composite bitmaps normally contain their own ticks. In dense
         # journals the last line of prose is often only 12 pt above them.

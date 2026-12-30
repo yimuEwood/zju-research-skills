@@ -4,6 +4,8 @@
 
 ## 先找能改变结论的证据
 
+已有图号或表号，单独用 `--query "图 2" --query "Table A.1"`，先读题注，再看正文怎么引用它。“同一编号”不一定是连续原话。遇到多行子图，核对最上面一行、最下面一行和相邻栏的边界；预览框没有切到字，也不能证明没漏面板。
+
 在本技能目录运行，或把 `python -X utf8 scripts/run_paper.py` 换成仓库根目录的 `python -X utf8 tools/zju_skills.py run paper`。需要相邻的 `zju-paper-reader`、`zju-paper2ppt` 和 `zju-scientific-writing`，安装完整集合时已有。
 
 ```text

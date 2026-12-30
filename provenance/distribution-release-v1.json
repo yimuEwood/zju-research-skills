@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "release": "1.3.0",
-  "tag": "v1.3.0",
+  "release": "1.3.1",
+  "tag": "v1.3.1",
   "release_date": "2026-12-30",
   "release_scope": "Twenty Chinese-first research skills: multicolumn reading and figure-based talks, measured data to editable Office files, citation and manuscript comparisons, reporting checks, task discovery and three optional packs",
   "distribution_status": "stable",
@@ -17,9 +17,9 @@
     "l2_deterministic_cases_total": 400,
     "l2_scorer_complete_skills": 20,
     "evaluated_skill_commit": "db3d4825df02bd59333a673b81b2ea5c603cab38",
-    "offline_tests_discovered": 660,
-    "local_tests_passed_with_optional_cache": 660,
-    "clean_checkout_required_tests_passed": 659,
+    "offline_tests_discovered": 672,
+    "local_tests_passed_with_optional_cache": 672,
+    "clean_checkout_required_tests_passed": 671,
     "clean_checkout_optional_cache_checks_skipped": 1,
     "core_skill_scripts_scanned": 97,
     "optional_pack_scripts_scanned": 3,
@@ -45,7 +45,7 @@
       "OpenCode debug skill discovered 20/20 repository-local skills with OpenCode 1.2.27"
     ]
   },
-  "tagging_policy": "Push v1.3.0 only after the same commit passes the complete branch CI matrix. The tag workflow reruns the offline release gate before creating the GitHub Release.",
+  "tagging_policy": "Push v1.3.1 only after the same commit passes the complete branch CI matrix. The tag workflow reruns the offline release gate before creating the GitHub Release.",
   "claim_boundary": [
     "Stable distribution means the package layout, public contracts, deterministic scripts, and supported installation manifests passed the declared release gates.",
     "It does not mean that every scientific answer produced with a skill is correct, nor does it replace domain-expert review.",

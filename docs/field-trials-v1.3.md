@@ -48,7 +48,7 @@ python -X utf8 tools/zju_skills.py run scan --input trans/report.docx --output �
 
 ## 读论文、写汇报
 
-用两篇不同排版的公开 PDF 实测。第一遍发现分栏和通栏混读、向量插图漏检、把正文认作图题等问题，下表对比的是同一轮开发中的修正前后，起点**不是** v1.2.0 的独立跑分。
+第一轮用两篇不同排版的公开 PDF 实测。第一遍发现分栏和通栏混读、向量插图漏检、把正文认作图题等问题，下表对比的是同一轮开发中的修正前后，起点**不是** v1.2.0 的独立跑分。
 
 | 文献 | 发现的问题 | 修改后的观察 |
 |---|---|---|
@@ -60,6 +60,29 @@ python -X utf8 tools/zju_skills.py run scan --input trans/report.docx --output �
 [两分钟读图课](../examples/论文汇报/)使用第 6 图。三页 PPT、四条短引文和讲稿都对应同一份 PDF。用桌面 PowerPoint 打开并逐页看图；示例中 3 倍半径对应 9 倍面积，不能把绘图比例写成实验效果。该图来自 Rougier、Droettboom 和 Bourne（2014），[CC0](https://creativecommons.org/publicdomain/zero/1.0/)，README 展示本项目中文幻灯片的导出图。
 
 用成品试讲时曾把生成器附在备注里的图注又读了一遍。剔除附带的图注后，读图课第 2 页的估时从 36 秒改为 23 秒；另存过的 Excel 配对汇报与生成件读出的三页估时同为 21、16、22 秒。隐藏页、改过顺序、备注重命名、备注缺失、手记秒数与估算混用另有测试。这里只核对读取规则，没有测真人语速。
+
+### 按编号读多栏论文
+
+v1.3.0 发布后用第三篇论文复测：[Xu 与 Xie，ICML 2023](https://proceedings.mlr.press/v202/xu23r.html)，[PDF](https://proceedings.mlr.press/v202/xu23r/xu23r.pdf) 共 21 页，SHA-256 为 `c9d75513be1a1c16e089cd27a9b7d35516b658c1d4ef0077c881c5d4f83bf66b`。两次都读到 648 个文本块。先前只命中单个数字也会算作候选，修正后单独查询编号要求类别和完整编号都匹配。
+
+| 检索内容 | v1.3.0 候选块 | v1.3.1 候选块 | v1.3.1 首条位置 |
+|---|---:|---:|---|
+| Table 1 | 218 | 5 | 第 8 页 p8b2 |
+| Figure 2 | 126 | 3 | 第 3 页 p3b12 |
+| Algorithm 1 | 224 | 4 | 第 5 页 p5b2 |
+| coverage | 54 | 54 | 第 1 页 p1b5 |
+
+候选包含正文提及，不等于图表数或有效证据数。检索“图 5”先返回第 9 页图题，再给出同页提及它的段落；“Eq. (3)”定位到第 4 页 p4b22 的公式末尾编号。最后一项依赖数学符号和排版特征，不会重建公式。第 4 页恢复了 3 → 3.1 → 3.2 的栏内顺序，附录公式片段不再单列为章节。
+
+预览中，v1.3.0 有 6 个候选图题，含一次正文误判，且漏掉附录两幅图。修正后得到 7 幅，分别为 1–5 和 A.1、A.2。第 8、9 页两张三行两列的图，边缘检测由 6 和 13 处疑似切字降至 0；对照原页看到各自六个面板在框内，未混入邻栏正文。依然需要确认图例和边界。原先两篇论文回归时各有 3 和 8 个候选图区。
+
+把文章另存为 `xu-2023.pdf`，两版分别选择新目录，检查 `matches.json`、`index.md` 与 `preview/`：
+
+```powershell
+python -X utf8 tools/zju_skills.py run paper --pdf xu-2023.pdf --pages 1-10,16-21 --query "Table 1" --query "Figure 2" --query "Algorithm 1" --query "coverage" --query "图 5" --query "Eq. (3)" --output-dir xu-index
+```
+
+原始 PDF 不随仓库分发。上表只记录这一篇的开发复测；缩小候选范围不证明总体召回率或准确率提高。离线用例见 [12 项编号、版面与选图回归](../tests/test_numbered_paper_objects.py)。
 
 ## 题录、引文和稿件
 

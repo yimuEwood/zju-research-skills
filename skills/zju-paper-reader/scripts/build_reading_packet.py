@@ -24,19 +24,79 @@ def _label(value: str) -> str:
                   value.strip().casefold()).strip("()（）. :：")
 
 
+# An isolated locator is an identifier, not a bag of words.  Restrict this to
+# explicit requests so topic queries ("coverage in Table 1") keep fuzzy recall.
+LOCATOR_NAMES = {
+    "figure": r"fig(?:ure)?\.?|图", "table": r"table|表",
+    "equation": r"eq(?:uation)?\.?|公式", "algorithm": r"algorithm|算法",
+}
+LOCATOR_NUMBER = r"(?:[a-z]\.?)?\d+(?:[.-]\d+)*[a-z]?"
+
+
+def numbered_locator(query: str):
+    for kind, names in LOCATOR_NAMES.items():
+        number = r"(?P<number>" + LOCATOR_NUMBER + ")"
+        if kind == "equation":
+            number = r"(?P<open>[(（])?\s*" + number + r"(?(open)\s*[)）])"
+        pattern = rf"(?:{names})\s*{number}"
+        match = re.fullmatch(pattern, query.strip(), re.I)
+        if match:
+            # Compare complete labels, excluding prefixes such as 1 in 10/1a/1.2.
+            tail = None
+            if kind == "equation":
+                tail = re.compile(rf"\s+[(（]{re.escape(match['number'])}[)）]\s*$", re.I)
+            return kind, match["number"].casefold(), re.compile(
+                rf"(?<![a-z0-9_]){pattern}(?![a-z0-9_]|[.-]\d)", re.I
+            ), tail
+    return None
+
+
+def locate_number(text: str, locator):
+    """Return the first matching span for an excerpt, preserving the source."""
+    _, label, pattern, tail = locator
+    explicit = next((m for m in pattern.finditer(text) if m["number"].casefold() == label), None)
+    if explicit or not tail:
+        return explicit
+    marker = tail.search(text)
+    if marker:
+        formula = text[:marker.start()]
+        if (re.search(r"[=≈±≤≥∫∑∈∼√×÷]|[α-ω].*[+\-−/]|[+\-−/].*[α-ω]", formula, re.I)
+                and len(re.findall(r"[A-Za-z]{3,}", formula)) < 5):
+            return marker
+    return None
+
+
 def _search(units: list[dict], query: str, limit: int):
     if type(limit) is not int or limit < 1:
         raise ValueError("query limit must be a positive integer")
     folded = normalized_quote(query).casefold()
+    locator = numbered_locator(folded)
     terms = set(re.findall(r"\w+", folded))
     ranked = []
     for unit in units:
         if unit["kind"] not in {"paragraph", "block", "table", "equation", "figure"}:
             continue
         text = normalized_quote(unit["text"]).casefold()
+        if locator:
+            kind, label, _, _ = locator
+            structured = unit["kind"] == kind and _label(unit.get("label") or "") == label
+            match = locate_number(text, locator)
+            if not (match or structured):
+                continue
+            heading = bool(match and match.start() == 0 and
+                           re.match(r"^[.:：|、。．–—]|^$", text[match.end():].lstrip()))
+            starts = bool(match and match.start() == 0)
+            display_tag = kind == "equation" and match and not match.groupdict()
+            priority = 3 if structured else 2 if heading or display_tag or (starts and unit.get("object_heading")) else 1
+            if display_tag:
+                unit = {**unit, "visual_review_required": True}
+            ranked.append((priority, int(bool(match and match.start() == 0)), unit))
+            continue
         tokens = set(re.findall(r"\w+", text))
         hits = sum(term in tokens or (bool(re.search(r"[\u3400-\u9fff]", term)) and term in text)
                    for term in terms)
+        if folded in ("conclusion", "conclusions") and tokens.intersection({"conclusion", "conclusions"}):
+            hits = 1
         if hits:
             ranked.append((folded in text, hits, unit))
     ranked.sort(key=lambda item: (item[0], item[1]), reverse=True)
@@ -97,6 +157,7 @@ def index_bundle(bundle: dict) -> tuple[list[dict], list[dict], str]:
                 info = {"section_id":block.get("section_id"), "section":labels.get(block.get("section_id"), "unclassified")}
                 units.append({"anchor": block["anchor"], "kind": "image" if image else "block",
                               "text": block.get("text", ""), "bbox_points": block.get("bbox_points"),
+                              **({"object_heading": True} if block.get("text_role_candidate") == "possible_float" else {}),
                               **info, **page_info, "visual_review_required": image})
                 for line_index, line in enumerate(block.get("text", "").splitlines(), 1):
                     units.append({"anchor": f"[p. {number}, block {block['block_id']}, line {line_index}]",

@@ -53,7 +53,7 @@ def short_text(text, width=145, offset=0):
 
 
 def searchable(bundle, blocks, queries):
-    from build_reading_packet import build_packet
+    from build_reading_packet import build_packet, locate_number, numbered_locator
     if not queries:
         return []
     mapping = {b["anchor"]:key for key,b in blocks.items()}
@@ -62,12 +62,18 @@ def searchable(bundle, blocks, queries):
     results = []
     for query in packets["requests"]:
         term = normalized(query["selector_value"])
+        locator = numbered_locator(term)
         matches = []
         for anchor in query["passage_anchors"]:
             key = mapping[anchor]
             block = blocks[key]
-            offset = normalized(block["text"]).casefold().find(term.casefold())
-            matches.append({"block":key,"exact_phrase":offset>=0,
+            body = normalized(block["text"])
+            mapped = locate_number(body, locator) if locator else None
+            offset = mapped.start() if mapped else body.casefold().find(term.casefold())
+            literal = (mapped.group(0).casefold() == term.casefold() if mapped
+                       else offset >= 0)
+            matches.append({"block":key,"exact_phrase":literal,
+                            **({"numbered_locator":True} if mapped else {}),
                             "excerpt":short_text(block["text"],210,max(0,offset))})
         results.append({"query":term, "matches":matches,"candidates":query["candidate_count"]})
     return results
@@ -79,7 +85,8 @@ def index_text(bundle, blocks, queries, previews):
     for query in queries:
         lines.extend(["", f"## {query['query']}：{query['candidates']} 处候选", ""])
         for match in query["matches"]:
-            label = "连续短语" if match["exact_phrase"] else "部分词命中"
+            label = ("连续短语" if match["exact_phrase"] else
+                     "同一编号" if match.get("numbered_locator") else "部分词命中")
             lines.append(f"- {match['block']}（{label}） {match['excerpt']}")
     sections = {s["anchor"]:s["heading"] for s in bundle["detected_sections"]}
     page_map = {p["page"]:p for p in previews["pages"]}

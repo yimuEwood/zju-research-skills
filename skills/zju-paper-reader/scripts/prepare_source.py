@@ -26,11 +26,18 @@ KNOWN_HEADING_RE = re.compile(
     re.IGNORECASE,
 )
 NUMBERED_HEADING_RE = re.compile(r"^\d+(?:\.\d+){0,3}[.)]?\s+[A-Za-z][^.!?]{1,100}$")
-FIGURE_RE = re.compile(r"(?i)(?:(?<!\w)fig(?:ure)?\.?\s*|图\s*)([A-Za-z]?\d+[A-Za-z]?)")
-TABLE_RE = re.compile(r"(?i)(?:(?<!\w)table\s*|表\s*)([A-Za-z]?\d+[A-Za-z]?)")
+OBJECT_NUMBER = r"((?:[A-Z]\.?)?\d+(?:[.-]\d+)*[A-Z]?)(?![A-Za-z0-9]|[.-]\d)"
+FIGURE_RE = re.compile(r"(?i)(?:(?<![a-z0-9_])fig(?:ure)?\.?\s*|图\s*)" + OBJECT_NUMBER)
+TABLE_RE = re.compile(r"(?i)(?:(?<![a-z0-9_])table\s*|表\s*)" + OBJECT_NUMBER)
 EQUATION_RE = re.compile(
-    r"(?i)(?:(?<!\w)eq(?:uation)?\.?\s*\(?\s*|公式\s*[（(]?\s*)([A-Za-z]?\d+[A-Za-z]?)\s*[）)]?"
+    r"(?i)(?:(?<![a-z0-9_])eq(?:uation)?\.?\s*|公式\s*)[（(]?\s*" + OBJECT_NUMBER + r"\s*[）)]?"
 )
+PROSE_AFTER_NUMBER = re.compile(
+    r"^(?:(?:also|further)\s+)?(?:shows?|showed|illustrates?|presents?|displays?|depicts?|reports?|"
+    r"compares?|compared|summari[sz]es?|lists?|provides?|demonstrates?|is|was)\b"
+    r"|^(?:显示|中|所示|说明|可见|表明|展示|给出|为|是|列出|比较|对比|汇总|进一步)", re.I
+)
+MATH_FONT = re.compile(r"(?:^|\+)(?:CM(?:R|MI|SY|EX)|MS[AB]M|STIXMath|CambriaMath|LatinModernMath)", re.I)
 FORMULA_CANDIDATE_RE = re.compile(r"(?:=|≈|≤|≥|∑|∫|√|±|α|β|γ|μ|σ|Δ)")
 
 OUTPUT_SCHEMA: dict[str, Any] = {
@@ -235,6 +242,9 @@ def _is_heading(line: str) -> bool:
     candidate = re.sub(r"\s+", " ", line).strip()
     if not candidate or len(candidate) > 120:
         return False
+    if (candidate.startswith(("=", "≈", "∑", "∫", "≤", "≥")) or
+            re.match(r"^\d+\s+(?:log|ln|exp|sin|cos|tan)\s*\(", candidate, re.I)):
+        return False
     if KNOWN_HEADING_RE.fullmatch(candidate) or NUMBERED_HEADING_RE.fullmatch(candidate):
         return True
     letters = [char for char in candidate if char.isalpha()]
@@ -244,6 +254,16 @@ def _is_heading(line: str) -> bool:
         and all(char.isupper() for char in letters)
         and not candidate.endswith((".", ":", ";", "?", "!"))
     )
+
+
+def _math_fragment(block):
+    # CMR is also a common body face in LaTeX. A font name alone must
+    # never disqualify a paragraph, or a heading such as "3. Results".
+    if not block.get("styles") or not MATH_FONT.search(block["styles"][0].get("font", "")):
+        return False
+    text = block["text"]
+    return (bool(re.search(r"[=≈∑∫∈≤≥∼±−]|(?:log|exp|sin|cos)\s*\(", text))
+            and len(re.findall(r"[a-zA-Z]{3,}", text)) < 5)
 
 
 def _column_order(page):
@@ -258,7 +278,9 @@ def _column_order(page):
         if not (.19*width <= right-left <= .49*width and block["line_count"] >= 2
                 and block["char_count"] >= 50 and bottom-top >= 15):
             continue
-        if re.match(r"^(?:fig(?:ure)?\.?|table|图|表)\s*\d", block["text"], re.I):
+        if _math_fragment(block):
+            continue  # Indented display equations cannot define a third column.
+        if FIGURE_RE.match(block["text"]) or TABLE_RE.match(block["text"]):
             continue
         if not columns or left-columns[-1][0] > width*.035:
             columns.append([left, top, right, bottom])
@@ -276,9 +298,11 @@ def _column_order(page):
     start = min(c[1] for c in columns)
     for block in blocks:
         left, top, right, bottom = block["bbox_points"]
+        heading = _is_heading(block["text"])
         for n, (x0, y0, x1, y1) in enumerate(columns):
             if (x0-width*.025 <= left <= x0+width*.06 and right <= x1+width*.03
-                    and bottom >= y0-26 and top <= y1+10):
+                    and ((bottom >= y0-26 and top <= y1+10)
+                         or (heading and bottom >= y0-90 and top <= y1+30))):
                 block["reading_column"] = n+1
                 lanes[n].append(block)
                 break
@@ -323,16 +347,32 @@ def _layout_sections(pages):
             style = b["styles"][0] if b["styles"] else {}
             size = style.get("size",0)
             first_line = " ".join(b["text"].splitlines()[0].split())
-            if b["line_count"] > 1 and KNOWN_HEADING_RE.fullmatch(first_line):
+            # A table header can put "Method" and several column names into
+            # one same-baseline block. It is not a new Methods section.
+            box = b.get("bbox_points")
+            row_header = (box and b["line_count"] > 1 and size and box[3]-box[1] < 1.5*size)
+            if b["line_count"] > 1 and KNOWN_HEADING_RE.fullmatch(first_line) and not row_header:
                 title = first_line
             key = "explicit_heading" if _is_heading(title) else None
+            if row_header:
+                b["text_role_candidate"] = "possible_table_row"
+                key = None
+            elif (re.match(r"^[A-Z](?:\.\d+){1,3}\.?\s+\w",title) and len(title)<100
+                  and (style.get("flags",0) & 16 or style.get("font","").endswith("-Medi"))):
+                key = "appendix_heading"
             if title.casefold() in {"editorial","review","article","research article","letter","commentary"}:
                 b["text_role_candidate"] = "running_header_or_article_type"
                 continue
             if key and re.match(r"^\d+[.)]?\s", title) and body and size < body*.9:
                 key = None
-            if re.match(r"^(?:fig(?:ure)?\.?|table|附?图|表)\s*\d", title,re.I) and not re.match(
-                    r"^(?:fig(?:ure)?\.?|table)\s*\d+\s+(?:shows?|summari[sz]es?|illustrates?)\b",title,re.I):
+            if _math_fragment(b):
+                key = None
+                b["text_role_candidate"] = "possible_equation"
+            if key and re.match(r"^\d+[.)]\s+",title) and re.search(r":\s+(?:We |[A-Za-z]\w*\s*[=∼])",title):
+                key = None
+            start = title.removeprefix("附")
+            label = FIGURE_RE.match(start) or TABLE_RE.match(start)
+            if label and not PROSE_AFTER_NUMBER.match(start[label.end():].lstrip()):
                 b["text_role_candidate"] = "possible_float"
                 continue
             bibliography = current and current["heading"].casefold() in {"references", "bibliography", "参考文献"}
@@ -342,7 +382,7 @@ def _layout_sections(pages):
             if page.get("height_points") and b.get("bbox_points") and b["bbox_points"][1] > page["height_points"]*.94:
                 b["text_role_candidate"] = "possible_footer"
                 continue
-            if (not key and body and body*1.06 <= size <= body*1.55 and b["line_count"] <= 2
+            if (not key and not b.get("text_role_candidate") and body and body*1.06 <= size <= body*1.55 and b["line_count"] <= 2
                     and 3 <= len(title) <= 100 and title[0].isalpha() and not title.endswith((".", "。", ";"))
                     and not re.match(r"^(?:fig(?:ure)?\.?|table|附?图|表|eq\.?)\s*\d", title, re.I)
                     and (style.get("flags", 0) & 16 or "bold" in style.get("font","").lower()
@@ -406,8 +446,7 @@ def _collect_mentions(
                     seen.add(key)
                     initial = line[:match.start()].strip().casefold()
                     rest = line[match.end():].lstrip()
-                    prose = re.match(r"(?:shows?|showed|illustrates?|presents?|displays?|depicts?|reports?|is|was)\b"
-                                     r"|(?:显示|中|所示|说明|可见|表明|展示|给出|为|是)",rest,re.I)
+                    prose = PROSE_AFTER_NUMBER.match(rest) or rest.startswith((")", "）", ",", "，", ";", "；"))
                     continuation = line_number > 1 and not rest.rstrip(".。 \t")
                     likely_caption = initial in {"", "supplementary", "extended data", "附"} and not prose and not continuation
                     mentions.append(
