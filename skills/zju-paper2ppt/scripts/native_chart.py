@@ -1,4 +1,4 @@
-"""Generate and reconcile native PowerPoint category charts and editable workbooks."""
+"""Generate and reconcile native PowerPoint category and interval charts and editable workbooks."""
 from __future__ import annotations
 
 import io
@@ -24,9 +24,86 @@ def _numeric_cell(x):
     return type(x) in (int, float) and math.isfinite(x)
 
 
+def _check_interval(chart):
+    if set(chart) - {"type", "result_id", "source_anchor", "alt_text"}:
+        raise ValueError("interval uses one result_id, not manual values, limits or units")
+    if not _label(chart.get("result_id"), 120) or re.search(r"[|:{}]", chart["result_id"]):
+        raise ValueError("interval requires one result_id")
+    for key in ("source_anchor", "alt_text"):
+        if key in chart and not _label(chart[key], 600):
+            raise ValueError(f"invalid interval {key}")
+
+
+INTERVAL_FIELDS = ("ci.lower", "estimate", "ci.upper")
+
+
+def _interval_data(chart, resolve, results):
+    key = chart["result_id"]
+    row = results.get(key, {})
+    if row.get("status") != "verified" or row.get("effect_measure") != "mean_difference":
+        raise ValueError("interval requires a verified mean_difference, not a ratio, slope or group mean")
+    unit = row.get("effect_unit", row.get("unit"))
+    if (not _label(unit, 20) or unit in ("not_specified", "%", "％")
+            or (row.get("unit") and unit != row.get("unit"))):
+        raise ValueError("interval needs the unit of the contrast, e.g. percentage points")
+    ci = row.get("ci")
+    if not isinstance(ci, dict) or not _numeric_cell(ci.get("level")) or not 0 < ci["level"] < 1:
+        raise ValueError("interval requires a confidence level between 0 and 1")
+    values, uses = [], []
+    for index, field in enumerate(INTERVAL_FIELDS, 1):
+        value = row.get("estimate") if field == "estimate" else ci.get(field.split(".")[-1])
+        if not _numeric_cell(value):
+            raise ValueError(f"interval requires finite {field}")
+        _, refs = resolve("{{result:" + key + ":" + field + "}}", results)
+        uses.extend(dict(ref, location=f"chart.series[1].value[{index}]") for ref in refs)
+        values.append(value)
+    low, center, high = values
+    if not low <= center <= high or low == high:
+        raise ValueError("interval must contain the estimate and have positive width")
+    # One neutral, additive scale with an explicit zero. Never truncate a point.
+    largest = max(abs(low), abs(high))
+    if not 1e-280 <= largest <= 1e280:
+        raise ValueError("rescale the interval before plotting")
+    step = 10.0 ** math.floor(math.log10(largest))
+    step *= next(s for s in (.2, .25, .5, 1, 2, 2.5) if largest <= 5*s*step)
+    limit = max(2, math.ceil(largest / step + .20)) * step
+    narrow = min(center-low, high-center) / (2*limit) < .015
+    digits = max(0, -math.floor(math.log10(step)))
+    if abs(step * 10**min(digits, 12) % 1) > 1e-8:
+        digits += 1
+    fmt = "0.00E+00" if digits > 4 or step >= 10000 else ("0." + "0"*digits if digits else "0")
+    title = "均值差（" + unit + "）"
+    title_level = f"{ci['level']:.8%}".rstrip("%").rstrip("0").rstrip(".") + "%"
+    level = title_level + " 置信区间"
+    if title_level in {"0%", "100%"}:
+        raise ValueError("confidence level is too extreme to display")
+    data = {**chart, "values": values, "unit_title": title, "level_label": level, "tick": step,
+            "limit":limit, "format": fmt, "categories":[level+"下限", "均值差", level+"上限"],
+            "y_title":"统计量", "series":[{"name":title,"values":values},{"name":"定位行（固定为 1）","values":[1,1,1]}]}
+    data.setdefault("source_anchor", "result-registry.json · " + key)
+    if narrow:
+        # Close points merge at projector resolution. Switch to a native table, not a truncated axis.
+        data["table_fallback"] = "interval_points_too_close"
+        data["alt_text"] = f"{title}和{level}，列出下限、点估计和上限。"
+        gaps = [b-a for a,b in zip(values, values[1:]) if a != b]
+        for decimals in range(4, 18):
+            fmt = f".{decimals}g"
+            if all(abs(float(format(v, fmt))-v) <= min(gaps)/20 for v in values):
+                break
+        refs = []
+        for col, field in enumerate(INTERVAL_FIELDS, 1):
+            _, tokens = resolve("{{result:" + key + ":" + field + "|" + fmt + "}}", results)
+            refs.extend(dict(ref, location=f"table.r2c{col}") for ref in tokens)
+        return data, refs
+    data.setdefault("alt_text", f"{title}，菱形表示均值差，横线是{level}，竖线表示零。")
+    return data, uses
+
+
 def check_config(chart: dict) -> None:
+    if isinstance(chart, dict) and chart.get("type") == "interval":
+        return _check_interval(chart)
     if not isinstance(chart, dict) or chart.get("type") not in ("column", "line"):
-        raise ValueError("chart.type must be column or line")
+        raise ValueError("chart.type must be column, line or interval")
     extra = set(chart) - {"type", "categories", "series", "y_title", "format", "source_anchor",
                            "equally_spaced", "alt_text"}
     if extra:
@@ -68,6 +145,8 @@ def check_config(chart: dict) -> None:
 
 def prepare(chart, resolve, results):
     check_config(chart)
+    if chart["type"] == "interval":
+        return _interval_data(chart, resolve, results)
     prepared, uses = {**chart, "series": []}, []
     for series, row in enumerate(chart["series"], 1):
         values = []
@@ -99,7 +178,7 @@ def _workbook(chart):
         ws.cell(i, 1, cat).data_type = "s"
         for j, row in enumerate(chart["series"], 2):
             cell = ws.cell(i, j, row["values"][i-2])
-            cell.number_format = chart["format"]
+            cell.number_format = "General" if chart["type"] == "interval" else chart["format"]
             ws.column_dimensions[cell.column_letter].width = 22
     content, output = io.BytesIO(), io.BytesIO()
     wb.save(content)
@@ -132,7 +211,49 @@ def _tx(size=1500):
             '</a:pPr><a:endParaRPr lang="zh-CN"/></a:p></c:txPr>')
 
 
+def _interval_graph(chart):
+    """One editable XY series: CI endpoints and point estimate on the same row."""
+    fill = '<a:solidFill><a:srgbClr val="007871"/></a:solidFill>'
+    pen = '<c:spPr><a:ln w="38000">' + fill + '</a:ln></c:spPr>'
+    def marker(symbol, size):
+        return (f'<c:marker><c:symbol val="{symbol}"/><c:size val="{size}"/>'
+                '<c:spPr>' + fill + '<a:ln>' + fill + '</a:ln></c:spPr></c:marker>')
+    unit = escape(chart["unit_title"])
+    return (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        f'<c:chartSpace xmlns:c="{C}" xmlns:a="{A}" xmlns:r="{R}"><c:lang val="zh-CN"/>'
+        '<c:chart><c:autoTitleDeleted val="1"/><c:plotArea><c:layout/>'
+        '<c:scatterChart><c:scatterStyle val="lineMarker"/><c:varyColors val="0"/>'
+        '<c:ser><c:idx val="0"/><c:order val="0"/><c:tx>'
+        + _ref("$B$1", [chart["unit_title"]]) + '</c:tx>' + pen + marker("circle", 8) +
+        '<c:dPt><c:idx val="1"/>' + marker("diamond", 17) + '</c:dPt>'
+        '<c:xVal>' + _ref("$B$2:$B$4", chart["values"], "General") + '</c:xVal>'
+        '<c:yVal>' + _ref("$C$2:$C$4", [1, 1, 1], "0") + '</c:yVal><c:smooth val="0"/></c:ser>'
+        '<c:axId val="10"/><c:axId val="20"/></c:scatterChart>'
+        '<c:valAx><c:axId val="10"/><c:scaling><c:orientation val="minMax"/>'
+        f'<c:max val="{chart["limit"]:.14g}"/><c:min val="{-chart["limit"]:.14g}"/></c:scaling>'
+        '<c:delete val="0"/><c:axPos val="b"/>'
+        '<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr>' + _font(1500) +
+        f'</a:pPr><a:r><a:t>{unit}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>'
+        f'<c:numFmt formatCode="{chart["format"]}" sourceLinked="0"/>'
+        '<c:majorTickMark val="out"/><c:minorTickMark val="none"/><c:tickLblPos val="low"/>'
+        '<c:spPr><a:ln w="10000"><a:solidFill><a:srgbClr val="78919D"/></a:solidFill></a:ln></c:spPr>'
+        + _tx(1400) + '<c:crossAx val="20"/><c:crosses val="min"/>'
+        f'<c:majorUnit val="{chart["tick"]:.14g}"/></c:valAx>'
+        '<c:valAx><c:axId val="20"/><c:scaling><c:orientation val="minMax"/>'
+        '<c:max val="2"/><c:min val="0"/></c:scaling><c:delete val="0"/><c:axPos val="l"/>'
+        '<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="none"/>'
+        '<c:spPr><a:ln w="20000"><a:solidFill><a:srgbClr val="627D8A"/></a:solidFill>'
+        '<a:prstDash val="dash"/></a:ln></c:spPr><c:crossAx val="10"/><c:crossesAt val="0"/>'
+        '</c:valAx></c:plotArea><c:plotVisOnly val="1"/><c:dispBlanksAs val="gap"/></c:chart>'
+        '<c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>' + _tx() +
+        '<c:externalData r:id="rId1"><c:autoUpdate val="0"/></c:externalData></c:chartSpace>'
+    )
+
+
 def _graph(chart):
+    if chart["type"] == "interval":
+        return _interval_graph(chart)
     cats = chart["categories"]
     fmt, kind = chart["format"], chart["type"]
     column = kind == "column"
@@ -188,11 +309,13 @@ def _graph(chart):
     )
 
 
-def frame(alt_text):
+def frame(alt_text, *, interval=False):
+    geometry = ('<a:off x="685800" y="1992888"/><a:ext cx="10789920" cy="2286000"/>' if interval else
+                '<a:off x="685800" y="2103120"/><a:ext cx="10789920" cy="3794760"/>')
     return (
         '<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="5" name="Data chart" descr="'
         + escape(alt_text, {'"': '&quot;'}) + '"/><p:cNvGraphicFramePr/><p:nvPr/></p:nvGraphicFramePr>'
-        '<p:xfrm><a:off x="685800" y="2103120"/><a:ext cx="10789920" cy="3794760"/></p:xfrm>'
+        f'<p:xfrm>{geometry}</p:xfrm>'
         f'<a:graphic><a:graphicData uri="{C}"><c:chart xmlns:c="{C}" r:id="rId3"/>'
         '</a:graphicData></a:graphic></p:graphicFrame>'
     )
@@ -209,6 +332,43 @@ def parts(index, chart):
     }
 
 
+def _verify_interval(root, cells, expected):
+    ns = {"c": C}
+    series = root.findall(".//c:scatterChart/c:ser", ns)
+    if len(series) != 1 or len(cells) != 4:
+        return False
+    if cells[0] != (expected["y_title"], expected["unit_title"], expected["series"][1]["name"]):
+        return False
+    if [row[0] for row in cells[1:]] != expected["categories"]:
+        return False
+    if series[0].findtext("c:tx/c:strRef/c:f", None, ns) != "Data!$B$1":
+        return False
+    for column, tag, ref, values in ((1, "xVal", "Data!$B$2:$B$4", expected["values"]),
+                                      (2, "yVal", "Data!$C$2:$C$4", [1, 1, 1])):
+        node = series[0].find("c:" + tag + "/c:numRef", ns)
+        if node is None or node.findtext("c:f", None, ns) != ref:
+            return False
+        cached = node.findall("c:numCache/c:pt", ns)
+        if len(cached) != 3 or [child.get("idx") for child in cached] != ["0", "1", "2"]:
+            return False
+        for i, pt in enumerate(cached):
+            if (float(pt.findtext("c:v", None, ns)) != values[i]
+                    or not _numeric_cell(cells[i+1][column])
+                    or not math.isclose(cells[i+1][column], values[i], rel_tol=1e-14)):
+                return False
+    axes = root.findall(".//c:plotArea/c:valAx", ns)
+    if len(axes) != 2:
+        return False
+    def measure(ax, key):
+        val = ax.find(key, ns)
+        return float(val.get("val")) if val is not None else math.nan
+    return (math.isclose(measure(axes[0],"c:scaling/c:min"), -expected["limit"], rel_tol=1e-12)
+            and math.isclose(measure(axes[0],"c:scaling/c:max"), expected["limit"], rel_tol=1e-12)
+            and measure(axes[1],"c:crossesAt") == 0
+            and measure(series[0],"c:dPt/c:idx") == 1
+            and root.find(".//c:dPt/c:marker/c:symbol[@val='diamond']", ns) is not None)
+
+
 def verify(archive, index, expected):
     """Compare each requested source cell with the workbook AND chart cache."""
     from openpyxl import load_workbook
@@ -221,6 +381,8 @@ def verify(archive, index, expected):
             cells = list(wb["Data"].values)
         finally:
             wb.close()
+        if expected["type"] == "interval":
+            return _verify_interval(root, cells, expected)
         cats, series = expected["categories"], expected["series"]
         found = root.findall(f".//{{{C}}}ser")
         if len(found) != len(series) or len(cells) != len(cats) + 1:

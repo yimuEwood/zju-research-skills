@@ -55,3 +55,5 @@ python scripts/run_study.py --input-dir inputs --output-dir run-02
 需要一份中文核对单时，加 `--output 复核.md`，也可用 `--output 复核.json` 留给后续脚本。请选择新文件名。例：在仓库根目录运行 `python tools/zju_skills.py run check-study glass-demo --output 复核.md`。返回码 0 表示登记字段和受检文件一致，1 表示有改动或差异，2 表示检查未完成。
 
 新生成的 `result-uses.json` 包含原位置的文字。Word 中插入一整段后，程序会按**唯一且完全相同**的段落找回原来的值；在段内增删文字时则比较前后位置。`moved_positions` 单列移动过的字段，不会因为同一个数也出现在其他句子里就消掉差异。段落重复、改写很大、幻灯片换了页序或使用旧版记录时，请人工对照原稿。
+
+第三页是均值差的原生区间图，和第一页的原始样本图回答不同问题。图中有竖直零线，横线与菱形分别显示置信区间与均值差。若区间太窄则换成数值表，原因见 `meeting.manifest.json`。反查会同时读取图表缓存和内嵌工作簿；只改了后者时，`workbook_cell` 给出工作表坐标。Office 另存后的链接按文件中的关系重新解析。即使值未变，也要检查改动过的坐标轴、单位和颜色。

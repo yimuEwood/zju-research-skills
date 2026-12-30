@@ -5,7 +5,7 @@
   "evidence_class": "release_census",
   "scope": "repository_worktree_inputs",
   "skill_commit": null,
-  "input_tree_sha256": "e4b20fcf10b652df52c17191c77e14be72256385059d0b092fc94de10c986690",
+  "input_tree_sha256": "f75f4852956099d6a75140231819c82cf6da37dc8ccf4308c9b6b865940d3b96",
   "claim_boundary": "Engineering conformance only. These records cannot supply L2, L3, or L4 evidence, an official capability score, or Stable promotion.",
   "required_check_ids": [
     "skill_format",
@@ -3012,7 +3012,7 @@
     },
     {
       "path": "skills/zju-paper2ppt/SKILL.md",
-      "sha256": "27268683baad4a7035bb59a6cc483e8316de9ba623c8ed7109ffd7c68a9ba449"
+      "sha256": "dbed735451048a0cc6b53cb3a0b188e1af9e4d9f008c343fe3fa03eff7d184d6"
     },
     {
       "path": "skills/zju-paper2ppt/agents/openai.yaml",
@@ -3020,7 +3020,7 @@
     },
     {
       "path": "skills/zju-paper2ppt/references/deck-plan.schema.json",
-      "sha256": "6d75325a9c14a2b1d0cd3b71f2241dcd5557ef0dade0744887835c0ab5f9ed9d"
+      "sha256": "8920a357b22db044ee7eba1814e332527735f484ba23e2edd88e3c2fd01c4b10"
     },
     {
       "path": "skills/zju-paper2ppt/references/deck-spec.md",
@@ -3028,11 +3028,11 @@
     },
     {
       "path": "skills/zju-paper2ppt/references/editable-evidence.md",
-      "sha256": "110379020cac6e5c77626764f8cb7905b794696018c1bb1cc5d07418a7523a3c"
+      "sha256": "d6bf725625266e1c1d92ba97b1e19284c8a1de59d21d976797df33b64a4f1605"
     },
     {
       "path": "skills/zju-paper2ppt/references/figure-workflow.md",
-      "sha256": "d5eff41dd69d9ef6ce427ee67853fd9394dd22cb1e7c6cee638bad2d74471efe"
+      "sha256": "3b95daaef9038716680b43db08e65e7c20df91dcc329982697d676a0e9d2d882"
     },
     {
       "path": "skills/zju-paper2ppt/references/slide-qa.md",
@@ -3044,7 +3044,7 @@
     },
     {
       "path": "skills/zju-paper2ppt/scripts/build_presentation.py",
-      "sha256": "b8da5f9230e35bd6b56260f1668b82f041dce4a973fbc16f9bc5b5c6673c138e"
+      "sha256": "fd06ecdee2d1d0fca9c36ed5c4fe7900cba621ce3207879d9956d768c02cdd46"
     },
     {
       "path": "skills/zju-paper2ppt/scripts/extract_figure_assets.py",
@@ -3056,7 +3056,7 @@
     },
     {
       "path": "skills/zju-paper2ppt/scripts/native_chart.py",
-      "sha256": "ebfaee10d35df23d7c7de311ed1ad48197d0ab5df06bb0b3be84741c2b747f68"
+      "sha256": "0f5ca6251e37727547831c33e0cd5c31b2a67b0f60f730d670582033ca51af36"
     },
     {
       "path": "skills/zju-paper2ppt/scripts/rehearse_talk.py",
@@ -3164,7 +3164,7 @@
     },
     {
       "path": "skills/zju-research-director/assets/haze/deck.json",
-      "sha256": "122ecb232221c901a5d784eb77d1a7e39731095caf4fe9fe1a2c32c282dd65f2"
+      "sha256": "59654df96ea3412bb3add320584be2e06f0103631ad6c8e86262b00238e6a0ed"
     },
     {
       "path": "skills/zju-research-director/assets/haze/figure-spec.json",
@@ -3188,7 +3188,7 @@
     },
     {
       "path": "skills/zju-research-director/assets/paired/deck.json",
-      "sha256": "cb011a6d938226260540504bfba18e6be28adc456f50a5b52886bab19d269c4d"
+      "sha256": "fa57377e305b20145569c250958a54efff8897304b8c241f54704290a6bb3196"
     },
     {
       "path": "skills/zju-research-director/assets/paired/figure-spec.json",
@@ -3236,7 +3236,7 @@
     },
     {
       "path": "skills/zju-research-director/references/import-measurements.md",
-      "sha256": "489b0213efa81e2a2b166697d787ebe822119f4e49ab1c3c6cfabdb700c7b8ef"
+      "sha256": "b94237214678eb49ab28b501528b6e8f985e1e7c0af96ba755a6bb3619160504"
     },
     {
       "path": "skills/zju-research-director/references/local-actions.json",
@@ -3268,7 +3268,7 @@
     },
     {
       "path": "skills/zju-research-director/references/study-bundle.md",
-      "sha256": "e429514ff03660b2c658396e5f65239016ea35c3148e19803e97da2eab43b06e"
+      "sha256": "85fd9044698b1c58e06bbd0b4b36802b2f0cc52ad85149d2e34b1d853777405e"
     },
     {
       "path": "skills/zju-research-director/references/trusted-validation-attestation.schema.yaml",
@@ -3284,7 +3284,7 @@
     },
     {
       "path": "skills/zju-research-director/scripts/audit_study.py",
-      "sha256": "7aa63fd4e12f690681f4a8816bbc4a487465d534aafbb25603219b5920453947"
+      "sha256": "139a966741ead46be2dd7a3f1cb6cd3a2ce2081b733afbb86044be636692a963"
     },
     {
       "path": "skills/zju-research-director/scripts/authorization_contract.py",
@@ -3336,7 +3336,7 @@
     },
     {
       "path": "skills/zju-research-director/scripts/study_recipe.py",
-      "sha256": "716acf8929b9228c7bad703503299931152d52b52205b8278d054e06a0f5be09"
+      "sha256": "190f9a89491af47cb3710ae1c95b98902ec6084a527c170a5c8c3a533fd75385"
     },
     {
       "path": "skills/zju-research-director/scripts/study_table.py",
@@ -3512,7 +3512,7 @@
     },
     {
       "path": "skills/zju-scientific-writing/scripts/build_research_docx.py",
-      "sha256": "4bef971678d79a61a124b6be489a0dfd7b569f641d5bfd1a8998a5f2e617fbb0"
+      "sha256": "31f28aafa14db05f7ead58693151039369c77353ac1540dd84bf114ce9767144"
     },
     {
       "path": "skills/zju-scientific-writing/scripts/check_claim_ledger.py",
@@ -3600,7 +3600,7 @@
     },
     {
       "path": "skills/zju-statistics-audit/scripts/render_result_tokens.py",
-      "sha256": "9e9f10c40870b4effac349647b2d79d4edc7a138ab5c97bd83c4bf385c38451d"
+      "sha256": "b2aaeaf8ffd0e3f41076058a4d7cd9c0c08bad35dfc99069a6daeb77b19a7569"
     },
     {
       "path": "skills/zju-statistics-audit/scripts/scan_reporting.py",

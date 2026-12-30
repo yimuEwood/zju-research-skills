@@ -257,7 +257,7 @@ local_verification:
     score_scope: "Structural and instructional conformance only; not scientific task quality."
     dimensions_and_weights: {description: 25, organization: 30, style: 20, structure: 25}
     scorecard_reference: "Claude Scholar skill-quality-reviewer scoring criteria at commit 2f7766fd541a723d4ddc6230b3277f948d61b093; project-specific checks were rewritten."
-  unit_tests_passed: 617
+  unit_tests_passed: 625
   scripts_scanned: 99
   security_findings: 0
   security_scope_note: "Zero findings under the current static rules is not a formal security proof."

@@ -155,6 +155,66 @@ class NativeEvidence(unittest.TestCase):
             self.table["estimated_seconds"] = bad
             self.assertFalse(VALIDATOR.validate(self.plan)["valid"])
 
+    def interval(self, **overrides):
+        result = {"result_id": "D1", "status": "verified", "unit":"mm", "effect_measure":"mean_difference",
+                  "estimate":0.4, "ci":{"level":.95, "lower":-.8, "upper":1.3}, **overrides}
+        return CHART.prepare({"type":"interval", "result_id":"D1"},
+                             BUILDER.resolve_result_tokens, {"D1":result})
+
+    def test_native_interval_is_one_xy_series_with_symmetric_zero_scale(self):
+        for low, center, high in ((-1.4,-.8,-.3), (-.5,0,.5), (.1,.4,.6), (-1.2, .3, 1.9)):
+            data, refs = self.interval(estimate=center, ci={"level":.9, "lower":low, "upper":high})
+            self.assertEqual(data["values"], [low, center, high])
+            self.assertEqual([u["field"] for u in refs], ["ci.lower", "estimate", "ci.upper"])
+            self.assertEqual(data["level_label"],"90% 置信区间")
+            self.assertGreater(data["limit"], max(abs(low), abs(high)))
+            graph = ET.fromstring(CHART._graph(data))
+            axes = graph.findall(".//{*}valAx")
+            self.assertEqual(len(axes), 2)
+            self.assertEqual(float(axes[0].find("./{*}scaling/{*}min").get("val")), -float(axes[0].find("./{*}scaling/{*}max").get("val")))
+            self.assertEqual(axes[1].find("./{*}crossesAt").get("val"), "0")
+            self.assertEqual(graph.find(".//{*}scatterChart/{*}ser/{*}dPt/{*}idx").get("val"), "1")
+
+    def test_interval_rejects_ratio_units_missing_intervals_and_unsigned_layout_claims(self):
+        for change in ({"effect_measure":"odds_ratio"}, {"unit":"%"}, {"effect_unit":"cm"},
+                       {"estimate":None},{"status":"preliminary"},{"ci":None},{"estimate":-2},
+                       {"estimate": True}, {"ci":{"lower":-.4, "upper":.4,"level":95}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.interval(**change)
+        for chart in ({"type":"interval","result_id":"R1","limits":[4,8]},
+                      {"type":"interval","result_id":"R1","values":[1,2,3]},
+                      {"type":"interval","result_id":""}):
+            with self.assertRaises(ValueError):
+                CHART.check_config(chart)
+
+    def test_invisible_interval_uses_a_native_table_with_distinguishable_numbers(self):
+        slide = self.charts["slides"][0]
+        slide.update(chart={"type":"interval","result_id":"CI"}, layout="chart",
+                     on_slide_text=["解释一。","解释二。","解释三。"])
+        row = {"result_id":"CI","unit":"mm","effect_measure":"mean_difference","status":"verified",
+               "estimate":500,"ci":{"lower":499.9992, "upper":500.0008, "level":.95}}
+        manifest = self.build(self.charts, write_json(self.base/"reg.json",{"results":[row]}))
+        self.assertEqual(manifest["layout_substitutions"][0]["reason"], "interval_points_too_close")
+        self.assertEqual(manifest["native_tables"][0]["rows"], 2)
+        self.assertEqual([x["location"] for x in manifest["result_uses"]],
+                         ["slide[1].table.r2c1","slide[1].table.r2c2","slide[1].table.r2c3"])
+        with zipfile.ZipFile(self.output) as z:
+            sheet = ET.fromstring(z.read("ppt/slides/slide1.xml"))
+            values = [v.text for v in sheet.findall(".//{*}tc//{*}t")]
+            self.assertEqual(values[3:], ["499.9992", "500", "500.0008"])
+            self.assertNotIn("ppt/charts/chart1.xml",z.namelist())
+
+    def test_interval_preserves_small_or_asymmetric_endpoints(self):
+        data, _ = self.interval(estimate=7.88e-7, ci={"level":.995,"lower":1.8e-8, "upper":1.5e-6})
+        self.assertIn("E", data["format"])
+        self.assertEqual(data["level_label"], "99.5% 置信区间")
+        book = load_workbook(io.BytesIO(CHART._workbook(data)))
+        try:
+            self.assertEqual([book.active[f"B{i}"].value for i in range(2,5)], data["values"])
+            self.assertEqual([book.active[f"C{i}"].value for i in range(2,5)], [1, 1, 1])
+        finally:
+            book.close()
+
     def test_run_sheet_has_transitions_and_estimates(self):
         self.table["speaker_notes"] = "演示数据 " * 120
         result = TIMER.timing(self.plan)

@@ -29,7 +29,15 @@
           "estimated_seconds": {"type": "number", "exclusiveMinimum": 0},
           "on_slide_text": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}]},
           "layout": {"enum": ["title", "text", "table", "chart", "figure-dominant", "figure-text", "comparison"]},
-          "chart": {
+          "chart": {"oneOf": [{
+            "type": "object", "required": ["type", "result_id"], "additionalProperties": false,
+            "properties": {
+              "type": {"const": "interval"},
+              "result_id": {"type": "string", "minLength": 1},
+              "source_anchor": {"type": "string", "minLength": 1},
+              "alt_text": {"type": "string", "minLength": 1}
+            }
+          }, {
             "type": "object", "required": ["type", "categories", "series", "y_title", "format"],
             "additionalProperties": false,
             "properties": {
@@ -51,7 +59,7 @@
                 }
               }
             }
-          },
+          }]},
           "table": {
             "type": "object", "required": ["values"], "additionalProperties": false,
             "properties": {

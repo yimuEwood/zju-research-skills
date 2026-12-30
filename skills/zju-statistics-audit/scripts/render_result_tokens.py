@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 from typing import Any
@@ -24,13 +25,30 @@ def _get_path(value: Any, dotted: str) -> tuple[bool, Any]:
     return True, current
 
 
-def contrast_format(field: str, value: Any, spec: str | None) -> str | None:
-    """Do not let display precision change the sign of a difference or interval endpoint."""
+def contrast_format(field: str, value: Any, spec: str | None, row=None) -> str | None:
+    """Preserve the sign and separate distinguishable endpoints in a narrow interval."""
     if (field not in {"estimate", "ci.lower", "ci.upper", "standard_error", "pair_difference_sd"}
-            and not field.endswith(".sd")) or not spec or type(value) not in (float, int) or value == 0:
+            and not field.endswith(".sd")) or not spec or type(value) not in (float, int):
         return spec
     fixed = re.fullmatch(r"([+ -]?)\.(\d{1,2})[fF]", spec)
-    if not fixed or float(format(value, spec)) != 0:
+    if not fixed:
+        return spec
+    if field in {"estimate", "ci.lower", "ci.upper"} and row and isinstance(row.get("ci"), dict):
+        bounds = [row["ci"].get("lower"), row.get("estimate"), row["ci"].get("upper")]
+        if all(type(v) in (int, float) and math.isfinite(v) for v in bounds):
+            distinct = sorted(set(bounds))
+            if len({float(format(v, spec)) for v in distinct}) < len(distinct):
+                tolerance = min(b-a for a,b in zip(distinct, distinct[1:])) / 20
+                for digits in range(int(fixed[2]) + 1, 11):
+                    precise = f"{fixed[1]}.{digits}f"
+                    if all(abs(float(format(v, precise)) - v) <= tolerance
+                           and (v == 0 or float(format(v, precise)) != 0) for v in distinct):
+                        return precise
+                for digits in range(3, 18):
+                    precise = f"{fixed[1]}.{digits}g"
+                    if all(abs(float(format(v, precise)) - v) <= tolerance for v in distinct):
+                        return precise
+    if value == 0 or float(format(value, spec)) != 0:
         return spec
     for digits in range(int(fixed[2]) + 1, 7):
         precise = f"{fixed[1]}.{digits}f"
@@ -108,7 +126,7 @@ def render(
                     format_spec = None
                 elif 0 < probability and shown == 0:
                     format_spec = ".2e"
-            format_spec = contrast_format(str(field), value, format_spec)
+            format_spec = contrast_format(str(field), value, format_spec, result)
             rendered = _display(value, format_spec)
         except (ValueError, TypeError) as exc:
             issues.append({"token": token, "message": str(exc)})

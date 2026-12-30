@@ -74,7 +74,8 @@
     },
     {
       "slide_id": "S3",
-      "layout": "text",
+      "layout": "chart",
+      "chart": {"type": "interval", "result_id": "RT"},
       "title": "透过率的变化有多少来自处理本身？",
       "claim": "片内平均差的 {{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点。",
       "on_slide_text": [

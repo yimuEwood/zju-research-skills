@@ -282,6 +282,19 @@ def _slide_xml(slide: dict) -> str:
     if slide["layout"] == "title":
         block(2, "Slide title", [title], 1.85, 1.56, 4400, "123854", True)
         block(3, "Scope", body, 3.63, 2.56, 2400, "006C68")
+    elif (slide["chart"] and slide["chart"]["type"] == "interval") or (slide["table"] or {}).get("fallback"):
+        block(2, "Slide title", [title], .36, .91, 3100, "123854", True)
+        block(3, "Evidence-led content", [body[0]], 1.36, .76, 2100, "006C68")
+        if slide["chart"]:
+            graph = slide["chart"]
+            pieces.append(native_chart.frame(graph["alt_text"], interval=True))
+            key = "菱形表示均值差，横线表示 " + graph["level_label"] + "，竖线表示零。"
+        else:
+            pieces.append(_table_xml(slide["table"], 2.46))
+            key = "区间端点与均值差在图上过于接近，改用表格列出数值。"
+        block(6, "Interval key", [key], 4.75, .38, 1500, "435568")
+        if len(body) > 1:
+            block(7, "Interpretation", body[1:], 5.27, 1.48, 1800, "263D52")
     elif slide["layout"] in ("chart", "table"):
         block(2, "Slide title", [title], .43, .89, 3200, "123854", True)
         block(3, "Evidence-led content", [body[0]], 1.46, .78, 2100, "006C68")
@@ -448,6 +461,11 @@ def build_presentation(
             if chart.get("source_anchor") and chart["source_anchor"] not in anchors:
                 anchors.append(chart["source_anchor"])
         table = None
+        if chart and chart.get("table_fallback"):
+            table = {"values": [[chart["level_label"]+"下限", chart["unit_title"], chart["level_label"]+"上限"],
+                                [r["rendered"] for r in chart_refs]],
+                     "emphasis_column": 1, "alt_text": chart["alt_text"], "fallback": chart["table_fallback"]}
+            chart = None
         if "table" in slide:
             config = slide["table"]
             values = []
@@ -471,6 +489,8 @@ def build_presentation(
         layout = slide.get("layout") or ("chart" if chart else "table" if table else "comparison" if len(figures) == 2 else
             ("figure-text" if figures and figures[0]["height_px"] > figures[0]["width_px"] else
              "figure-dominant" if figures else "text"))
+        if table and table.get("fallback"):
+            layout = "table"
         required_images = IMAGE_COUNTS[layout]
         if len(figures) != required_images:
             raise ValueError(f"{layout} requires {required_images} figures")
@@ -677,6 +697,9 @@ def build_presentation(
         "project_id": payload["project_id"],
         "source_id": payload["source_id"],
         "slide_count": slide_count,
+        "layout_substitutions": [{"slide_id": s["slide_id"], "reason": s["table"]["fallback"],
+                                  "requested":"interval", "delivered":"table"}
+                                 for s in rendered_slides if (s["table"] or {}).get("fallback")],
         "native_charts": [{"slide_id": rendered_slides[i-1]["slide_id"], "type": chart["type"],
                            "workbook": f"ppt/embeddings/data{i}.xlsx", "cache_verified_on_reopen": True}
                           for i, chart in charts.items()],

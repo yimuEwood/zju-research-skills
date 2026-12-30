@@ -101,7 +101,7 @@ def resolve_result_tokens(text: str, results: dict[str, dict[str, Any]]) -> tupl
                 if stats_path not in sys.path:
                     sys.path.insert(0, stats_path)
                 from render_result_tokens import contrast_format
-                format_spec = contrast_format(field, value, format_spec)
+                format_spec = contrast_format(field, value, format_spec, result)
             rendered = format(value, format_spec)
         elif isinstance(value, bool):
             rendered = "true" if value else "false"

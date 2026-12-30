@@ -42,9 +42,9 @@ current_layer_evidence:
     remaining_requirement: "A separately authored unseen holdout, preregistered independent Ed25519 administrator, first-attempt execution, two independent raters, and post-rating reveal."
 
 local_regression_snapshot:
-  unit_tests_discovered: 617
-  local_tests_passed_with_optional_cache: 617
-  clean_checkout_required_tests_passed: 616
+  unit_tests_discovered: 625
+  local_tests_passed_with_optional_cache: 625
+  clean_checkout_required_tests_passed: 624
   clean_checkout_optional_cache_checks_skipped: 1
   core_skill_scripts_scanned: 96
   optional_pack_scripts_scanned: 3

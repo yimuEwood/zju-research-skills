@@ -30,6 +30,18 @@
 {"project_id":"Demo","source_id":"教学样例","paper_type":"materials","audience":"组会","duration_minutes":1,"discussion_seconds":10,"terminology_ledger":{},"slides":[{"slide_id":"S1","title":"两种材料的合格率相差 8 个百分点","claim":"两组演示样片各 100 片。","source_anchors":["演示样例，非科研数据"],"speaker_notes":"材料 A 有七十八片合格，材料 B 有八十六片。这次比较中，两组相差八个百分点。","estimated_seconds":35,"table":{"values":[["材料","合格片数"],["A",78],["B",86]]}}]}
 ```
 
+### 均值差和它的置信区间
+
+同一结果的下限、估计值和上限画在一条水平线上。竖虚线为零，菱形标点估计，横轴以零为中心。标题或正文写明谁减谁、单位和区间，讲稿说明结论受什么条件限制。一张图只讲一个比较，不凭区间是否覆盖零判定等效。
+
+```json
+{"layout":"chart","chart":{"type":"interval","result_id":"R1"}}
+```
+
+生成时加 `--registry result-registry.json`。只接受状态为 `verified` 的 `mean_difference`，从同一结果读 `estimate`、`ci.lower`、`ci.upper`、`ci.level` 和差值单位。百分数之间的绝对差用百分点。比值类效应、分组均值与不确定性不同的区间不套这个模板。
+
+内嵌工作簿的 Data!B2:B4 分别是下限、点估计和上限，C2:C4 固定为 1，只用于定位。不要在表里把区间改成别的实验，应该从原始数据重建。当某个端点与点估计在零线尺度上靠得过近，成品改用可编辑表格；`layout_substitutions` 会注明原因。区间页可再放三行简短解释。
+
 ### 从统计图重建演示稿
 
 若插图由统计登记表生成，在 `figures` 每个对象填 `"manifest":"figure-manifest.json"`，并给构建器提供同一份 `--registry`。图 ID、图片和登记表的文件摘要都会核对。图注、讲稿、表格与标题都可绑定结果字段。排练时也传 `--registry`。没有清单的文献原图仍按人工来源标注，不会声称已核对其底层数据。

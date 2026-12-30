@@ -72,7 +72,8 @@
     },
     {
       "slide_id": "S3",
-      "layout": "text",
+      "layout": "chart",
+      "chart": {"type": "interval", "result_id": "R6"},
       "title": "六小时后的差异能保持多久？",
       "claim": "组间均值差的 {{result:R6:ci.level|.0%}} 置信区间为 {{result:R6:ci.lower|+.2f}} 至 {{result:R6:ci.upper|+.2f}} {{result:R6:effect_unit}}。",
       "on_slide_text": [

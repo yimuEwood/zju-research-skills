@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal, InvalidOperation
+import io
+import math
+import posixpath
 import hashlib
 import importlib.util
 import json
@@ -42,6 +44,88 @@ def word_values(path):
     return values
 
 
+def _related_part(archive, member, obj, relationship):
+    """Find renamed package parts by relationship, not by the original slide number."""
+    parent, name = posixpath.split(member)
+    path = posixpath.join(parent, "_rels", name + ".rels")
+    if path not in archive.namelist():
+        return None
+    rid = obj.get("{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id") if obj is not None else None
+    if obj is not None and not rid:
+        return None
+    for item in ET.fromstring(archive.read(path)):
+        if (not item.get("Type", "").endswith("/"+relationship) or item.get("TargetMode") == "External"
+                or (rid is not None and item.get("Id") != rid)):
+            continue
+        target = posixpath.normpath(posixpath.join(parent, item.get("Target", ""))).lstrip("/")
+        if target in archive.namelist():
+            return target
+    return None
+
+
+def _workbook_cells(archive, workbook):
+    from openpyxl import load_workbook
+    from openpyxl.utils.exceptions import InvalidFileException
+    try:
+        book = load_workbook(io.BytesIO(archive.read(workbook)), read_only=True, data_only=False)
+        try:
+            rows = book["Data"].iter_rows(min_row=2, min_col=2, max_row=13, max_col=5)
+            return {c.coordinate: str(c.value) for row in rows for c in row
+                    if c.data_type == "n" and c.value is not None}
+        finally:
+            book.close()
+    except (KeyError, ValueError, TypeError, zipfile.BadZipFile, InvalidFileException, ET.ParseError):
+        return {}
+
+
+def _same_number(observed, expected, *, workbook=False):
+    try:
+        x, y = float(observed), float(expected)
+    except (ValueError, TypeError, OverflowError):
+        return False
+    return math.isfinite(x) and math.isfinite(y) and math.isclose(x, y, rel_tol=1e-14 if workbook else 0)
+
+
+def _chart_fields(archive, member, obj, prefix, values):
+    chart = _related_part(archive, member, obj, "chart")
+    if chart is None:
+        return
+    graph = ET.fromstring(archive.read(chart))
+    external = graph.find("./{*}externalData")
+    workbook = _related_part(archive, chart, external, "package") if external is not None else None
+    cells = _workbook_cells(archive, workbook) if workbook else {}
+    for s, series in enumerate(graph.findall(".//{*}ser"), 1):
+        key = prefix + f"chart.series[{s}]."
+        node = series.find("./{*}xVal/{*}numRef")
+        xy = node is not None
+        if not xy:
+            node = series.find("./{*}val/{*}numRef")
+        if node is None:
+            continue
+        points = node.findall("./{*}numCache/{*}pt")
+        col = chr(65+s)
+        ref = (node.findtext("./{*}f") or "").replace("'", "")
+        if ref != f"Data!${col}$2:${col}${len(points)+1}":
+            continue
+        for point in points:
+            c = int(point.attrib["idx"])+1
+            coord = f"{col}{c+1}"
+            values[key+f"value[{c}]"] = point.findtext("./{*}v", "")
+            values[key+f"cell[{c}]"] = f"Data!{coord}"
+            values[key+f"workbook[{c}]"] = cells.get(coord)
+        if xy:
+            ordinates = series.find("./{*}yVal/{*}numRef")
+            values[key+"aligned"] = False
+            if ordinates is None:
+                continue
+            ys = ordinates.findall("./{*}numCache/{*}pt")
+            values[key+"aligned"] = (
+                (ordinates.findtext("./{*}f") or "").replace("'", "") == "Data!$C$2:$C$4"
+                and len(ys) == 3 and {p.get("idx") for p in ys} == {"0", "1", "2"}
+                and all(_same_number(point.findtext("./{*}v"), "1") for point in ys)
+                and all(_same_number(cells.get("C"+str(i)), "1") for i in range(2,5)))
+
+
 def slide_values(path):
     """Read visible shapes and presenter notes separately, never the result ledger in the notes."""
     values = {}
@@ -77,15 +161,10 @@ def slide_values(path):
             for obj in root.findall(".//{*}graphicFrame/{*}nvGraphicFramePr/{*}cNvPr"):
                 kind = "chart" if obj.get("name") == "Data chart" else "table"
                 values[prefix+kind+".alt_text"] = obj.get("descr", "")
-            chart = f"ppt/charts/chart{i}.xml"
-            if chart in archive.namelist():
-                graph = ET.fromstring(archive.read(chart))
-                for s, series in enumerate(graph.findall(".//{*}ser"), 1):
-                    for point in series.findall("./{*}val/{*}numRef/{*}numCache/{*}pt"):
-                        c = int(point.attrib["idx"])+1
-                        values[prefix+f"chart.series[{s}].value[{c}]"] = point.findtext("./{*}v", "")
-            note_path = f"ppt/notesSlides/notesSlide{i}.xml"
-            if note_path in archive.namelist():
+            for obj in root.findall(".//{*}graphicFrame/{*}graphic/{*}graphicData/{*}chart"):
+                _chart_fields(archive, member, obj, prefix, values)
+            note_path = _related_part(archive, member, None, "notesSlide")
+            if note_path:
                 notes = ET.fromstring(archive.read(note_path))
                 for shape in notes.findall(".//{*}sp"):
                     meta = shape.find("./{*}nvSpPr/{*}cNvPr")
@@ -263,6 +342,10 @@ def audit(root, *, building=False, source=None):
     checked = reconciliation(root, uses)
     matched = 0
     contexts = ledger.get("display_contexts", {}) if "result-uses.json" not in changed else {}
+    for field, ok in values["meeting.pptx"].items():
+        if field.endswith(".aligned") and not ok:
+            problems.append({"anchor":"meeting.pptx#"+field, "issue":"invalid interval alignment",
+                             "reason":"区间图的三个点没有在同一行，请检查横坐标引用和工作簿 C2:C4。"})
     paragraphs = _doc_indices(contexts.get("report.docx", {}), values["report.docx"])
     moved, alignments = [], {}
     for use in uses:
@@ -277,12 +360,15 @@ def audit(root, *, building=False, source=None):
         if type(a) is not int or type(b) is not int or a < 0 or b-a != len(expected):
             raise ValueError("invalid display span")
         current_span = use["span"]
+        detail = {}
         if ".chart.series[" in location:
             actual = data
-            try:
-                same = actual is not None and Decimal(actual) == Decimal(expected)
-            except InvalidOperation:
-                same = False
+            same = _same_number(actual, expected)
+            stored = values[filename].get(location.replace(".value[", ".workbook["))
+            cell = values[filename].get(location.replace(".value[", ".cell["))
+            if cell and not _same_number(stored, expected, workbook=True):
+                detail = {"workbook_cell": cell, "workbook_observed":stored, "chart_cache":actual}
+                same, actual = False, stored
         else:
             alignment = alignments.setdefault((filename,location), [])
             same, actual, current_span = _compare_text(before, data, use, expected, alignment)
@@ -292,7 +378,7 @@ def audit(root, *, building=False, source=None):
             problems.append({"anchor":use["anchor"],"field":field,"expected":expected,"observed":actual,
                              "expected_context":use["adjacent"], "current_location":current, "current_span":current_span,
                              "nearby":data[max(0,a-6):b+6] if data is not None else None,
-                             "issue":"missing location or changed display; compare with source"})
+                             "issue":"missing location or changed display; compare with source", **detail})
         else:
             matched += 1
             if current != location or current_span != use["span"]:
@@ -327,7 +413,8 @@ def render_review(result):
                       "| 生成时的位置 | 字段 | 应显示 | 目前显示 | 附近文字或原因 |",
                       "|---|---|---|---|---|"])
         for row in issues:
-            fields = (row["anchor"], row.get("field"), row.get("expected"), row.get("observed"),
+            anchor = row["anchor"] + (" 内嵌工作簿 " + row["workbook_cell"] if row.get("workbook_cell") else "")
+            fields = (anchor, row.get("field"), row.get("expected"), row.get("observed"),
                       row.get("nearby") or row.get("reason"))
             lines.append("| " + " | ".join(map(cell, fields)) + " |")
         lines.extend(["", "表格行号包含表头。若数字相同，也要查看正负号、百分号、比较符和单位。", ""])

@@ -76,7 +76,7 @@ Paths resolve relative to the plan file, independent of the working directory. E
 | `figure-text` | 1 | Tall panel with a narrow explanation beside it. |
 | `comparison` | 2 | Two legible panels, each with its own caption and source. |
 
-If layout is omitted, the helper uses comparison for two images, figure-text for one portrait image, figure-dominant for one landscape image, and text otherwise. Images are contained at their original aspect ratio. The deck does not apply hidden crops. Captions and claims remain editable; scientific plots remain images. For original numbers, see [native tables, columns and lines](editable-evidence.md). Equations and custom scatter plots require a different authoring tool.
+If layout is omitted, the helper uses comparison for two images, figure-text for one portrait image, figure-dominant for one landscape image, and text otherwise. Images are contained at their original aspect ratio. The deck does not apply hidden crops. Captions and claims remain editable; scientific plots remain images. For original numbers, see [native tables, columns, lines and mean-difference intervals](editable-evidence.md). Equations and custom scatter plots require a different authoring tool.
 
 The text-fit estimate rejects clear overflow instead of reducing text to unreadable sizes. Shorten the displayed wording, move explanation into notes, or split the slide. Figure-dominant and comparison layouts are intentionally limited to a short interpretation line.
 

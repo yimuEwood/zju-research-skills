@@ -158,6 +158,15 @@ class Demo(unittest.TestCase):
             self.assertEqual(displayed, FMT.render(token, {"results":[row]})["text"])
             self.assertEqual(displayed, PPT.resolve_result_tokens(token, {"R":row})[0])
 
+    def test_tight_interval_not_collapsed_in_any_report_or_talk(self):
+        row = {"result_id":"R", "status":"verified", "estimate":500,
+               "ci":{"lower":499.9992, "upper":500.0008}}
+        text = "{{result:R:estimate|+.2f}} [{{result:R:ci.lower|+.2f}}, {{result:R:ci.upper|+.2f}}]"
+        expected = "+500.0000 [+499.9992, +500.0008]"
+        self.assertEqual(FMT.render(text, {"results":[row]})["text"], expected)
+        self.assertEqual(DOC.resolve_result_tokens(text, {"R":row})[0], expected)
+        self.assertEqual(PPT.resolve_result_tokens(text, {"R":row})[0], expected)
+
     def test_read_back_actual_words_titles_cells_notes_and_rehearsal(self):
         report = AUDIT.audit(self.run1)
         self.assertTrue(report["valid"], report)
@@ -286,6 +295,44 @@ class Demo(unittest.TestCase):
         report = json.loads(cli(SCAN, self.root, "--input", self.run1/"report.docx"))
         pair, = report["test_pairs"]
         self.assertEqual(pair["status"], "compatible_at_displayed_precision")
+
+    def test_chart_cache_tampering_is_separate_from_the_workbook(self):
+        file = "ppt/charts/chart3.xml"
+        with zipfile.ZipFile(self.run1/"meeting.pptx") as z:
+            old = ET.fromstring(z.read(file)).findall(".//{*}xVal//{*}pt/{*}v")[1].text
+        dest = self.change_office_value("meeting.pptx", file, f">{old}<".encode(), b">10.25<", "chart-edit")
+        report = AUDIT.audit(dest)
+        self.assertEqual(report["matched_positions"], report["checked_uses"] - 1)
+        issue, = report["display_issues"]
+        self.assertEqual(issue["field"], "estimate")
+        self.assertEqual(issue["observed"],"10.25")
+
+    def change_embedded_cell(self, cell, value, suffix):
+        import io
+        import openpyxl
+        part = "ppt/embeddings/data3.xlsx"
+        with zipfile.ZipFile(self.run1/"meeting.pptx") as z:
+            original = z.read(part)
+        book = openpyxl.load_workbook(io.BytesIO(original))
+        book["Data"][cell] = value
+        new = io.BytesIO()
+        book.save(new)
+        book.close()
+        dest = self.change_office_value("meeting.pptx", part, original, new.getvalue(), suffix)
+        return AUDIT.audit(dest)
+
+    def test_changed_embedded_cell_reports_exact_coordinate_with_unchanged_cache(self):
+        result = self.change_embedded_cell("B3", 4.56, "book-edit")
+        self.assertFalse(result["valid"])
+        issue, = result["display_issues"]
+        self.assertEqual(issue["workbook_cell"],"Data!B3")
+        self.assertEqual(issue["workbook_observed"],"4.56")
+        self.assertAlmostEqual(float(issue["chart_cache"]),-1.30)
+        self.assertIn("内嵌工作簿 Data!B3", AUDIT.render_review(result))
+
+    def test_displaced_interval_point_is_not_silently_accepted(self):
+        issue, = self.change_embedded_cell("C2", .2, "book-row")["display_issues"]
+        self.assertEqual(issue["issue"], "invalid interval alignment")
 
     def test_paired_design_must_use_matching_plot(self):
         scaffold = self.root/"paired-input"
