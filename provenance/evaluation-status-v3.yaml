@@ -1,6 +1,6 @@
 schema_version: "3.0"
-snapshot_date: "2026-11-10"
-evaluated_package_version: "1.2.0"
+snapshot_date: "2026-12-30"
+evaluated_package_version: "1.3.0"
 protocol: "evals/portfolio-protocol-v3.json"
 capability_matrix: "evals/skill-evaluation-matrix-v3.json"
 current_evidence_declaration: "evals/current-portfolio-evidence-v3.json"
@@ -16,7 +16,7 @@ current_layer_evidence:
     checks_per_skill: 6
     passed_records: 120
     total_records: 120
-    input_files_hashed: 189
+    input_files_hashed: 257
     evidence: "evals/l1-contract-census-v3.json"
     interpretation: "Engineering conformance only; no capability score."
   L2_deterministic_function:
@@ -42,13 +42,13 @@ current_layer_evidence:
     remaining_requirement: "A separately authored unseen holdout, preregistered independent Ed25519 administrator, first-attempt execution, two independent raters, and post-rating reveal."
 
 local_regression_snapshot:
-  unit_tests_discovered: 362
-  local_tests_passed_with_optional_cache: 362
-  clean_checkout_required_tests_passed: 361
+  unit_tests_discovered: 617
+  local_tests_passed_with_optional_cache: 617
+  clean_checkout_required_tests_passed: 616
   clean_checkout_optional_cache_checks_skipped: 1
-  core_skill_scripts_scanned: 70
+  core_skill_scripts_scanned: 96
   optional_pack_scripts_scanned: 3
-  skill_scripts_scanned: 73
+  skill_scripts_scanned: 99
   static_findings: 0
   adversarial_release_gate_tests: 8
   blind_evaluation_operations_tests: 12

@@ -209,10 +209,11 @@
     },
     {
       "skill": "zju-reference-audit",
-      "script_count": 4,
+      "script_count": 5,
       "scripts_referenced_by_tests": [
         "audit_claim_support.py",
         "compare_metadata.py",
+        "map_citations.py",
         "resolve_reference.py",
         "validate_status_freshness.py"
       ],
@@ -226,7 +227,7 @@
     },
     {
       "skill": "zju-research-director",
-      "script_count": 18,
+      "script_count": 19,
       "scripts_referenced_by_tests": [
         "advance_mission.py",
         "artifact_contract.py",
@@ -241,6 +242,7 @@
         "plan_mission.py",
         "resolve_executor.py",
         "route_fast_request.py",
+        "run_paper.py",
         "run_study.py",
         "study_recipe.py",
         "study_table.py",

@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0",
-  "release": "1.2.0",
-  "tag": "v1.2.0",
-  "release_date": "2026-11-10",
-  "release_scope": "evidence-calibrated writing, directional citation-neighborhood discovery, context-aware research briefs, figure-integrated paper presentations, existing executors, installation, domain packs and cross-agent packaging",
+  "release": "1.3.0",
+  "tag": "v1.3.0",
+  "release_date": "2026-12-30",
+  "release_scope": "Twenty Chinese-first research skills: multicolumn reading and figure-based talks, measured data to editable Office files, citation and manuscript comparisons, reporting checks, task discovery and three optional packs",
   "distribution_status": "stable",
   "capability_evaluation_status": "beta",
   "official_portfolio_score": null,
@@ -12,18 +12,18 @@
     "l1_contract_checks_passed": 120,
     "l1_contract_checks_total": 120,
     "l1_scorer_complete_skills": 20,
-    "l1_input_files_hashed": 189,
+    "l1_input_files_hashed": 257,
     "l2_deterministic_cases_passed": 400,
     "l2_deterministic_cases_total": 400,
     "l2_scorer_complete_skills": 20,
     "evaluated_skill_commit": "bf130da32654e812db8ecf7e554e39417fe6da9e",
-    "offline_tests_discovered": 362,
-    "local_tests_passed_with_optional_cache": 362,
-    "clean_checkout_required_tests_passed": 361,
+    "offline_tests_discovered": 617,
+    "local_tests_passed_with_optional_cache": 617,
+    "clean_checkout_required_tests_passed": 616,
     "clean_checkout_optional_cache_checks_skipped": 1,
-    "core_skill_scripts_scanned": 70,
+    "core_skill_scripts_scanned": 96,
     "optional_pack_scripts_scanned": 3,
-    "skill_scripts_scanned": 73,
+    "skill_scripts_scanned": 99,
     "static_findings_allowed": 0,
     "ci_operating_systems": [
       "ubuntu-latest",
@@ -39,12 +39,12 @@
       "opencode"
     ],
     "local_client_smoke": [
-      "Codex plugin validator passed with codex-cli 0.147.0",
+      "Codex skill-creator quick_validate passed for 20 core skills and 3 optional skills",
       "Claude plugin validate --strict passed with Claude Code 2.1.169",
-      "OpenCode debug skill discovered 20/20 project skills with OpenCode 1.2.27"
+      "OpenCode debug skill discovered 20/20 repository-local skills with OpenCode 1.2.27"
     ]
   },
-  "tagging_policy": "Push v1.2.0 only after the same commit passes the complete branch CI matrix. The tag workflow reruns the offline release gate before creating the GitHub Release.",
+  "tagging_policy": "Push v1.3.0 only after the same commit passes the complete branch CI matrix. The tag workflow reruns the offline release gate before creating the GitHub Release.",
   "claim_boundary": [
     "Stable distribution means the package layout, public contracts, deterministic scripts, and supported installation manifests passed the declared release gates.",
     "It does not mean that every scientific answer produced with a skill is correct, nor does it replace domain-expert review.",

@@ -110,6 +110,7 @@ def narrative(spec, rule, test, estimand, status, effect, plot):
     inference = test + "，t(" + df + ") = " + token("test_statistic", ".3f") + "，P = " + token("p_value", ".3g")
     contrast = f"{comp} − {ref}"
     means = f"平均{endpoint}分别为 {mean_a}（{ref}）和 {mean_b}（{comp}）。"
+    rounding = "差值按未舍入的数值计算。"
     summary = f"{estimand}为 {delta}，{interval}。"
     reading = token("contrast_summary.reading_zh")
     caption = "每条线连接同一样本在两种条件下的测量值。" if paired else "彩色点代表各实验单位，黑点和线段表示组内均值和 95% 置信区间。"
@@ -128,7 +129,7 @@ def narrative(spec, rule, test, estimand, status, effect, plot):
         "sources": [{"source_id": "DATA", "citation": "测量记录与样本编号", "anchor": "import.json，units.json"},
                     {"source_id": "TEST", "citation": "导入时确定的探索性比较", "anchor": "analysis-contract.json，R1"}],
         "sections": [{"heading": "平均差与不确定性", "level": 1,
-                      "paragraphs": [means + summary + inference + "。" + reading + "[TEST]"],
+                      "paragraphs": [means + summary + inference + "。" + reading + rounding + "[TEST]"],
                       "figures": [{**fig, "source_id": "DATA", "caption": "图 1  " + caption, "width_inches": 4.55}]},
                      {"heading": "样本与测量", "level": 1,
                       "paragraphs": [detail + "实验单位为" + spec["experimental_unit"] + "。" + rule + "。[DATA] " + limit]}],
@@ -138,9 +139,9 @@ def narrative(spec, rule, test, estimand, status, effect, plot):
         "audience": "组会", "duration_minutes": 2, "discussion_seconds": 20, "terminology_ledger": {"A": ref, "B": comp},
         "slides": [
             {"slide_id": "S1", "layout": "figure-text", "title": f"{endpoint}平均差为 {delta}（{contrast}）",
-             "claim": f"{ref}  {mean_a}", "on_slide_text": [f"{comp}  {mean_b}", spec["condition"]],
+             "claim": f"{ref}  {mean_a}", "on_slide_text": [f"{comp}  {mean_b}", spec["condition"], "差值按未舍入的数值计算。"],
              "source_anchors": [status + " · F1"], "figures": [{**fig, "source_anchor": "units.json"}],
-             "speaker_notes": f"在 {spec['condition']} 条件下，" + means + caption,
+             "speaker_notes": f"在 {spec['condition']} 条件下，" + means + rounding + caption,
              "transition": "接下来核对实验单位和读数。", "estimated_seconds": 32},
             {"slide_id": "S2", "layout": "table", "title": (f"同一批样本，共 {count} 对测量" if paired else f"两组共 {count} 个独立样本"),
              "claim": rule + "。", "table": {"values": [

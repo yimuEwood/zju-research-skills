@@ -178,6 +178,10 @@ class CompleteImports(unittest.TestCase):
         self.assertIn("包含零", audit.slide_values(self.ready/"meeting.pptx")["slide[3].title"])
         self.assertIn("不能由此认定两者等效", (self.ready/"rehearsal.md").read_text(encoding="utf-8"))
         self.assertIn("不能由此认定两者等效", "".join(audit.word_values(self.ready/"report.docx").values()))
+        self.assertIn("未舍入", "".join(audit.word_values(self.ready/"report.docx").values()))
+        slide = audit.slide_values(self.ready/"meeting.pptx")
+        self.assertIn("未舍入", slide["slide[1].body[3]"])
+        self.assertIn("未舍入", slide["slide[1].notes"])
 
     def test_xlsx_second_sheet_uses_independent_units(self):
         output = self.root/"独立"
