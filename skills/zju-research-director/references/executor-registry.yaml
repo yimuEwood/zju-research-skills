@@ -6,6 +6,7 @@
     "local_source_pack",
     "reading_packet",
     "grounded_claim_audit",
+    "citation_crosswalk",
     "monitor_digest",
     "replicate_handoff",
     "experimental_unit_table",
@@ -96,6 +97,19 @@
       },
       "invocation_hint": "build_reading_packet.py --bundle source.json --plan passages.json --output packet.json. Locate passages in prepared PDF or JATS bundles and report quotation matches and unread material.",
       "output_adapter": "native:reading_packet_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.reference_audit.map_citations",
+      "kind": "script",
+      "capabilities": ["citation_crosswalk"],
+      "platforms": ["any"],
+      "accepts": ["manuscript", "manuscript_text", "library_export"],
+      "produces": ["citation_crosswalk"],
+      "priority": 110,
+      "availability_probe": {"type": "inventory_key", "key": "script.zju.reference_audit.map_citations"},
+      "invocation_hint": "map_citations.py draft.docx --library refs.bib --output check.md. Trace visible citations to local references without updating fields.",
+      "output_adapter": "native:citation_crosswalk_v1",
       "license_status": "project-owned-apache-2.0"
     },
     {

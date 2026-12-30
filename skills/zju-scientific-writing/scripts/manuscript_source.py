@@ -16,6 +16,64 @@ def metadata(raw, kind, view):
     return {"format":kind,"view":view,"file_sha256":hashlib.sha256(raw).hexdigest()}
 
 
+def _attribute(node, name="val"):
+    if node is not None:
+        return next((v for k,v in node.attrib.items() if k.rsplit("}",1)[-1]==name),None)
+    return None
+
+
+def _word_numbering(styles, definitions):
+    """Resolve top-level decimal lists, direct or style-based. Never invent a missing ordinal."""
+    style_map = {_attribute(s,"styleId"):s for s in styles.findall("./{*}style")} if styles is not None else {}
+    formats, counters = {},{}
+    if definitions is not None:
+        abstracts = {_attribute(a,"abstractNumId"):a for a in definitions.findall("./{*}abstractNum")}
+        for instance in definitions.findall("./{*}num"):
+            num_id = _attribute(instance,"numId")
+            abstract = abstracts.get(_attribute(instance.find("./{*}abstractNumId")))
+            if abstract is None:
+                continue
+            level = next((l for l in abstract.findall("./{*}lvl") if _attribute(l,"ilvl")=="0"),None)
+            override = next((l for l in instance.findall("./{*}lvlOverride") if _attribute(l,"ilvl")=="0"),None)
+            start = None
+            if override is not None:
+                start = _attribute(override.find("./{*}startOverride"))
+                if override.find("./{*}lvl") is not None:
+                    level = override.find("./{*}lvl")
+            if level is None:
+                continue
+            fmt = _attribute(level.find("./{*}numFmt"))
+            pattern = _attribute(level.find("./{*}lvlText")) or ""
+            start = start or _attribute(level.find("./{*}start"))
+            if (fmt=="decimal" and start and start.isdecimal() and len(start)<=5
+                    and pattern.strip() in {"%1", "%1.", "%1)", "[%1]", "(%1)", "（%1）", "【%1】","%1、"}):
+                formats[num_id] = int(start)
+    def ordinal(para):
+        ppr = para.find("./{*}pPr")
+        number, depth = None,None
+        seen = set()
+        parent = None
+        while ppr is not None or parent is not None:
+            if ppr is not None:
+                number = number or _attribute(ppr.find("./{*}numPr/{*}numId"))
+                depth = depth or _attribute(ppr.find("./{*}numPr/{*}ilvl"))
+                parent = parent or _attribute(ppr.find("./{*}pStyle"))
+            if number is not None or not parent or parent in seen or parent not in style_map:
+                break
+            seen.add(parent)
+            style = style_map[parent]
+            parent = _attribute(style.find("./{*}basedOn"))
+            ppr = style.find("./{*}pPr")
+        if not number or number == "0":
+            return None
+        if depth not in {None,"0"} or number not in formats:
+            return {"num_id":number,"status":"unsupported"}
+        value = counters.get(number,formats[number])
+        counters[number] = value+1
+        return {"num_id":number,"status":"decimal_inferred","number":value}
+    return ordinal
+
+
 def read_manuscript(path, view="final"):
     """Return text, one locator per line, and a record of extraction limits."""
     path = Path(path)
@@ -32,6 +90,9 @@ def read_manuscript(path, view="final"):
         with zipfile.ZipFile(BytesIO(raw)) as package:
             document = ET.fromstring(package.read("word/document.xml"))
             parts = set(package.namelist())
+            def optional_xml(name):
+                return ET.fromstring(package.read(name)) if name in parts else None
+            ordinal = _word_numbering(optional_xml("word/styles.xml"),optional_xml("word/numbering.xml"))
     except (zipfile.BadZipFile, ET.ParseError, KeyError, RuntimeError) as exc:
         raise ValueError(f"unreadable DOCX main document: {path.name}") from exc
     body = document.find("./{*}body")
@@ -57,6 +118,7 @@ def read_manuscript(path, view="final"):
         return "".join(content(item) for item in element)
 
     lines, locations, warnings = [], [], []
+    list_labels = {}
     def walk(container, prefix=""):
         counters = Counter()
         def visit(item):
@@ -67,9 +129,12 @@ def read_manuscript(path, view="final"):
             if key == "p":
                 # Explicit line breaks inside a Word paragraph do not create a new paragraph.
                 line = content(item).replace("\r", " ").replace("\n", " ").strip()
+                number = ordinal(item)
                 if line:
                     lines.append(line)
                     locations.append(prefix+f"paragraph[{counters[key]}]")
+                    if number:
+                        list_labels[locations[-1]] = number
             elif key == "tbl":
                 walk(item, prefix+f"table[{counters[key]}].")
             elif key == "tr":
@@ -104,7 +169,7 @@ def read_manuscript(path, view="final"):
     return "\n".join(lines), locations, {
         **metadata(raw,"docx",view), "tracked_elements":revisions, "warnings":warnings,
         "text_scope":"Main-body paragraphs and table cells in XML order, not visual lines or pages.",
-        "line_locators":locations,
+        "line_locators":locations, "list_labels":list_labels,
     }
 
 

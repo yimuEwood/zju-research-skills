@@ -81,6 +81,7 @@ class ExecutorRoutingTests(unittest.TestCase):
                 "local_source_pack",
                 "reading_packet",
                 "grounded_claim_audit",
+                "citation_crosswalk",
                 "monitor_digest",
                 "replicate_handoff",
                 "experimental_unit_table",

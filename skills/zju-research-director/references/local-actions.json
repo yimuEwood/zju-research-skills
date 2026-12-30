@@ -2,6 +2,15 @@
   "schema_version": "1.0",
   "actions": [
     {
+      "key": "citations",
+      "label": "核对正文与文末引用",
+      "tags": "引用编号 漏引 文末对照 Word DOCX Markdown LaTeX cite BibTeX RIS Zotero",
+      "skill": "zju-reference-audit",
+      "script": "map_citations.py",
+      "output": "citation_crosswalk",
+      "example": "draft.docx --library refs.bib --output check.md"
+    },
+    {
       "key": "compare-search",
       "label": "比较检索式",
       "tags": "种子召回 文献覆盖 策略差异",

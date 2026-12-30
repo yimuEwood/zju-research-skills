@@ -56,8 +56,10 @@ sources:
       - "skills/hypothesis-generation/SKILL.md"
       - "skills/literature-review/SKILL.md"
       - "skills/database-lookup/references/pubchem.md"
+      - "skills/citation-management/SKILL.md"
+      - "skills/citation-management/references/citation_validation.md"
       - "LICENSE.md"
-    adaptation: "从标识符选数据库，保留核验字段；区分组内区间和组间差，写出竞争解释。"
+    adaptation: "从标识符选数据库，保留核验字段；区分组内区间和组间差，写出竞争解释。结合文献库校对正文和文末引用，重复键与出版年不同分别复核。"
     excluded: "不由一次诊断检验自动挑模型，不凭名称相似认定样品。"
 
   - id: paperspine-revision-20261229

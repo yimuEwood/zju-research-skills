@@ -189,16 +189,20 @@
         "claim_source_pair",
         "canonical_metadata",
         "status_records",
-        "reading_packet"
+        "reading_packet",
+        "manuscript",
+        "manuscript_text",
+        "library_export"
       ],
       "produces": [
         "reference_audit",
         "metadata_differences",
         "claim_support_matrix",
         "zotero_actions",
-        "grounded_claim_audit"
+        "grounded_claim_audit",
+        "citation_crosswalk"
       ],
-      "fast_required_input_groups_by_output": {"grounded_claim_audit": [["reading_packet"], ["claim_source_pair"]]},
+      "fast_required_input_groups_by_output": {"grounded_claim_audit": [["reading_packet"], ["claim_source_pair"]], "citation_crosswalk": [["manuscript", "manuscript_text"]]},
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": [],
@@ -222,6 +226,11 @@
           "path": "skills/zju-reference-audit/scripts/audit_claim_support.py",
           "kind": "auditor",
           "purpose": "Bind material claim atoms to matching source-anchored evidence facts and reject unsupported, contradictory, or falsely declared support."
+        },
+        {
+          "path": "skills/zju-reference-audit/scripts/map_citations.py",
+          "kind": "auditor",
+          "purpose": "Map numbered references or explicit citation keys in a local draft to entries and library records."
         }
       ],
       "prerequisites": ["zju-literature-search"],
