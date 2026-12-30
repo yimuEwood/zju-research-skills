@@ -13,7 +13,7 @@ description: 撰写或核对逐条答审、返修说明和 rebuttal，把评语�
 2. 分清证据状态。已修改要对照原文、新文和位置。仅打算补测时说目前没有这项结果，不擅自许诺日期。没有数据不推断结果；只知道作者已改某句时不要声称自己核查了整篇稿件。
 3. 按 [直接回应](references/direct-evidence-response.md) 写：直接答案、已采取的动作、最有用的一段证据或改文、位置。对方要多项内容时，写清每项的进度。缺页码可用已知章节或段落，不能捏造行号。
 4. 大修时按 [跟踪表](references/response-tracker.md) 汇总。已有预审队列可直接填，作者先选择处理办法。新分析要核对结果版本和受影响的图表；改稿后按 [多文件核对](references/package-consistency.md) 重看摘要、附录、信件和数据说明。
-5. `python scripts/validate_response_tracker.py tracker.json` 检查字段。对两版实际稿件，用 `python scripts/reconcile_responses.py --tracker tracker.json --before old.md --after new.md --output checks.json` 核对引文、位置和改动。指定 `--role reviewer_2 --output R2.md` 才会单独组装该人的信；待办未清时先交内部报告。脚本不能代替作者判断是否真正回答了问题。
+5. `python scripts/validate_response_tracker.py tracker.json` 检查字段。对两版实际稿件，用 `python scripts/reconcile_responses.py --tracker tracker.json --before old.md --after new.md --output checks.json` 核对引文、位置和改动。两份 DOCX 也可直接核对；单份 Word 修订稿用 `--tracked 稿件.docx` 替代 `--before`、`--after`，需相邻的 `zju-scientific-writing`。仅读取正文和表格的文字修订，位置是文档结构编号，不是排版行号。指定 `--role reviewer_2 --output R2.md` 才会单独组装该人的信；待办未清时先交内部报告。脚本不能代替作者判断是否真正回答了问题。
 
 ## Output Contract
 

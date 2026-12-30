@@ -60,4 +60,22 @@ This is an original adaptation of the claim-first, positive-scope, calibrated-un
 
 ### 两版对照
 
-`compare_manuscripts.py` 输入 UTF-8 Markdown 或纯文本，保留换行使行号可定位。查看 `changes[].review` 中增删的单位和数值、方向/因果/否定词、平行与序列词、引文或顺序变化。没有标记不代表语义相同；多个值即便顺序没变，也要核对主语与组名。长稿按自然段分行，可缩小每个差异块。跨语种或重排段落要回到论点 ID 逐项比，不按告警数量评分。
+`compare_manuscripts.py` 可读 Word DOCX、UTF-8 Markdown 或纯文本，保留换行使行号可定位。查看 `changes[].review` 中增删的单位和数值、方向/因果/否定词、平行与序列词、引文或顺序变化。没有标记不代表语义相同；多个值即便顺序没变，也要核对主语与组名。长稿按自然段分行，可缩小每个差异块。跨语种或重排段落要回到论点 ID 逐项比，不按告警数量评分。
+
+#### 两种常见的 Word 稿件
+
+```text
+python scripts/compare_manuscripts.py --before 初稿.docx --after 修改稿.docx --output 核对.md
+python scripts/compare_manuscripts.py --tracked 修订稿.docx --group-aliases 组名.json --output changes.json
+python scripts/diagnose_prose.py --input 修改稿.docx --view final --output prose.json
+```
+
+两份稿件按各自修改后的正文比较；单份修订稿则区分插入、删除和移动的文字。程序不接受或拒绝修订。设 `--output` 后缀为 `.md`，先读需要复核的几处；设为 `.json` 保留可逐条处理的位置和输入摘要。多语言稿件可提供组名对照，如 `{"试制组":"pilot","Pilot":"pilot","标准组":"standard","Standard":"standard"}`。对照只用于识别组名的先后，不会替换文稿，也不保证数字和主语一定配对正确。
+
+`paragraph[4]` 指正文第 4 个段落，`table[1].row[2].cell[3].paragraph[1]` 指表 1 第 2 行第 3 个物理单元格的首段。它们是文档结构编号，从 1 开始。Word 中的视觉行号会随字体和纸张变化，不能据此填页码。DOCX 的文字偏移量针对抽取文本，文件摘要另列。字段只读已保存的显示值，不刷新引文。图中文字、公式、批注、脚注和复杂修订要另查。
+
+**改前**：试制组比对照组高 0.4 dB [6]。
+
+**改后**：对照组比试制组高 0.4 dB [6]。
+
+数值与编号都相同，但比较方向反了。先查图的组别和测量条件，再决定保留哪一句。单纯重排也会触发提示，不应看见提示就回滚。

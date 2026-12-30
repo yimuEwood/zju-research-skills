@@ -12,7 +12,7 @@ description: 中英文科技论文起草、重写、翻译与润色，比较改�
 1. 分清任务。`polish` 调语言、译文、字数和节奏，不改论断；`revise` 重组论证或收窄结论；`draft` 从给定材料起草。混合任务只重写获准重写的部分。难以区分时读 [三种编辑模式](references/writing-modes.md)。
 2. 找出本段真正要说的事。结果先交代谁和谁比、何时测、差多少。方法写具体操作和判断依据。讨论从读数过渡到解释，点出还能解释结果的因素。摘要删去铺垫，也要留下会改变结论的条件。按 [直接写科研结果](references/direct-scientific-prose.md) 改写，不靠同义词轮换。
 3. 保住原意。去掉“仅仅尝试”“值得指出”的套话，保留探索性质、反例和未达标指标。“分别取样”不能译成依次处理；技术重复不等于样本数。数字、正负、单位、组名、置信区间、统计限定、化学符号和引文要连在原来的对象上。没有检验不添 significant。Never turn an association into causation.
-4. 逐句回看。先核对表格和原稿，再看摘要、图注与正文是否一致。长稿可用 `python scripts/diagnose_prose.py --input draft.md --output prose.json` 找空话，用 `python scripts/compare_manuscripts.py --before old.md --after new.md --output changes.json` 对比两版。它们只标候选，语义和引用支持仍需看原文。
+4. 逐句回看。先核对表格和原稿，再看摘要、图注与正文是否一致。长稿可用 `python scripts/diagnose_prose.py --input draft.md --output prose.json` 找空话，用 `python scripts/compare_manuscripts.py --before old.md --after new.md --output changes.json` 对比两版。Word 可直接传两份 DOCX；只有一份带修订的稿子时改用 `--tracked 修订稿.docx --output 核对.md`。[对照说明](references/direct-scientific-prose.md) 包括组名映射和表格定位。语义和引用支持仍须回到原文。
 5. 完整稿件或投稿前检查再读 [证据表](references/claim-evidence-ledger.md) 与 [贡献和论证](references/contribution-contract.md)。将每项贡献对应到可定位的作者数据或核实的文献，标出哪些段落依赖同一结果。缺出处找 `$zju-reference-audit`，缺统计解释找 `$zju-statistics-audit`。更换结论须列出受影响的图表、补充材料和答审信。
 6. 结构化交接时用 `scripts/check_claim_ledger.py`、`scripts/check_writing_contract.py` 检查对应表。`scripts/validate_mode_fidelity.py` 只用于 draft 或 polish 的结构化断言；论证重写要单列变更理由。已有结果登记表时先核对 `result_id`，再用 [文档结构](references/research-document-source.schema.json) 和 `python scripts/build_research_docx.py --source paper.json --registry results.json --output paper.docx` 成稿。配图时按 [图文交付](references/illustrated-report.md) 关联图注和结果；提交前还要检查分页、公式和引文。
 

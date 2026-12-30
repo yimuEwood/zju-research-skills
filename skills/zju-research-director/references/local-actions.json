@@ -94,7 +94,7 @@
     {
       "key": "diff",
       "label": "比较改稿",
-      "tags": "稿件 润色 论文 文字 修订 数值差异",
+      "tags": "稿件 润色 论文 文字 修订 数值差异 Word DOCX 组名",
       "skill": "zju-scientific-writing",
       "script": "compare_manuscripts.py",
       "output": "manuscript_drift_report",
@@ -202,7 +202,7 @@
     {
       "key": "style",
       "label": "检查措辞",
-      "tags": "润色 写作 改稿 论文修改 空话",
+      "tags": "润色 写作 改稿 论文修改 空话 Word DOCX",
       "skill": "zju-scientific-writing",
       "script": "diagnose_prose.py",
       "output": "prose_diagnostics",

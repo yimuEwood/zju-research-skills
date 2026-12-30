@@ -160,17 +160,23 @@ def diagnose(text: str) -> dict[str, Any]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", required=True, type=Path, help="UTF-8 plain text or Markdown")
+    parser.add_argument("--input", required=True, type=Path, help="UTF-8 plain text, Markdown or DOCX")
+    parser.add_argument("--view", default="final", choices=("original","final"))
     parser.add_argument("--output", type=Path, help="JSON report; defaults to stdout")
     args = parser.parse_args()
     if args.output and args.output.resolve() == args.input.resolve():
         parser.error("output must differ from input; this tool does not rewrite the source")
     try:
         # Preserve original newline characters so offsets point into the file as read.
-        text = args.input.read_bytes().decode("utf-8")
+        from manuscript_source import read_manuscript
+        text, locations, source = read_manuscript(args.input, args.view)
         report = diagnose(text)
+        report["input"] = source
+        for item in report["findings"]:
+            item["location"] = locations[item["line"]-1]
         payload = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(payload, encoding="utf-8")
         else:
             print(payload, end="")

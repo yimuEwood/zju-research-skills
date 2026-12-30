@@ -7,6 +7,7 @@ from difflib import SequenceMatcher
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 from validate_response_tracker import validate
 
@@ -111,16 +112,47 @@ def letter(report, role):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("tracker", "before", "after", "output"):
+    for name in ("tracker", "output"):
         parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument("--before", type=Path)
+    parser.add_argument("--after", type=Path)
+    parser.add_argument("--tracked", type=Path, help="use original and final text from one DOCX")
     parser.add_argument("--role", help="export a checked Markdown letter for only this role instead of the internal JSON report")
     args = parser.parse_args()
+    if args.tracked:
+        if args.before or args.after or args.tracked.suffix.lower() != ".docx":
+            parser.error("use one tracked DOCX or two separate files")
+        args.before = args.after = args.tracked
+    elif not args.before or not args.after:
+        parser.error("supply both versions or --tracked FILE.docx")
     if args.output.resolve() in {p.resolve() for p in (args.tracker, args.before, args.after)}:
         parser.error("use a separate output file")
     try:
         packet = json.loads(args.tracker.read_text(encoding="utf-8-sig"))
-        a, b = [p.read_text(encoding="utf-8-sig") for p in (args.before, args.after)]
+        if any(p.suffix.lower() == ".docx" for p in (args.before,args.after)):
+            folder = Path(__file__).resolve().parents[2]/"zju-scientific-writing"/"scripts"
+            if not (folder/"manuscript_source.py").is_file():
+                raise ValueError("DOCX comparison requires sibling zju-scientific-writing")
+            sys.path.insert(0, str(folder))
+            from manuscript_source import read_manuscript
+            a, loc_a, old = read_manuscript(args.before, "original" if args.tracked else "final")
+            b, loc_b, new = read_manuscript(args.after)
+            if args.tracked and not old["tracked_elements"]:
+                raise ValueError("no tracked text; supply two separate versions")
+            a, b = (value.replace("\r\n","\n").replace("\r","\n") for value in (a,b))
+        else:
+            old = None
+            a, b = [p.read_text(encoding="utf-8-sig") for p in (args.before, args.after)]
         report = reconcile(packet, a, b)
+        if old:
+            report["inputs"] = {"before":old,"after":new}
+            for groups in report["by_role"].values():
+                for group in groups:
+                    for action in group["actions"]:
+                        if "change" in action:
+                            for key, loc in (("original",loc_a),("revision",loc_b)):
+                                for match in action["change"][key]["matches"]:
+                                    match["locations"] = loc[match["start_line"]-1:match["end_line"]]
         result = letter(report, args.role) if args.role else json.dumps(report, ensure_ascii=False, indent=2) + "\n"
         args.output.write_text(result, encoding="utf-8")
         print(json.dumps({"output": args.output.name, "role": args.role, "can_assemble_all": report["can_assemble_all"]}))
