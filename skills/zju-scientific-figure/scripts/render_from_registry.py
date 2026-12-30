@@ -4,13 +4,13 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime as dt
 import hashlib
 import json
 import math
 import re
 import struct
+import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -35,29 +35,10 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def load_rows(path: Path) -> list[dict[str, Any]]:
-    suffix = path.suffix.casefold()
-    if suffix in {".csv", ".tsv"}:
-        delimiter = "\t" if suffix == ".tsv" else ","
-        with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            return [dict(row) for row in csv.DictReader(handle, delimiter=delimiter)]
-    if suffix in {".json", ".jsonl"}:
-        content = path.read_text(encoding="utf-8-sig")
-        if suffix == ".jsonl":
-            rows = [json.loads(line) for line in content.splitlines() if line.strip()]
-        else:
-            payload = json.loads(content)
-            rows = payload.get("rows") if isinstance(payload, dict) else payload
-        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-            raise ValueError("JSON data must be a list of row objects or an object with a rows list")
-        return rows
-    if suffix == ".xlsx":
-        try:
-            import pandas as pd
-        except ImportError as exc:  # pragma: no cover
-            raise ValueError("XLSX input requires pandas and openpyxl") from exc
-        return pd.read_excel(path).to_dict(orient="records")
-    raise ValueError("Supported data formats are CSV, TSV, JSON, JSONL, and XLSX")
+_STATISTICS = Path(__file__).resolve().parents[2] / "zju-statistics-audit" / "scripts"
+if str(_STATISTICS) not in sys.path:
+    sys.path.insert(0, str(_STATISTICS))
+from measurement_io import load_rows, read_table  # noqa: E402
 
 
 def finite_number(value: Any) -> float | None:
@@ -598,7 +579,6 @@ def render(data_path: Path, registry_path: Path, spec_path: Path, output_dir: Pa
     for path in (data_path, registry_path, spec_path):
         if not path.is_file():
             raise ValueError(f"input file does not exist: {path}")
-    rows = load_rows(data_path)
     registry = json.loads(registry_path.read_text(encoding="utf-8-sig"))
     spec = json.loads(spec_path.read_text(encoding="utf-8-sig"))
     if not isinstance(registry, dict) or not isinstance(spec, dict):
@@ -613,6 +593,17 @@ def render(data_path: Path, registry_path: Path, spec_path: Path, output_dir: Pa
         raise ValueError(f"unsupported plot_type {plot_type!r}; supported values are {sorted(SUPPORTED_PLOTS)}")
     result = select_result(registry, str(spec["result_id"]))
     data_binding_status = verify_data_binding(registry, data_path)
+    worksheet = (registry.get("execution_provenance") or {}).get("worksheet", {})
+    if not isinstance(worksheet, dict):
+        raise ValueError("expected a worksheet binding object")
+    for key in ("sheet", "excel_percent_scale"):
+        if key in spec and spec[key] != worksheet.get(key):
+            raise ValueError(f"{key} differs from the analyzed worksheet; rerun the analysis")
+    rows, selected = read_table(data_path, sheet=worksheet.get("sheet"),
+                                excel_percent_scale=worksheet.get("excel_percent_scale"),
+                                identity_columns=worksheet.get("identity_columns", []))
+    if worksheet and selected != worksheet:
+        raise ValueError("worksheet parsing decisions do not match the analysis")
     if spec.get("analysis_id") and spec["analysis_id"] != result.get("analysis_id"):
         raise ValueError("figure spec analysis_id does not match the canonical result")
     formats = [str(item).casefold().lstrip(".") for item in spec.get("formats", ["png", "svg", "pdf"])]
@@ -687,6 +678,7 @@ def render(data_path: Path, registry_path: Path, spec_path: Path, output_dir: Pa
         "panel_id": str(spec.get("panel_id") or "A"),
         "question": str(spec.get("question") or spec["bounded_conclusion"]),
         "source_anchor": data_path.name + str(spec.get("source_fragment") or "#all_rows"),
+        **({"worksheet": selected} if selected else {}),
         "panel_type": plot_type,
         "analysis_ids": [result["analysis_id"]],
         "result_ids": [result["result_id"]],

@@ -40,7 +40,7 @@ Optional `unit` records the estimate unit. Use explicit axis/result units such a
 
 ## Input and output behavior
 
-- Accepted data: CSV, TSV, JSON/JSONL row objects, and XLSX when pandas and openpyxl are available. Legacy binary `.xls` is not accepted; convert it to `.xlsx` or CSV explicitly so the parser/runtime is known.
+- Accepted data: CSV, TSV, JSON/JSONL row objects, and XLSX when openpyxl is available. Legacy binary `.xls` is not accepted; convert it to `.xlsx` or CSV explicitly so the parser/runtime is known.
 - Missing tokens are excluded only from the variables required by that analysis and are listed in `analysis-run.json`.
 - Unpaired analyses reject repeated experimental-unit IDs so technical replicates are not silently counted as independent data.
 - Paired analyses use complete pairs and list incomplete pair IDs that were excluded.
@@ -50,3 +50,11 @@ Optional `unit` records the estimate unit. Use explicit axis/result units such a
 - `analysis-run.json` records data, contract, and executor SHA-256 values plus Python, NumPy, and SciPy versions.
 
 The executor verifies arithmetic and lineage. It does not verify randomization, measurement quality, causal identification, model adequacy, or domain interpretation. Inspect the emitted diagnostics and run a justified sensitivity analysis before release.
+
+## Excel 里的工作表和百分数
+
+同一工作簿可以存多张表。直接分析时，在分析方案顶层用 `sheet` 指定其中一张，不能放进 `execution`。只有一张表时可省略。表头在第 1 行，列名不能重复；原始编号以文本保存。不得默读有公式、错误值、日期型编号或合并标题的表作为测量值。普通 CSV/TSV 不填工作表参数。
+
+Excel 将 89.1% 存成 0.891。比较比例时，顶层 `excel_percent_scale: "percent"` 转成数值 89.1，`unit: "%"` 对应百分点差；选择 `"fraction"` 则保留 0.891，配套使用比例单位。只转换带百分比格式的列，不修改普通数值或原文件。不要在同一列混用。原始表概览可用 `python scripts/profile_dataset.py --data measurements.xlsx --sheet 透过率 --excel-percent-scale percent --output profile.json`。
+
+分析记录、结果登记表和绘图清单都会保留工作表与尺度。换表要重新跑分析，不能只更换绘图参数。Welch 与配对结果的 `contrast_summary` 依据未舍入的均值差置信区间标出正、负或包含零。区间端点非零时，固定小数位不足会自动增加显示精度。

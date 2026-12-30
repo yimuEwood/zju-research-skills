@@ -1,7 +1,7 @@
 {
   "document_id": "T550-SUMMARY",
   "title": "同一片玻璃处理前后的透过率",
-  "subtitle": "550 nm 配对测量 · 模拟数据",
+  "subtitle": "550 nm 配对测量（模拟数据）",
   "sources": [
     {
       "source_id": "DATA",
@@ -16,7 +16,7 @@
   ],
   "sections": [
     {
-      "heading": "处理前后相差多少？",
+      "heading": "处理前后的平均差",
       "level": 1,
       "paragraphs": [
         "处理前的平均透过率为 {{result:RT:group_summaries.Before.mean|.2f}}%，处理后为 {{result:RT:group_summaries.After.mean|.2f}}%。以每片处理后的读数减去处理前的读数，平均差为 {{result:RT:estimate|+.2f}} 个百分点，{{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点（双侧配对 t 检验，P = {{result:RT:p_value|.3g}}）。[TEST]"

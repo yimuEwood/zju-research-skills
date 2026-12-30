@@ -1,0 +1,30 @@
+{
+  "study_id": "GROUP-D",
+  "outcome": "厚度",
+  "condition": "20 ℃",
+  "method": "welch_ttest",
+  "reference": "A",
+  "comparison": "B",
+  "unit": "mm",
+  "experimental_unit": "一片独立样片",
+  "columns": {
+    "id": "批内样片编号",
+    "group": "材料组",
+    "reading": "读数序号",
+    "value": "厚度（mm）"
+  },
+  "readings": 1,
+  "expected_constants": {
+    "温度（℃）": 20
+  },
+  "plot_labels": {
+    "reference": "A",
+    "comparison": "B",
+    "y_axis": "Thickness"
+  },
+  "decimals": 3,
+  "sheet": "厚度",
+  "data_kind": "simulated",
+  "assignment": "simulated",
+  "provenance": "教学用合成数据。"
+}

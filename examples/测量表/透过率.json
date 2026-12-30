@@ -1,0 +1,30 @@
+{
+  "study_id": "PAIR-T",
+  "outcome": "透过率",
+  "condition": "550 nm",
+  "method": "paired_ttest",
+  "reference": "第一次",
+  "comparison": "第二次",
+  "unit": "%",
+  "experimental_unit": "一片玻璃",
+  "columns": {
+    "id": "样片编号",
+    "group": "测量阶段",
+    "reading": "读数序号",
+    "value": "透过率（%）"
+  },
+  "readings": 2,
+  "value_scale": "fraction",
+  "expected_constants": {
+    "波长（nm）": 550
+  },
+  "plot_labels": {
+    "reference": "First",
+    "comparison": "Second",
+    "y_axis": "Transmittance at 550 nm"
+  },
+  "sheet": "透过率",
+  "data_kind": "simulated",
+  "assignment": "simulated",
+  "provenance": "教学用合成数据。"
+}

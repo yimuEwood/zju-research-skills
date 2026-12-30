@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import re
+import sys
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -95,6 +96,12 @@ def resolve_result_tokens(text: str, results: dict[str, dict[str, Any]]) -> tupl
         if format_spec:
             if not isinstance(value, (int, float)) or isinstance(value, bool):
                 raise ValueError(f"numeric format {format_spec!r} cannot be applied to {result_id}:{field}")
+            if not is_probability:
+                stats_path = str(Path(__file__).resolve().parents[2] / "zju-statistics-audit" / "scripts")
+                if stats_path not in sys.path:
+                    sys.path.insert(0, stats_path)
+                from render_result_tokens import contrast_format
+                format_spec = contrast_format(field, value, format_spec)
             rendered = format(value, format_spec)
         elif isinstance(value, bool):
             rendered = "true" if value else "false"

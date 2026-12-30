@@ -10,12 +10,12 @@ fail instead of being silently approximated by a simpler model.
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import json
 import math
 import platform
 import re
+import sys
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -58,29 +58,10 @@ def stable_json(value: Any) -> str:
     )
 
 
-def load_rows(path: Path) -> list[dict[str, Any]]:
-    suffix = path.suffix.casefold()
-    if suffix in {".csv", ".tsv"}:
-        delimiter = "\t" if suffix == ".tsv" else ","
-        with path.open("r", encoding="utf-8-sig", newline="") as handle:
-            return [dict(row) for row in csv.DictReader(handle, delimiter=delimiter)]
-    if suffix in {".json", ".jsonl"}:
-        text = path.read_text(encoding="utf-8-sig")
-        if suffix == ".jsonl":
-            rows = [json.loads(line) for line in text.splitlines() if line.strip()]
-        else:
-            payload = json.loads(text)
-            rows = payload.get("rows") if isinstance(payload, dict) else payload
-        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
-            raise ValueError("JSON input must be a list of row objects or an object with a rows list")
-        return [dict(row) for row in rows]
-    if suffix == ".xlsx":
-        try:
-            import pandas as pd
-        except ImportError as exc:  # pragma: no cover - depends on optional runtime
-            raise ValueError("XLSX input requires pandas and openpyxl") from exc
-        return pd.read_excel(path).replace({np.nan: None}).to_dict(orient="records")
-    raise ValueError("Supported data formats are CSV, TSV, JSON, JSONL, and XLSX")
+_SCRIPTS = str(Path(__file__).resolve().parent)
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
+from measurement_io import load_rows, read_table  # noqa: E402
 
 
 def numeric(value: Any, column: str, row_number: int) -> float | None:
@@ -1126,6 +1107,18 @@ def _contrast_units(execution, result, run_entry):
     elif effect != measured:
         raise ValueError("effect_unit cannot change the measurement scale; convert values before analysis")
     result.update(measurement_unit=measured, effect_unit=effect, unit=effect)
+    # The sign refers to comparison minus reference, not to benefit or causation.
+    # Keep the wording in the result registry so reversing the contrast also
+    # updates downstream titles and presenter notes, including saved templates.
+    low, high = result["ci"]["lower"], result["ci"]["upper"]
+    if low > 0:
+        position, title, reading = "above_zero", "均值差的置信区间完全高于零", "按这一比较方向，区间内的差值均为正。"
+    elif high < 0:
+        position, title, reading = "below_zero", "均值差的置信区间完全低于零", "按这一比较方向，区间内的差值均为负。"
+    else:
+        position, title = "includes_zero", "均值差的置信区间包含零"
+        reading = "现有数据尚不能确定差异方向，也不能由此认定两者等效。"
+    result["contrast_summary"] = {"interval_position": position, "title_zh": title, "reading_zh": reading}
     run_entry.update(measurement_unit=measured, effect_unit=effect)
 
 
@@ -1164,7 +1157,6 @@ def execute(
     contract_path = contract_path.resolve()
     if not data_path.is_file() or not contract_path.is_file():
         raise ValueError("data and analysis contract must both be existing local files")
-    rows = load_rows(data_path)
     contract = json.loads(contract_path.read_text(encoding="utf-8-sig"))
     if not isinstance(contract, dict):
         raise ValueError("analysis contract must be a JSON object")
@@ -1240,6 +1232,12 @@ def execute(
         )
 
     unit_table = None
+    identifiers = {value for item in selected_analyses for name, value in item["execution"].items()
+                   if name in {"group_column", "experimental_unit_column", "condition_column", "pair_id_column"}
+                   and isinstance(value, str)}
+    rows, source_options = read_table(data_path, sheet=contract.get("sheet"),
+                                      excel_percent_scale=contract.get("excel_percent_scale"),
+                                      identity_columns=identifiers)
     if data_path.suffix.lower() == ".json":
         document = json.loads(data_path.read_text(encoding="utf-8-sig"))
         if isinstance(document, dict) and document.get("bundle_type") == "experimental-unit-table":
@@ -1315,6 +1313,9 @@ def execute(
             "and domain adequacy still require review."
         ),
     }
+    if source_options:
+        registry["execution_provenance"]["worksheet"] = source_options
+        run_manifest["inputs"]["data"]["worksheet"] = source_options
     if unit_table:
         summary = {k: unit_table.get(k) for k in ("experiment_id", "data_sha256", "handoff_sha256", "counts", "aggregation", "design")}
         run_manifest["unit_preparation"] = summary

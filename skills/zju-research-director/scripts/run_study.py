@@ -14,6 +14,7 @@ SKILLS = Path(__file__).resolve().parents[2]
 DEMO = Path(__file__).resolve().parents[1] / "assets" / "haze"
 EXAMPLES = {"haze": DEMO, "paired": DEMO.with_name("paired")}
 INPUTS = ("raw.csv", "intake.json", "analysis-contract.json", "figure-spec.json", "report.json", "deck.json")
+IMPORT_MAP = ("study-spec.json", "import.json")
 MODULES = ("experiment-log", "statistics-audit", "scientific-figure", "scientific-writing", "paper2ppt")
 
 
@@ -45,18 +46,23 @@ def specialists():
 
 def prepare(source, target):
     source, target = source.resolve(), target.resolve()
-    for name in INPUTS:
+    files = INPUTS + (IMPORT_MAP if any((source/p).exists() for p in IMPORT_MAP) else ())
+    for name in files:
         if not (source/name).is_file():
             raise ValueError(f"missing input: {name}")
+    if "import.json" in files:
+        trace = load(source/"import.json")
+        if trace["raw_sha256"] != digest(source/"raw.csv") or trace["spec_sha256"] != digest(source/"study-spec.json"):
+            raise ValueError("source or recipe changed: rebuild the table import with --data and --spec")
     if target.exists():
         raise ValueError("choose a new output folder; each run preserves its original inputs")
     target.mkdir(parents=True)
-    for name in INPUTS:
+    for name in files:
         shutil.copyfile(source/name, target/name)
     return target
 
 
-def analyze():
+def analyze(*, inspect_only=False):
     import build_log
     import aggregate_readings
     import execute_analysis
@@ -111,6 +117,14 @@ def analyze():
     units = aggregate_readings.aggregate(execute_analysis.load_rows(Path("raw.csv")), packet, digest("raw.csv"))
     units["handoff_sha256"] = digest("design.json")
     save("units.json", units)
+    if inspect_only:
+        from collections import Counter
+        group = measured["group_column"]
+        return {"status": "prepared_not_fitted", "counts": units["counts"],
+                "unit_counts_by_group": dict(Counter(r[group] for r in units["rows"])),
+                "method": fields["method"], "aggregation": units["aggregation"],
+                "estimand": analysis["estimand"], "unit": endpoint["unit"],
+                "effect_unit": fields.get("effect_unit", endpoint["unit"])}
     data, contract = Path("units.json"), Path("analysis-contract.json")
     registry, run = execute_analysis.execute(data, contract)
     files = execute_analysis.write_outputs(registry, run, Path("."))
@@ -161,10 +175,11 @@ def publish_local(result):
                               "rehearsal":len(talk["result_uses"])}}
 
 
-def run(source, target):
+def finish(root, *, inspect_only=False):
     """A CLI-owned working directory keeps the example and its evidence portable."""
-    root = prepare(source, target)
     with specialists(), chdir(root):
+        if inspect_only:
+            return analyze(inspect_only=True)
         counts, result, exports = analyze()
         details = publish_local(result)
         report = {"schema_version":"1.0", "study_id":load("analysis-contract.json")["study_id"],
@@ -173,8 +188,16 @@ def run(source, target):
                   "verified_figure_exports":exports, **details,
                   "review_required":["visual layout", "scientific interpretation", "plain-text claims"],
                   "inputs":list(INPUTS), "files":{p.name:digest(p) for p in sorted(root.iterdir()) if p.is_file()}}
+        if Path("import.json").is_file():
+            report["inputs"].extend(IMPORT_MAP)
+            trace = load("import.json")
+            report["table_import"] = {k: trace[k] for k in ("source", "source_sha256", "sheet", "group_codes", "multiplier")}
         save("study-manifest.json", report)
     return report
+
+
+def run(source, target):
+    return finish(prepare(source, target))
 
 
 def main():
@@ -182,18 +205,28 @@ def main():
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--input-dir", type=Path, help="directory with the six study files; otherwise run simulated data")
     choice.add_argument("--example", choices=EXAMPLES, help="teaching data: haze (independent) or paired glass")
+    choice.add_argument("--data", type=Path, help="one XLSX, UTF-8 CSV or TSV of technical readings")
+    parser.add_argument("--spec", type=Path, help="measurement recipe JSON; required with --data")
+    parser.add_argument("--inspect", action="store_true", help="prepare and count measurement units only; do not fit or publish")
     parser.add_argument("--init", action="store_true", help="only copy the six editable teaching inputs")
     parser.add_argument("--output-dir", required=True, type=Path, help="a new directory")
     args = parser.parse_args()
-    if args.init and args.input_dir:
-        parser.error("--init uses a built-in example, not --input-dir")
+    if bool(args.data) != bool(args.spec):
+        parser.error("use --data and --spec together")
+    if args.init and (args.input_dir or args.data or args.inspect):
+        parser.error("--init only copies a built-in example")
     source = args.input_dir or EXAMPLES[args.example or "haze"]
     try:
         if args.init:
             prepare(source, args.output_dir)
             print(json.dumps({"inputs":INPUTS}, ensure_ascii=False))
         else:
-            report = run(source, args.output_dir)
+            if args.data:
+                from study_recipe import prepare_table
+                root = prepare_table(args.data, args.spec, args.output_dir)
+            else:
+                root = prepare(source, args.output_dir)
+            report = finish(root, inspect_only=args.inspect)
             print(json.dumps({k:v for k,v in report.items() if k != "files"}, ensure_ascii=False, indent=2))
         return 0
     except (KeyError, TypeError, ValueError, ImportError, OSError, ArithmeticError, AttributeError) as exc:

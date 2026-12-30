@@ -136,19 +136,27 @@ def reconciliation(root, uses):
     registry = read(root/"result-registry.json")
     return module.validate({**registry,"uses":uses}, read(root/"analysis-contract.json"))
 
-def audit(root, *, building=False):
+def audit(root, *, building=False, source=None):
     root = Path(root).resolve()
     ledger = read(root/"result-uses.json")
     uses = ledger["uses"]
     if not uses or {row["file"] for row in uses} != set(ARTIFACTS):
         raise ValueError("missing binding evidence for one or more outputs")
     problems, changed, values = [], [], {}
+    source_status = "not_supplied"
+    if source is not None:
+        if not (root/"import.json").is_file():
+            raise ValueError("--source applies only to a study imported from a table")
+        trace = read(root/"import.json")
+        source_status = "matched" if sha(Path(source)) == trace["source_sha256"] else "changed"
     if not building:
         manifest = read(root/"study-manifest.json")
         files = manifest["files"]
         required = set(ARTIFACTS) | {"raw.csv","result-uses.json","result-registry.json","analysis-contract.json",
                                      "units.json","figure-manifest.json","deck.json","report.json","intake.json",
                                      "figure-spec.json","meeting.manifest.json","report.manifest.json"}
+        if "table_import" in manifest:
+            required.update({"import.json", "study-spec.json"})
         if not required <= set(files):
             raise ValueError("incomplete study manifest")
         for name, expected in files.items():
@@ -193,7 +201,8 @@ def audit(root, *, building=False):
                              "issue":"missing location or changed display; compare with source"})
         else:
             matched += 1
-    return {"valid": not problems and not changed and checked["valid"], "changed_files": changed,
+    return {"valid": not problems and not changed and checked["valid"] and source_status != "changed",
+            "external_source": source_status, "changed_files": changed,
             "checked_uses":len(uses), "matched_positions":matched, "display_issues":problems,
             "registry_check":checked,
             "scope":"Generated result tokens and recorded file bytes only; manual edits can shift text positions."}
@@ -202,9 +211,10 @@ def audit(root, *, building=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--source", type=Path, help="also compare the original Excel or delimited file by SHA-256")
     args = parser.parse_args()
     try:
-        result = audit(args.directory)
+        result = audit(args.directory, source=args.source)
     except (OSError, KeyError, TypeError, ValueError, ImportError, AttributeError) as exc:
         print(json.dumps({"valid":False, "error":str(exc)}, ensure_ascii=False))
         return 2

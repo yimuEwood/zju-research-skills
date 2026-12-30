@@ -292,11 +292,11 @@
     {
       "key": "study",
       "label": "原始读数到组会报告",
-      "tags": "一键 示例 教学 模拟数据 测量 样片 统计图 组会 PPT Word 实验记录",
+      "tags": "Excel XLSX CSV 测量表 工作表 一键 示例 教学 模拟数据 测量 样片 统计图 组会 PPT Word 实验记录",
       "skill": "zju-research-director",
       "script": "run_study.py",
       "output": "study_bundle",
-      "example": "--output-dir haze-demo"
+      "example": "--data samples.xlsx --spec study-spec.json --output-dir study-report"
     }
   ]
 }

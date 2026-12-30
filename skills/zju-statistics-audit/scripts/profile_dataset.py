@@ -7,20 +7,22 @@ import argparse
 import json
 from pathlib import Path
 
-from execute_analysis import load_rows, profile_rows, sha256_file
+from execute_analysis import read_table, profile_rows, sha256_file
 
 
-def profile(path: Path) -> dict[str, object]:
+def profile(path: Path, *, sheet=None, excel_percent_scale=None) -> dict[str, object]:
     source = path.resolve()
     if not source.is_file():
         raise ValueError(f"data file does not exist: {source}")
-    result = profile_rows(load_rows(source))
+    rows, options = read_table(source, sheet=sheet, excel_percent_scale=excel_percent_scale)
+    result = profile_rows(rows)
     return {
         "schema_version": "1.0",
         "source": {
             "path": source.name,
             "format": source.suffix.casefold().lstrip("."),
             "sha256": sha256_file(source),
+            **({"worksheet": options} if options else {}),
         },
         **result,
     }
@@ -29,10 +31,15 @@ def profile(path: Path) -> dict[str, object]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data", required=True, type=Path)
+    parser.add_argument("--sheet", help="exact worksheet name; required for multiple sheets")
+    parser.add_argument("--excel-percent-scale", choices=["percent", "fraction"],
+                        help="read percentage-formatted Excel cells as 89.1 or 0.891 respectively")
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     try:
-        payload = profile(args.data)
+        if args.output.resolve() == args.data.resolve():
+            raise ValueError("choose a separate path for the profile")
+        payload = profile(args.data, sheet=args.sheet, excel_percent_scale=args.excel_percent_scale)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n",

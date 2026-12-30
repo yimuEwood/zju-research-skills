@@ -24,6 +24,21 @@ def _get_path(value: Any, dotted: str) -> tuple[bool, Any]:
     return True, current
 
 
+def contrast_format(field: str, value: Any, spec: str | None) -> str | None:
+    """Do not let display precision change the sign of a difference or interval endpoint."""
+    if (field not in {"estimate", "ci.lower", "ci.upper", "standard_error", "pair_difference_sd"}
+            and not field.endswith(".sd")) or not spec or type(value) not in (float, int) or value == 0:
+        return spec
+    fixed = re.fullmatch(r"([+ -]?)\.(\d{1,2})[fF]", spec)
+    if not fixed or float(format(value, spec)) != 0:
+        return spec
+    for digits in range(int(fixed[2]) + 1, 7):
+        precise = f"{fixed[1]}.{digits}f"
+        if float(format(value, precise)) != 0:
+            return precise
+    return fixed[1] + ".2e"
+
+
 def _display(value: Any, format_spec: str | None) -> str:
     if isinstance(value, dict) and set(value) >= {"operator", "value"}:
         rendered = _display(value["value"], format_spec)
@@ -93,6 +108,7 @@ def render(
                     format_spec = None
                 elif 0 < probability and shown == 0:
                     format_spec = ".2e"
+            format_spec = contrast_format(str(field), value, format_spec)
             rendered = _display(value, format_spec)
         except (ValueError, TypeError) as exc:
             issues.append({"token": token, "message": str(exc)})

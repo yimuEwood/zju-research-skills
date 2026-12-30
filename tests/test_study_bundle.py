@@ -41,12 +41,17 @@ class Demo(unittest.TestCase):
         cls.source = cls.root/"新数据"
         cli(TOOL, cls.root, "demo", "--init", "--output-dir", cls.source)
 
+    def test_both_demo_templates_follow_published_schemas(self):
+        for folder in (self.source, ROOT/"skills"/"zju-research-director"/"assets"/"paired"):
+            for skill, schema, f in [("scientific-writing", "research-document-source", "report"),
+                                     ("scientific-figure", "executable-figure", "figure-spec"),
+                                     ("paper2ppt", "deck-plan", "deck")]:
+                with self.subTest(source=str(folder), asset=f):
+                    schema_file = ROOT/"skills"/("zju-"+skill)/"references"/(schema+".schema.json")
+                    jsonschema.validate(read_json(folder/(f+".json")), read_json(schema_file))
+
     def test_companion_inputs_and_scipy_agree(self):
         self.assertEqual(len(list(self.source.iterdir())), 6)
-        for skill, schema, f in [("scientific-writing","research-document-source","report"),
-                                 ("scientific-figure","executable-figure","figure-spec")]:
-            schema_file = ROOT/"skills"/("zju-"+skill)/"references"/(schema+".schema.json")
-            jsonschema.validate(read_json(self.source/(f+".json")), read_json(schema_file))
         self.assertEqual(self.report["counts"]["experimental_units"], 10)
         self.assertEqual(self.report["counts"]["raw_rows"], 20)
         self.assertEqual(self.report["result"]["unit"], "个百分点")
@@ -140,6 +145,17 @@ class Demo(unittest.TestCase):
         self.assertFalse(FMT.render(tmpl, {"results":[row,row]})["valid"])
         row["p_value"] = {"operator":"<","value":0.0015}
         self.assertFalse(FMT.render("P = {{result:R:p_value}}", {"results":[row]})["valid"])
+
+    def test_interval_endpoints_never_lose_direction_at_display_precision(self):
+        for value, expected in [(0.00443, "+0.004"), (-0.00000014, "-1.40e-07"),
+                                (0.0, "+0.00"), (3.456, "+3.46")]:
+            row = {"result_id":"R", "status":"verified", "ci":{"lower":value}}
+            token = "{{result:R:ci.lower|+.2f}}"
+            displayed, uses = DOC.resolve_result_tokens(token, {"R":row})
+            self.assertEqual(displayed, expected)
+            self.assertEqual(displayed, format(value, uses[0]["format"]))
+            self.assertEqual(displayed, FMT.render(token, {"results":[row]})["text"])
+            self.assertEqual(displayed, PPT.resolve_result_tokens(token, {"R":row})[0])
 
     def test_read_back_actual_words_titles_cells_notes_and_rehearsal(self):
         report = AUDIT.audit(self.run1)

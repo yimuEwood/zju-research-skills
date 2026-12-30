@@ -11,7 +11,7 @@ description: 科研总控，按交付物组合文献检索、读文献、实验�
 
 1. 选模式。小任务用 fast，按 [单任务分流](references/fast-mode.md) 直接交专用技能。只要方案用 plan，需要动手用 execute，带旧项目用 resume，只检查用 audit。后四种才需要持续维护任务状态。
 2. 不知道具体入口时用 `python scripts/find_actions.py 组会` 或查询 [本地操作](references/local-actions.json)，可以重复 `--have` 标出已有输入。它只列候选和参数，不能把命令示例当成本次结果。结构化单项用 `scripts/route_fast_request.py`，遇到同名产物先分清是检索表还是综述表。
-3. 两组连续测量要同时交统计图、Word 和组会幻灯片时，读 [完整测量示例](references/study-bundle.md)，用 `scripts/run_study.py` 复算，配对示例加 `--example paired`。交付前或手工改过文件后用 `scripts/audit_study.py 目录名` 回读正文、表格和讲稿。其他多步任务读 [任务格式](references/mission-schema.yaml)、[能力清单](references/capability-registry.yaml) 和 [选路规则](references/routing-policy.md)。按交付物反推必要前置。每步列明要哪些输入、会生成什么、如何验收。孤立的草稿、清单或大纲都不能代替用户请求的文件。
+3. 两组连续测量要同时交统计图、Word 和组会幻灯片时，读 [完整测量示例](references/study-bundle.md)，用 `scripts/run_study.py` 复算，配对示例加 `--example paired`。只有一张测量表时按[测量表说明](references/import-measurements.md)用 `--data`、`--spec` 导入，先用 `--inspect` 核对单位和方向。交付前或手工改过文件后用 `scripts/audit_study.py 目录名` 回读正文、表格和讲稿。其他多步任务读 [任务格式](references/mission-schema.yaml)、[能力清单](references/capability-registry.yaml) 和 [选路规则](references/routing-policy.md)。按交付物反推必要前置。每步列明要哪些输入、会生成什么、如何验收。孤立的草稿、清单或大纲都不能代替用户请求的文件。
 4. 有旧项目先按 [续做规则](references/research-memory.md) 用 `scripts/build_research_brief.py` 读取决策、负面结果、已变条件和未解决问题。1.0 项目先用 `scripts/migrate_mission.py` 带明确时间戳迁移至 1.1。换数据或版本时按依赖重验，只重做会受影响的部分。
 5. 按 [授权范围](references/autonomy-levels.md) 确认边界，默认 L2。用 `scripts/plan_mission.py` 规划，`scripts/validate_mission.py` 复核。回复“继续”不能自动提升对外提交、账户、发布或专业判断的权限。
 6. 只执行已具备输入的步骤。将当前问题、原始材料位置、限制、输出和检查标准传给对应 `zju-*` 技能。需要工具时读 [执行器清单](references/executor-registry.yaml)，以 `scripts/resolve_executor.py` 匹配主机实际提供的脚本或工具。匹配成功不代表运行成功。未提供的工具不要假装可用。
