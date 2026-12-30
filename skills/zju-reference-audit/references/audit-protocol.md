@@ -35,3 +35,9 @@ A cached check outside the audit window is `stale`, not negative evidence. If th
 ## Zotero actions
 
 Recommend granular edits: update DOI; refresh metadata; merge exact duplicates after preserving attachments/notes; link preprint to published version; attach correction or retraction notice; or leave unchanged pending confirmation. Do not claim to have modified Zotero unless the action was actually performed.
+
+## 多库核验怎么读
+
+按 `field_evidence` 看每个字段的一致程度，`canonical_field_sources` 给出推荐值来自哪个库。例如 Crossref 有 DOI，PubMed 另给 PMID，就可以在题录里补上 PMID，但它仍然只经过一个来源核对。`verified_two_source` 表示至少两个库返回同一标识且没有检出的字段冲突，不表示每个字段都有两个独立来源，也不表示文章支持某个结论。
+
+完全没有精确命中时，先看是否有数据库失败。`search_incomplete` 要补查；`not_found` 也只表示本次查询范围内没有命中。遇到卷期、页码、文章号或作者顺序冲突时保留原值和来源，回到出版方页面或最终版 PDF 裁决。

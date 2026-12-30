@@ -81,7 +81,7 @@
         {
           "path": "skills/zju-literature-search/scripts/normalize_records.py",
           "kind": "normalizer",
-          "purpose": "Normalize JSON or JSONL records and deduplicate them with stable identifier and title-year fallbacks."
+          "purpose": "Combine bibliographic exports by consistent identifiers, retain disputed records and optionally export RIS."
         },
         {
           "path": "skills/zju-literature-search/scripts/assess_search_saturation.py",

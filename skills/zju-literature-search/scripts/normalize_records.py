@@ -53,9 +53,17 @@ def first(record: dict[str, Any], *keys: str) -> Any:
     return ""
 
 
+def values(record: dict[str, Any], key: str, extra: Any = "") -> list[str]:
+    entries = record.get(key) or []
+    if not isinstance(entries, list):
+        entries = [entries]
+    return sorted({text(v) for v in [*entries, extra] if text(v)})
+
+
 def canonicalize(record: dict[str, Any]) -> dict[str, Any]:
     doi = normalize_doi(first(record, "doi", "DOI"))
-    pmid = text(first(record, "pmid", "PMID"))
+    pmid = re.sub(r"^(?:pmid:\s*|https?://pubmed\.ncbi\.nlm\.nih\.gov/)", "", text(first(record,"pmid","PMID")), flags=re.I).rstrip("/")
+    pmcid = re.sub(r"^(?:pmcid:\s*|https?://(?:pmc\.ncbi\.nlm\.nih\.gov|www\.ncbi\.nlm\.nih\.gov/pmc)/articles/)", "", text(first(record,"pmcid","PMCID")), flags=re.I).rstrip("/").upper()
     title = text(first(record, "title", "Title"))
     year_raw = first(record, "year", "publication_year", "published")
     match = re.search(r"(?:19|20)\d{2}", text(year_raw))
@@ -68,6 +76,8 @@ def canonicalize(record: dict[str, Any]) -> dict[str, Any]:
         query_ids = [text(query_ids)] if text(query_ids) else []
     supplied_record_id = text(first(record, "record_id", "Record ID"))
     preserved_record_id = valid_record_id(supplied_record_id)
+    source_id = text(record.get("source_id"))
+    provider_id = text(record.get("provider") or "source") + ":" + source_id if source_id else ""
     return {
         "title": title,
         "authors": normalize_authors(first(record, "authors", "author")),
@@ -76,6 +86,15 @@ def canonicalize(record: dict[str, Any]) -> dict[str, Any]:
         "abstract": text(first(record, "abstract", "summary")),
         "doi": doi,
         "pmid": pmid,
+        "pmcid": pmcid,
+        "volume": text(first(record,"volume","VL")),
+        "issue": text(first(record,"issue","number","IS")),
+        "pages": text(first(record,"pages","page","pageInfo")),
+        "article_number": text(first(record,"article_number","article-number")),
+        "citation_keys": values(record, "citation_keys", record.get("citation_key")),
+        "provider_ids": values(record, "provider_ids", provider_id),
+        "record_type": text(first(record, "record_type", "entry_type")),
+        "import_origins": values(record, "import_origins"),
         "other_identifier": text(first(record, "other_identifier", "id", "arxiv_id")),
         "landing_url": text(first(record, "landing_url", "url", "URL")),
         "source_database": sorted(set(sources)),
@@ -92,6 +111,8 @@ def identity(record: dict[str, Any]) -> str:
         return f"doi:{record['doi']}"
     if record["pmid"]:
         return f"pmid:{record['pmid']}"
+    if record["pmcid"]:
+        return f"pmcid:{record['pmcid']}"
     if record["other_identifier"]:
         return f"other:{record['other_identifier'].casefold()}"
     title_key = normalize_title(record["title"])
@@ -110,7 +131,7 @@ def merge(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
     merged = dict(left)
     for key in (
         "source_database", "query_ids", "source_record_positions", "warnings",
-        "_record_id_candidates", "_invalid_record_ids",
+        "_record_id_candidates", "_invalid_record_ids", "citation_keys", "provider_ids", "import_origins",
     ):
         merged[key] = sorted(set(left.get(key, [])) | set(right.get(key, [])))
     for key, value in right.items():
@@ -147,10 +168,61 @@ def generated_record_id(identity_key: str, used: set[str]) -> str:
     return f"REC-{digest}-{suffix}"
 
 
+def _work_keys(rows: list[dict[str, Any]]) -> list[str]:
+    """Join strong aliases only if the entire connected component is unambiguous."""
+    parents = {}
+
+    def root(token):
+        parents.setdefault(token, token)
+        while parents[token] != token:
+            parents[token] = parents[parents[token]]
+            token = parents[token]
+        return token
+
+    namespaces = ("doi", "pmid", "pmcid")
+    links = []
+    for row in rows:
+        keys = [(kind, row[kind]) for kind in namespaces if row[kind]]
+        links.append(keys)
+        if not keys:
+            continue
+        anchor = root(keys[0])
+        for other in keys[1:]:
+            parents[root(other)] = anchor
+    components = {}
+    for key in parents:
+        group = components.setdefault(root(key), {})
+        group.setdefault(key[0], set()).add(key[1])
+    answer = []
+    weak_counts = {}
+    for keys, row in zip(links, rows):
+        if not keys:
+            key = identity(row)
+            if key.startswith("title-year-author:"):
+                row["warnings"].append("possible_duplicate_only: title/year/author are not stable IDs")
+                fingerprint = anonymous_fingerprint(row)
+                weak_counts[fingerprint] = weak_counts.get(fingerprint, 0) + 1
+                key = f"candidate:{fingerprint}:{weak_counts[fingerprint]}"
+        else:
+            group = components[root(keys[0])]
+            conflicts = sorted(k for k in group if len(group[k]) > 1)
+            if conflicts:
+                row["warnings"].append("identifier_conflict: " + ", ".join(conflicts))
+                # Keep distinct identifier signatures. In particular, do not assign
+                # a PMID-only record to one arbitrary DOI through a disputed bridge.
+                key = "conflict:" + json.dumps(keys, separators=(",", ":"))
+            else:
+                kind = next(k for k in namespaces if k in group)
+                key = f"{kind}:{next(iter(group[kind]))}"
+        answer.append(key)
+    return answer
+
+
 def deduplicate(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     found: dict[str, dict[str, Any]] = {}
     order: list[str] = []
     anonymous: list[dict[str, Any]] = []
+    rows = []
     for source_position, raw in enumerate(records, start=1):
         normalized = canonicalize(raw)
         normalized["source_record_positions"] = [source_position]
@@ -158,7 +230,8 @@ def deduplicate(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             f"invalid_record_id_not_preserved:{record_id}"
             for record_id in normalized.get("_invalid_record_ids", [])
         ]
-        key = identity(normalized)
+        rows.append(normalized)
+    for normalized, key in zip(rows, _work_keys(rows)):
         if not key:
             anonymous.append(normalized)
             continue
@@ -225,11 +298,12 @@ def deduplicate(records: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
             record["warnings"].append("record_id_generated_from_normalized_identity")
         if invalid_ids:
             record["warnings"] = sorted(set(record["warnings"]))
-        record["identifier_missing"] = not bool(record["doi"] or record["pmid"] or record["other_identifier"])
+        record["identifier_missing"] = not bool(record["doi"] or record["pmid"] or record["pmcid"] or record["other_identifier"])
         record["identity_missing"] = not bool(
             record["title"]
             or record["doi"]
             or record["pmid"]
+            or record["pmcid"]
             or record["other_identifier"]
             or record["landing_url"]
         )
@@ -299,16 +373,24 @@ def ris_record(tags: dict[str, list[str]]) -> dict[str, Any]:
         "journal": first_value(tags, "JO", "JF", "T2", "JA"),
         "abstract": " ".join(tags.get("AB", []) or tags.get("N2", [])),
         "doi": first_value(tags, "DO"),
+        "volume": first_value(tags, "VL"), "issue": first_value(tags, "IS"),
+        "pages": "-".join(v for v in (first_value(tags, "SP"), first_value(tags, "EP")) if v),
         "pmid": first_value(tags, "AN") if "pubmed" in first_value(tags, "DB").casefold() else "",
         "url": first_value(tags, "UR", "L1"),
         "source": first_value(tags, "DB") or "RIS import",
-        "other_identifier": first_value(tags, "ID"),
+        "citation_key": first_value(tags, "ID"),
+        "record_type": first_value(tags, "TY"),
         "import_format": "ris",
         "unmapped_tags": {key: value for key, value in tags.items() if key not in {
             "TY", "TI", "T1", "CT", "AU", "A1", "PY", "Y1", "DA", "JO", "JF", "T2", "JA",
-            "AB", "N2", "DO", "AN", "UR", "L1", "DB", "ID",
+            "AB", "N2", "DO", "AN", "UR", "L1", "DB", "ID", "VL", "IS", "SP", "EP",
         }},
     }
+    for note in tags.get("N1", []):
+        for name in ("pmid", "pmcid", "article_number", "other_identifier"):
+            prefix = name.upper() + ": "
+            if note.startswith(prefix) and not record.get(name):
+                record[name] = text(note[len(prefix):])
     return record
 
 
@@ -418,7 +500,7 @@ def parse_bibtex(content: str) -> list[dict[str, Any]]:
         fields = parse_bibtex_fields(raw_fields)
         authors = [text(item) for item in re.split(r"\s+and\s+", fields.get("author", ""), flags=re.I) if text(item)]
         mapped_keys = {
-            "title", "author", "year", "journal", "booktitle", "abstract", "doi", "pmid", "url", "eprint",
+            "title", "author", "year", "journal", "booktitle", "abstract", "doi", "pmid", "pmcid", "url", "eprint", "pages", "number", "volume",
         }
         records.append({
             "title": fields.get("title", ""),
@@ -428,8 +510,11 @@ def parse_bibtex(content: str) -> list[dict[str, Any]]:
             "abstract": fields.get("abstract", ""),
             "doi": fields.get("doi", ""),
             "pmid": fields.get("pmid", ""),
+            "pmcid": fields.get("pmcid", ""),
             "url": fields.get("url", ""),
-            "other_identifier": fields.get("eprint") or citation_key,
+            "other_identifier": fields.get("eprint", ""),
+            "volume": fields.get("volume",""), "issue": fields.get("number",""),
+            "pages": fields.get("pages","").replace("--", "-"),
             "source": "BibTeX import",
             "import_format": "bibtex",
             "citation_key": citation_key,
@@ -465,11 +550,13 @@ def parse_nbib(content: str) -> list[dict[str, Any]]:
                 "abstract": " ".join(current.get("AB", [])),
                 "doi": doi,
                 "pmid": first_value(current, "PMID"),
-                "other_identifier": first_value(current, "PMC"),
+                "pmcid": first_value(current, "PMC"),
+                "volume": first_value(current,"VI"), "issue": first_value(current,"IP"),
+                "pages": first_value(current,"PG"),
                 "source": first_value(current, "DB") or "PubMed NBIB import",
                 "import_format": "nbib",
                 "unmapped_tags": {key: value for key, value in current.items() if key not in {
-                    "TI", "FAU", "AU", "DP", "DEP", "JT", "TA", "AB", "AID", "LID", "PMID", "PMC", "DB",
+                    "TI", "FAU", "AU", "DP", "DEP", "JT", "TA", "AB", "AID", "LID", "PMID", "PMC", "DB", "VI", "IP", "PG",
                 }},
             })
             current = {}
@@ -479,12 +566,69 @@ def parse_nbib(content: str) -> list[dict[str, Any]]:
     return records
 
 
+def ris_export(records: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
+    """RIS carries exchange metadata. JSON remains the authoritative audit trail."""
+    types = {
+        "article": "JOUR", "journal article": "JOUR", "journal-article": "JOUR",
+        "inproceedings": "CPAPER", "proceedings-article": "CPAPER", "book": "BOOK",
+        "book-chapter": "CHAP", "incollection": "CHAP", "dissertation": "THES",
+        "phdthesis": "THES", "mastersthesis": "THES", "dataset": "DATA",
+        "report": "RPRT", "techreport": "RPRT", "posted-content": "UNPB",
+    }
+    lines = []
+    withheld = []
+    for row in records:
+        reasons = [w for w in row["warnings"] if w.startswith("identifier_conflict:")]
+        if row["identifier_missing"]:
+            reasons.append("identifier_missing")
+        if not row["title"]:
+            reasons.append("title_missing")
+        if row["verification_status"] == "source_conflict":
+            reasons.append("source_conflict")
+        if reasons:
+            withheld.append({"record_id": row["record_id"], "reasons": reasons})
+            continue
+        raw = row["record_type"]
+        kind = raw if re.fullmatch("[A-Z0-9]{2,5}", raw) else types.get(raw.casefold(), "GEN")
+        lines.extend([f"TY  - {kind}", f"ID  - {row['record_id']}", f"TI  - {row['title']}"])
+        lines.extend(f"AU  - {author}" for author in row["authors"])
+        for tag, field in (("PY", "year"), ("T2", "venue"), ("VL", "volume"), ("IS", "issue"),
+                           ("DO", "doi"), ("UR", "landing_url"), ("AB", "abstract")):
+            if row[field]:
+                lines.append(f"{tag}  - {row[field]}")
+        pages = row["pages"]
+        match = re.fullmatch(r"([A-Za-z]*\d+)\s*[-–—]\s*([A-Za-z]*\d+)", pages)
+        if match:
+            lines.extend([f"SP  - {match[1]}", f"EP  - {match[2]}"])
+        elif pages:
+            lines.append(f"SP  - {pages}")
+        for name in ("pmid", "pmcid", "article_number", "other_identifier"):
+            if row[name]:
+                lines.append(f"N1  - {name.upper()}: {row[name]}")
+        lines.append("ER  -")
+        lines.append("")
+    return "\n".join(lines), withheld
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--input", required=True, type=Path, action="append", help="Repeat to combine exports")
     parser.add_argument("--output", required=True, type=Path)
+    parser.add_argument("--ris-output", type=Path, help="Also export records without identity conflicts to RIS")
     args = parser.parse_args()
-    source_records = read_records(args.input)
+    if args.output.suffix.lower() not in (".json", ".jsonl"):
+        parser.error("use --output library.json or .jsonl; add --ris-output library.ris for exchange")
+    if args.ris_output and args.ris_output.suffix.lower() != ".ris":
+        parser.error("--ris-output requires a .ris path")
+    if any(p.resolve() == dest.resolve() for p in args.input for dest in (args.output, args.ris_output) if dest):
+        parser.error("choose separate paths for imports and outputs")
+    source_records = []
+    for number, path in enumerate(args.input, 1):
+        for position, row in enumerate(read_records(path), 1):
+            if not isinstance(row, dict):
+                parser.error(f"{path.name} record {position} is not an object")
+            row["import_origins"] = values(row, "import_origins", f"{number}:{path.name}#{position}")
+            source_records.append(row)
     records = deduplicate(source_records)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     if args.output.suffix.lower() == ".jsonl":
@@ -492,7 +636,13 @@ def main() -> int:
     else:
         body = json.dumps(records, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     args.output.write_text(body, encoding="utf-8")
-    print(json.dumps({"input_records": len(source_records), "output_records": len(records)}))
+    report = {"input_records": len(source_records), "output_records": len(records)}
+    if args.ris_output:
+        content, withheld = ris_export(records)
+        args.ris_output.parent.mkdir(parents=True, exist_ok=True)
+        args.ris_output.write_text(content, encoding="utf-8")
+        report.update(ris_exported=len(records) - len(withheld), withheld=withheld)
+    print(json.dumps(report))
     return 0
 
 

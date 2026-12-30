@@ -33,10 +33,23 @@ November 2026 additions also consult K-Dense paper-lookup and ARIS research-wiki
 at the newer commits recorded in provenance/sources.yaml. The citation-graph,
 prose-diagnostic, and research-brief implementations and their tests are original.
 
+December 2026 review: new MIT-licensed workflow references include
+Gabberflast/academic-pptx-skill, WenyuChiou/academic-writing-skills, and
+Adkid-Zephyr/anti-defensive-writing-Skill. The pinned Nature, K-Dense,
+PaperSpine, ARIS, Claude Scholar and Kiterlin reviews are documented in
+provenance/sources.yaml. The study data, implementations, tests and examples
+are independent work. No third-party slide template, artwork or manuscript
+is distributed.
+
 MIT notices for the newly consulted material:
 Copyright (c) 2026 Kiterlin
 Copyright (c) 2025 K-Dense Inc.
 Copyright (c) 2026 wanshuiyin
+Copyright (c) 2026 PaperSpine contributors
+Copyright (c) 2026 Gaorui Zhang
+Copyright (c) 2026 Gabberflast
+Copyright (c) 2026 Wenyu Chiou
+Copyright (c) 2026 Adkid-Zephyr
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

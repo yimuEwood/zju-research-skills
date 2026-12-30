@@ -1,5 +1,5 @@
 schema_version: "1.1"
-snapshot_date: "2026-11-10"
+snapshot_date: "2026-12-29"
 distillation_policy:
   - "Write original concise workflows; do not vendor complete upstream skills."
   - "Preserve attribution, pinned commits, and license boundaries."
@@ -8,6 +8,131 @@ distillation_policy:
   - "Do not adapt noncommercial or share-alike material into the Apache-2.0 bundle; record it as inspected-only."
 
 sources:
+  - id: nature-workflows-20261229
+    repository: "https://github.com/Yuan1z0825/nature-skills"
+    commit: "6e09c67fd12bb7e9daa1b30acaa1ce8c4f57c3fc"
+    license: "Apache-2.0"
+    stars_at_review: 58633
+    consulted_paths:
+      - "skills/nature-paper-card/references/evidence-and-provenance.md"
+      - "skills/nature-academic-search/SKILL.md"
+      - "skills/nature-paper-xray/SKILL.md"
+      - "skills/nature-experiment-log/SKILL.md"
+      - "skills/nature-statistics/SKILL.md"
+      - "skills/nature-figure/SKILL.md"
+      - "skills/nature-paper2ppt/SKILL.md"
+      - "skills/nature-writing/SKILL.md"
+      - "skills/nature-response/SKILL.md"
+      - "skills/nature-reviewer/SKILL.md"
+      - "skills/nature-proposal-writer/SKILL.md"
+      - "skills/nature-paper-to-patent/SKILL.md"
+      - "skills/nature-data/SKILL.md"
+      - "skills/nature-paper-to-patent/static/core/workflow.md"
+      - "skills/nature-data/static/core/workflow.md"
+      - "LICENSE"
+    adaptation: "来源和图号逐条对应、样本层级、先选证据再排幻灯片、稿件与回复联查。"
+    excluded: "不要求套用固定论文结构；不把图数、篇幅或模板匹配当质量。"
+
+  - id: anti-defensive-writing-20261229
+    repository: "https://github.com/Kiterlin/anti-defensive-writing"
+    commit: "f516147d017a3fe43ae99192cb89d8261b0c8679"
+    license: "MIT"
+    stars_at_review: 2838
+    consulted_paths:
+      - "SKILL.md"
+      - "LICENSE"
+    adaptation: "优先写有证据的判断，把限制放到真正受它影响的句子里。"
+    excluded: "润色不等于删除不确定性，更不能改变 P 值或负面结果。"
+
+  - id: kdense-workflows-20261229
+    repository: "https://github.com/K-Dense-AI/scientific-agent-skills"
+    commit: "cf1d86a151032053f89089b79f24642240b754cb"
+    license: "MIT"
+    stars_at_review: 62128
+    consulted_paths:
+      - "skills/paper-lookup/SKILL.md"
+      - "skills/statistical-analysis/SKILL.md"
+      - "skills/scientific-visualization/SKILL.md"
+      - "skills/hypothesis-generation/SKILL.md"
+      - "skills/literature-review/SKILL.md"
+      - "skills/database-lookup/references/pubchem.md"
+      - "LICENSE.md"
+    adaptation: "从标识符选数据库，保留核验字段；区分组内区间和组间差，写出竞争解释。"
+    excluded: "不由一次诊断检验自动挑模型，不凭名称相似认定样品。"
+
+  - id: paperspine-revision-20261229
+    repository: "https://github.com/WUBING2023/PaperSpine"
+    commit: "fc38fab29c0f744c601fa41a07bd665c8ca8b4be"
+    license: "MIT"
+    stars_at_review: 6739
+    consulted_paths:
+      - "src/scripts/supplement_evidence_index.py"
+      - "src/scripts/preserve_figure_revision.py"
+      - "LICENSE"
+    adaptation: "把补充材料与正文分开登记，修图后追踪受影响的判断。"
+    excluded: "不以图像外观替代原始数值，也不让整篇文稿无差别作废。"
+
+  - id: aris-bridges-20261229
+    repository: "https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep"
+    commit: "8233d9718d90f6a6a72c8e73a8776973c4fed56a"
+    license: "MIT"
+    stars_at_review: 21457
+    consulted_paths:
+      - "skills/research-wiki/SKILL.md"
+      - "skills/paper-claim-audit/SKILL.md"
+      - "skills/experiment-bridge/SKILL.md"
+      - "skills/paper-talk/SKILL.md"
+      - "LICENSE"
+    adaptation: "区分实验输入、结果、论断和报告，按真实依赖传播变化；讲稿独立估时。"
+    excluded: "不假设后台自动运行和外部账户，试讲估时不等于实际时长。"
+
+  - id: academic-pptx-20261229
+    repository: "https://github.com/Gabberflast/academic-pptx-skill"
+    commit: "9f2b703ffe8d1449851617665ab1ffb3516d54ac"
+    license: "MIT"
+    stars_at_review: 1967
+    consulted_paths:
+      - "SKILL.md"
+      - "slide_patterns.md"
+      - "content_guidelines.md"
+      - "LICENSE"
+    adaptation: "一页集中回答一个问题；看数字用表，看分布用图，材料出处跟页走。"
+    excluded: "不固定页数，不把单张截图宣称为可编辑数据图。"
+
+  - id: writing-zh-20261229
+    repository: "https://github.com/WenyuChiou/academic-writing-skills"
+    commit: "d3f0c66c780d24adb70b1aa1ebb660919fa89645"
+    license: "MIT"
+    stars_at_review: 875
+    consulted_paths:
+      - "skills/academic-writing-skills-zh-cn/SKILL.md"
+      - "skills/paper-review-zh-cn/SKILL.md"
+      - "LICENSE"
+    adaptation: "根据读者需要区分改语言、改论证和指出证据缺口。"
+    excluded: "不默认重写全文；改动的科学含义要单独说明。"
+
+  - id: scholar-reply-20261229
+    repository: "https://github.com/Galaxy-Dawn/claude-scholar"
+    commit: "74244bc3279ed5448d815dc1e4202499932b0419"
+    license: "MIT"
+    stars_at_review: 6262
+    consulted_paths:
+      - "skills/review-response/SKILL.md"
+      - "LICENSE"
+    adaptation: "一条长评可拆成多个可检查的请求，仍保留审稿人原句和稿件位置。"
+    excluded: "不把拟做的实验写成已完成，不合并不同审稿人各自的要求。"
+
+  - id: anti-defensive-zh-20261229
+    repository: "https://github.com/Adkid-Zephyr/anti-defensive-writing-Skill"
+    commit: "e65bd9d8bf8ed8b9af809e5aff8237d76370876d"
+    license: "MIT"
+    stars_at_review: 8610
+    consulted_paths:
+      - "skills/anti-defensive-writing/SKILL.md"
+      - "LICENSE"
+    adaptation: "先说可证明的事实；如实说明代价、先决条件和未知项。"
+    excluded: "不以减少特定词汇的比例衡量文章好坏。"
+
   - id: anti-defensive-writing-20261110
     repository: "https://github.com/Kiterlin/anti-defensive-writing"
     commit: "f516147d017a3fe43ae99192cb89d8261b0c8679"
@@ -174,26 +299,26 @@ zju_authoritative_sources:
     purpose: "Published text for institutional routing. Check later decisions and applicable rules before acting."
 
 targets:
-  zju-literature-search: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills, yorke-scientific-skills, auto-claude-code-research-in-sleep]
-  zju-fulltext-access: [nature-skills]
-  zju-reference-audit: [nature-skills, k-dense-scientific-agent-skills]
-  zju-paper-reader: [nature-skills, auto-claude-code-research-in-sleep]
-  zju-experiment-log: [nature-skills, auto-claude-code-research-in-sleep]
-  zju-statistics-audit: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills]
-  zju-scientific-writing: [nature-skills, k-dense-scientific-agent-skills, paperspine]
-  zju-literature-monitor: [nature-skills, auto-claude-code-research-in-sleep]
-  zju-evidence-synthesis: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills]
-  zju-hypothesis-design: [paperspine]
-  zju-scientific-figure: [nature-skills, k-dense-scientific-agent-skills]
-  zju-paper2ppt: [nature-skills]
-  zju-reviewer: [nature-skills, paperspine]
-  zju-review-response: [nature-skills]
-  zju-data-availability: [nature-skills]
-  zju-proposal-writer: [nature-skills, paperspine]
-  zju-paper-to-patent: [nature-skills]
-  zju-chemistry-databases: [k-dense-scientific-agent-skills, yorke-scientific-skills]
-  zju-research-integrity: [auto-claude-code-research-in-sleep, paperspine]
-  zju-research-director: [agent-skills-spec, agentic-awesome-skills, auto-claude-code-research-in-sleep, claude-scholar, paperspine]
+  zju-literature-search: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills, yorke-scientific-skills, auto-claude-code-research-in-sleep, nature-workflows-20261229, kdense-workflows-20261229]
+  zju-fulltext-access: [nature-skills, nature-workflows-20261229, paperspine-revision-20261229]
+  zju-reference-audit: [nature-skills, k-dense-scientific-agent-skills, nature-workflows-20261229, paperspine-revision-20261229, aris-bridges-20261229]
+  zju-paper-reader: [nature-skills, auto-claude-code-research-in-sleep, nature-workflows-20261229, paperspine-revision-20261229]
+  zju-experiment-log: [nature-skills, auto-claude-code-research-in-sleep, nature-workflows-20261229, aris-bridges-20261229]
+  zju-statistics-audit: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills, nature-workflows-20261229, kdense-workflows-20261229]
+  zju-scientific-writing: [nature-skills, k-dense-scientific-agent-skills, paperspine, nature-workflows-20261229, anti-defensive-writing-20261229, writing-zh-20261229, anti-defensive-zh-20261229]
+  zju-literature-monitor: [nature-skills, auto-claude-code-research-in-sleep, aris-bridges-20261229]
+  zju-evidence-synthesis: [nature-skills, k-dense-scientific-agent-skills, sciagent-skills, kdense-workflows-20261229]
+  zju-hypothesis-design: [paperspine, kdense-workflows-20261229]
+  zju-scientific-figure: [nature-skills, k-dense-scientific-agent-skills, nature-workflows-20261229, kdense-workflows-20261229, paperspine-revision-20261229]
+  zju-paper2ppt: [nature-skills, nature-workflows-20261229, aris-bridges-20261229, academic-pptx-20261229]
+  zju-reviewer: [nature-skills, paperspine, nature-workflows-20261229, anti-defensive-writing-20261229, writing-zh-20261229, scholar-reply-20261229]
+  zju-review-response: [nature-skills, nature-workflows-20261229, anti-defensive-writing-20261229, scholar-reply-20261229, anti-defensive-zh-20261229]
+  zju-data-availability: [nature-skills, nature-workflows-20261229]
+  zju-proposal-writer: [nature-skills, paperspine, nature-workflows-20261229, anti-defensive-writing-20261229, anti-defensive-zh-20261229]
+  zju-paper-to-patent: [nature-skills, nature-workflows-20261229]
+  zju-chemistry-databases: [k-dense-scientific-agent-skills, yorke-scientific-skills, kdense-workflows-20261229]
+  zju-research-integrity: [auto-claude-code-research-in-sleep, paperspine, paperspine-revision-20261229, aris-bridges-20261229]
+  zju-research-director: [agent-skills-spec, agentic-awesome-skills, auto-claude-code-research-in-sleep, claude-scholar, paperspine, aris-bridges-20261229]
   zju-omics-analysis: [k-dense-scientific-agent-skills, sciagent-skills]
   zju-materials-computation: [k-dense-scientific-agent-skills]
   zju-drug-discovery: [k-dense-scientific-agent-skills, sciagent-skills, yorke-scientific-skills]

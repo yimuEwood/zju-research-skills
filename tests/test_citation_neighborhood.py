@@ -180,7 +180,7 @@ class CitationNeighborhoodTests(unittest.TestCase):
                         payload["next"] = 1
                     return httpx.Response(200, json=payload)
             return httpx.Response(404)
-        with patch.dict(os.environ, {"ZJU_RESEARCH_LIVE_API": "1", "S2_API_KEY": "sentinel-secret"}):
+        with patch.object(os, "environ", {**os.environ, "ZJU_RESEARCH_LIVE_API": "1", "S2_API_KEY": "sentinel-secret"}):
             result = self.module.run(seeds=["10.5555/seed"], live=True, pages=2, page_size=2, transport=httpx.MockTransport(handler))
         self.assertEqual(len(result["edges"]), 2)
         self.assertTrue(result["execution"]["partial"])
@@ -242,7 +242,7 @@ class CitationNeighborhoodTests(unittest.TestCase):
         for kwargs in ({"pages": 4}, {"page_size": True}, {"mode": "unknown"}):
             with self.assertRaises(self.module.ProviderError):
                 self.module.run(seeds=["10.5555/seed"], snapshot=FIXTURE, **kwargs)
-        with patch.dict(os.environ, {}, clear=True), self.assertRaises(self.module.ProviderError):
+        with patch.object(os, "environ", {}), self.assertRaises(self.module.ProviderError):
             self.module.run(seeds=["10.5555/seed"], live=True)
 
     def test_recorded_live_roundtrip_and_seed_alias_do_not_repeat_graph_walk(self):
@@ -254,7 +254,7 @@ class CitationNeighborhoodTests(unittest.TestCase):
             if path.endswith("/" + A):
                 return httpx.Response(200, json=self.fixture["requests"][0]["response"])
             return httpx.Response(404)
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"ZJU_RESEARCH_LIVE_API": "1"}):
+        with tempfile.TemporaryDirectory() as directory, patch.object(os, "environ", {**os.environ, "ZJU_RESEARCH_LIVE_API": "1"}):
             snapshot = Path(directory) / "new.json"
             live = self.module.run(seeds=["10.5555/seed", A], live=True, page_size=2,
                                    transport=httpx.MockTransport(handler), record_snapshot=snapshot)

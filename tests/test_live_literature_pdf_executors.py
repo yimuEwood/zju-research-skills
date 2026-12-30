@@ -86,7 +86,7 @@ class LiveLiteraturePdfExecutorTests(unittest.TestCase):
         Draft202012Validator(file_schema).validate(result)
 
     def test_network_is_double_opt_in_and_pagination_is_bounded(self):
-        with patch.dict(os.environ, {}, clear=True):
+        with patch.object(os, "environ", {}):
             with self.assertRaisesRegex(self.providers.ProviderError, "ZJU_RESEARCH_LIVE_API"):
                 self.providers.search("numpy", ["crossref"], live=True)
         with self.assertRaisesRegex(self.providers.ProviderError, "pages must be"):
@@ -98,7 +98,7 @@ class LiveLiteraturePdfExecutorTests(unittest.TestCase):
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"status": "ok", "message": {}}, request=request)
 
-        with patch.dict(os.environ, {"ZJU_RESEARCH_LIVE_API": "1"}):
+        with patch.object(os, "environ", {**os.environ, "ZJU_RESEARCH_LIVE_API": "1"}):
             result = self.providers.search(
                 "bounded test",
                 ["crossref"],
@@ -130,7 +130,7 @@ class LiveLiteraturePdfExecutorTests(unittest.TestCase):
             }
             return httpx.Response(200, json=payload, request=request)
 
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"ZJU_RESEARCH_LIVE_API": "1"}):
+        with tempfile.TemporaryDirectory() as directory, patch.object(os, "environ", {**os.environ, "ZJU_RESEARCH_LIVE_API": "1"}):
             transport = httpx.MockTransport(handler)
             first = self.providers.search(DOI, ["crossref"], page_size=1, live=True, cache_dir=Path(directory), transport=transport)
             second = self.providers.search(DOI, ["crossref"], page_size=1, live=True, cache_dir=Path(directory), transport=transport)
@@ -184,7 +184,7 @@ class LiveLiteraturePdfExecutorTests(unittest.TestCase):
         def handler(request: httpx.Request) -> httpx.Response:
             return httpx.Response(200, json={"request": {"query": DOI}}, request=request)
 
-        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"ZJU_RESEARCH_LIVE_API": "1"}):
+        with tempfile.TemporaryDirectory() as directory, patch.object(os, "environ", {**os.environ, "ZJU_RESEARCH_LIVE_API": "1"}):
             with self.assertRaisesRegex(self.fulltext.FullTextError, "lacks hitCount"):
                 self.fulltext.fetch_open_fulltext(
                     doi=DOI,

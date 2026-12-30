@@ -13,7 +13,7 @@ description: 找论文、改检索式、追踪引文或合并文献导出。Use 
 2. 广泛检索时，优先搭配一个综合索引和一个专业库。生医用 MeSH 加自由词；化学确认结构和同义名；材料补工艺、性能及失效词；农业补物种学名和生产环境。记录各库实际语法、筛选范围、query ID、检索日期和失败页。方案与证据表见 `references/search-protocol.md`，外部记录处理见 `references/untrusted-content.md`。
 3. 查 Crossref、OpenAlex、Europe PMC 或 PubMed，用 `scripts/query_providers.py`。离线重放指定 `--snapshot-dir`；实时请求需进程变量 `ZJU_RESEARCH_LIVE_API=1` 和 `--live`，可用 `--record-snapshot-dir` 保存快照。输出见 `references/provider-search-output.schema.json`。退出码 5 表示部分失败，保留已查结果；2/3/4 分别检查配置、返回内容、网络。不要把重放当成本次实时检索。
 4. 从一篇论文往外找，读 `references/citation-neighborhood.md`，用 `scripts/citation_neighborhood.py`。边方向始终为引用者 → 被引者。向后找方法来源，向前找复现、更正和边界条件。题名或引用量不能代替纳入判断。
-5. 合并 JSON(L)、CSV、TSV、RIS、BibTeX 或 NBIB，用 `python scripts/normalize_records.py --input records.ris --output normalized.jsonl`。按 DOI-first、PMID 等稳定标识去重；只有题名、年份和作者时标为候选，不合并相互矛盾的稳定 ID。保留每个来源和原始记录位置。
+5. 合并 JSON(L)、CSV、TSV、RIS、BibTeX 或 NBIB，用 `python scripts/normalize_records.py --input a.ris --input b.bib --output library.json --ris-output library.ris`。按 DOI-first、PMID、PMCID 等标识去重；题名、年份和作者相同只算候选。核对 JSON 中的来源、冲突与导出时暂留的条目；只需合并时省略 `--ris-output`。
 6. 要改检索式，读 `references/strategy-comparison.md`，用 `scripts/compare_search_strategies.py` 核对固定种子集的漏检与新增。要决定是否收尾，按 `references/discovery-closure.md` 用 `scripts/assess_search_saturation.py` 看各轮新增合格文献、反例和未覆盖概念。两者回答的问题不同。
 
 ## Incomplete-Input Fallback

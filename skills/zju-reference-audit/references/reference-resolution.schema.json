@@ -6,7 +6,8 @@
   "required": ["schema_version", "identifier", "status", "matched_sources", "canonical", "field_evidence", "provider_search"],
   "properties": {
     "schema_version": {"const": "1.0"},
-    "status": {"enum": ["verified_two_source", "single_source_only", "not_found", "source_conflict"]},
+    "status": {"enum": ["verified_two_source", "single_source_only", "not_found", "source_conflict", "search_incomplete"]},
+    "canonical_field_sources": {"type":"object","additionalProperties":{"type":"string"}},
     "matched_sources": {"type": "array", "items": {"type": "string"}},
     "canonical": {"type": ["object", "null"]},
     "field_evidence": {"type": "array"}

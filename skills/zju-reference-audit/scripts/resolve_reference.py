@@ -30,7 +30,7 @@ OUTPUT_SCHEMA: dict[str, Any] = {
     "required": ["schema_version", "identifier", "status", "matched_sources", "canonical", "field_evidence", "provider_search"],
     "properties": {
         "schema_version": {"const": SCHEMA_VERSION},
-        "status": {"enum": ["verified_two_source", "single_source_only", "not_found", "source_conflict"]},
+        "status": {"enum": ["verified_two_source", "single_source_only", "not_found", "source_conflict", "search_incomplete"]},
         "matched_sources": {"type": "array", "items": {"type": "string"}},
         "canonical": {"type": ["object", "null"]},
         "field_evidence": {"type": "array"},
@@ -48,9 +48,12 @@ def normalize_doi(value: Any) -> str:
     raw = " ".join(str(value or "").split()).casefold()
     for prefix in ("https://doi.org/", "http://doi.org/", "doi:"):
         if raw.startswith(prefix):
-            raw = raw[len(prefix) :]
+            raw = raw[len(prefix) :].strip()
             break
-    return raw.rstrip(".,;)")
+    raw = raw.rstrip(".,;")
+    while raw.endswith(")") and raw.count(")") > raw.count("("):
+        raw = raw[:-1].rstrip(".,;")
+    return raw
 
 
 def normalize_text(value: Any) -> str:
@@ -129,12 +132,12 @@ def resolve_reference(
     identifier = {"doi": normalize_doi(doi), "pmid": " ".join(str(pmid or "").split())}
     if sum(bool(value) for value in identifier.values()) != 1:
         raise ResolutionError("invalid_identifier", "supply exactly one of DOI or PMID")
-    if identifier["doi"] and not identifier["doi"].startswith("10."):
-        raise ResolutionError("invalid_identifier", "DOI must begin with 10.")
+    if identifier["doi"] and not re.fullmatch(r"10\.\d{4,9}/\S+", identifier["doi"]):
+        raise ResolutionError("invalid_identifier", "expected a complete DOI, e.g. 10.1000/example")
     if identifier["pmid"] and not PMID_RE.fullmatch(identifier["pmid"]):
         raise ResolutionError("invalid_identifier", "PMID must contain digits only")
-    selected = providers or list(PROVIDERS)
-    query = identifier["doi"] or identifier["pmid"]
+    selected = providers if providers is not None else (["pubmed", "europepmc"] if identifier["pmid"] else list(PROVIDERS))
+    query = identifier["doi"] or ("PMID:" + identifier["pmid"])
     provider_result = search(
         query,
         selected,
@@ -149,27 +152,41 @@ def resolve_reference(
         if _matched(record, identifier) and record["provider"] not in matches_by_provider:
             matches_by_provider[record["provider"]] = record
     matches = [matches_by_provider[name] for name in selected if name in matches_by_provider]
-    fields = ["doi", "pmid", "pmcid", "title", "authors", "year", "venue"]
+    fields = ["doi", "pmid", "pmcid", "title", "authors", "year", "venue", "volume", "issue", "pages", "article_number"]
     evidence = [_field_evidence(matches, field) for field in fields]
     conflicts = [row["field"] for row in evidence if row["status"] == "source_conflict"]
+    field_sources = {}
     if not matches:
-        status, canonical = "not_found", None
+        status = "search_incomplete" if provider_result["failures"] else "not_found"
+        canonical = None
     else:
         # Preserve a primary registry value while exposing every disagreement.
         priority = {"crossref": 0, "pubmed": 1, "europepmc": 2, "openalex": 3}
         canonical = min(matches, key=lambda item: priority.get(item["provider"], 99)).copy()
+        canonical["source_database"] = [item["provider"] for item in matches]
+        for field in fields:
+            if canonical.get(field) not in ("", None, []):
+                field_sources[field] = canonical["provider"]
+            elif field not in conflicts:
+                donor = next((r for r in sorted(matches, key=lambda x: priority.get(x["provider"], 99))
+                              if r.get(field) not in ("", None, [])), None)
+                if donor is not None:
+                    canonical[field] = donor[field]
+                    field_sources[field] = donor["provider"]
         if conflicts:
             status = "source_conflict"
         elif len(matches) >= 2:
             status = "verified_two_source"
         else:
             status = "single_source_only"
+        canonical["verification_status"] = status
     return {
         "schema_version": SCHEMA_VERSION,
         "identifier": identifier,
         "status": status,
         "matched_sources": [record["provider"] for record in matches],
         "canonical": canonical,
+        "canonical_field_sources": field_sources,
         "field_evidence": evidence,
         "conflicting_fields": conflicts,
         "provider_search": {
@@ -179,7 +196,7 @@ def resolve_reference(
             "records_examined": len(provider_result["records"]),
             "exact_identifier_matches": len(matches),
         },
-        "human_confirmation_required": status in {"not_found", "single_source_only", "source_conflict"},
+        "human_confirmation_required": status != "verified_two_source" or bool(provider_result["failures"]),
     }
 
 
@@ -188,7 +205,7 @@ def main() -> int:
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--doi")
     group.add_argument("--pmid")
-    parser.add_argument("--providers", default=",".join(PROVIDERS))
+    parser.add_argument("--providers", help="comma-separated providers; PMID defaults to PubMed and Europe PMC")
     parser.add_argument("--snapshot-dir", type=Path)
     parser.add_argument("--cache-dir", type=Path)
     parser.add_argument("--live", action="store_true")
@@ -201,7 +218,7 @@ def main() -> int:
     try:
         if args.output is None:
             raise ResolutionError("missing_output", "--output is required")
-        selected = [item.strip().casefold() for item in args.providers.split(",") if item.strip()]
+        selected = [item.strip().casefold() for item in args.providers.split(",") if item.strip()] if args.providers is not None else None
         result = resolve_reference(
             doi=args.doi or "", pmid=args.pmid or "", providers=selected,
             live=args.live, snapshot_dir=args.snapshot_dir, cache_dir=args.cache_dir,
@@ -209,7 +226,7 @@ def main() -> int:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps({"ok": True, "output": str(args.output), "status": result["status"]}, ensure_ascii=False))
-        return 0 if result["status"] == "verified_two_source" else 5
+        return 0 if not result["human_confirmation_required"] else 5
     except ResolutionError as exc:
         print(json.dumps({"ok": False, "error": {"code": exc.code, "message": str(exc)}}, ensure_ascii=False), file=sys.stderr)
         return 2

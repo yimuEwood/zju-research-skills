@@ -25,7 +25,10 @@ def normalized(value: Any) -> str:
 
 
 def doi(value: Any) -> str:
-    return DOI_PREFIX.sub("", clean(value)).casefold().rstrip(".,;)")
+    identifier = DOI_PREFIX.sub("", clean(value)).casefold().rstrip(".,;")
+    while identifier.endswith(")") and identifier.count(")") > identifier.count("("):
+        identifier = identifier[:-1].rstrip(".,;")
+    return identifier
 
 
 def authors(value: Any) -> list[str]:
@@ -61,6 +64,9 @@ def audit(item: dict[str, Any], index: int) -> dict[str, Any]:
     submitted = item.get("submitted", {})
     canonical = item.get("canonical", {})
     fields = ["doi", "title", "authors", "year", "venue", "volume", "issue", "pages"]
+    for key in ("pmid", "pmcid", "article_number"):
+        if submitted.get(key) or (key == "article_number" and canonical.get(key)):
+            fields.append(key)
     comparisons = [compare_field(field, submitted.get(field), canonical.get(field)) for field in fields]
     return {
         "audit_id": item.get("audit_id") or f"REF-{index:04d}",
