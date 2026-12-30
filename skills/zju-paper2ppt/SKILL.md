@@ -12,7 +12,7 @@ description: 把论文、实验数据或已有讲稿做成适合组会、答辩�
 1. 用已有信息确定听众、场合、时间、语种和材料范围。默认中文、16:9，优先采用用户模板。三分钟的同学组会可以只讲一个比较。答辩要留出问题背景和关键对照。仅当缺失信息改变讲法才追问。
 2. 从听众听完要能回答的问题排页。方法、材料、综述等选线看 [报告结构](references/deck-spec.md)。结果页把最有用的发现写进标题，图或表让人能自己核对。首段讲清对象和对照，收尾留一个能讨论的问题。别把论文目录逐节搬上来。
 3. 列出页码、图号、原始数据或用户材料的出处。只有摘要时标清范围，需要全文时转 `$zju-fulltext-access`；没有来源的完整报告只出逐页蓝图，缺口写 `SOURCE_REQUIRED`。不要把假设、作者解释或讲者推断改成实测结论。
-4. 一页解决一个问题。原图看 [选图与裁切](references/figure-workflow.md)，保留坐标、图例、比例尺和面板对应关系。用户想改数字时用 [原生表格与数据图](references/editable-evidence.md)，不要把表格转成图片。不同单位优先同表分行；不同时间间距不能用等距折线。
+4. 一页解决一个问题。PDF 先用 `scripts/locate_figures.py` 看图注和候选框；按 [选图与裁切](references/figure-workflow.md) 确认后用 `scripts/extract_figure_assets.py` 提取，保留坐标、图例、比例尺和面板对应关系。用户想改数字时用 [原生表格与数据图](references/editable-evidence.md)，不要把表格转成图片。不同单位优先同表分行；不同时间间距不能用等距折线。
 5. 每页写口语化讲稿：从哪儿看、看见什么、条件怎样影响判断、下一页为什么值得看。不要把备注写成“此处解释结果”这样的写作指令。术语首次出现时说明缩写。理论报告另做公式取舍表（equation-selection table），标出原式位置、变量单位、假设、推导作用与时间。
 6. 先扣讨论时间，再分配每页秒数。报告前用 `python scripts/rehearse_talk.py --plan deck.json --output 排练.md` 定位超时页。若标题或讲稿含结果字段，排练和生成演示稿要使用同一份 `--registry`；默认中文每分钟 220 字、英文 130 词、每页停 2 秒，可按试讲调 `--cpm --wpm --pause`。不把字数估算当成实测。
 7. 无指定模板、资料齐全时按 [计划格式](references/deck-plan.schema.json) 生成。`python scripts/validate_deck_plan.py deck.json`，通过后 `python scripts/build_presentation.py --plan deck.json --output talk.pptx`。使用核准数值令牌另加 `--registry result-registry.json`。复杂公式、动画、原模板修改另用兼容的演示工具。

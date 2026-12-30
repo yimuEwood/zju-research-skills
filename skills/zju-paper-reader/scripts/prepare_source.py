@@ -275,7 +275,7 @@ def _collect_mentions(
     pages: list[dict[str, Any]], pattern: re.Pattern[str], kind: str
 ) -> list[dict[str, Any]]:
     mentions: list[dict[str, Any]] = []
-    seen: set[tuple[int, str, str]] = set()
+    seen: set[tuple[int, str, str, int]] = set()
     for page in pages:
         text_blocks = [block for block in page.get("layout_blocks", []) if block.get("type") == "text"]
         if not text_blocks:
@@ -285,16 +285,15 @@ def _collect_mentions(
                 for match in pattern.finditer(line):
                     label = match.group(1).upper()
                     block_id = str(block.get("block_id") or "page-text")
-                    key = (page["page_number"], block_id, label)
+                    key = (page["page_number"], block_id, label, line_number)
                     if key in seen:
                         continue
                     seen.add(key)
-                    compact = re.sub(r"\s+", " ", line).strip().casefold()
-                    caption_prefixes = {
-                        "figure": ("fig", "figure", "\u56fe"),
-                        "table": ("table", "\u8868"),
-                        "equation": ("eq", "equation", "\u516c\u5f0f"),
-                    }
+                    initial = line[:match.start()].strip().casefold()
+                    rest = line[match.end():].lstrip()
+                    prose = re.match(r"(?:shows?|showed|illustrates?|presents?|displays?|depicts?|reports?|is|was)\b"
+                                     r"|(?:显示|中|所示|说明|可见|表明|展示|给出|为|是)",rest,re.I)
+                    likely_caption = initial in {"", "supplementary", "extended data", "附"} and not prose
                     mentions.append(
                         {
                             "mention_id": f"{kind}-{len(mentions) + 1:03d}",
@@ -303,7 +302,7 @@ def _collect_mentions(
                             "page_number": page["page_number"],
                             "block_id": block_id,
                             "bbox_points": block.get("bbox_points"),
-                            "role": "caption_candidate" if compact.startswith(caption_prefixes[kind]) else "cross_reference",
+                            "role": "caption_candidate" if likely_caption else "cross_reference",
                             "anchor": f"[p. {page['page_number']}, block {block_id}, line {line_number}]",
                             "excerpt": _excerpt(line),
                         }

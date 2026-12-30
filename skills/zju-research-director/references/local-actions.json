@@ -227,6 +227,24 @@
       "example": "--query 'optical films' --providers crossref --live --output works.json"
     },
     {
+      "key": "locate",
+      "label": "预览论文原图",
+      "tags": "PDF 图注 找图 图号 选图 候选图框 组会配图",
+      "skill": "zju-paper2ppt",
+      "script": "locate_figures.py",
+      "output": "figure_candidates",
+      "example": "--pdf paper.pdf --pages 2,4-6 --output-dir preview"
+    },
+    {
+      "key": "crop",
+      "label": "提取已选论文图",
+      "tags": "裁图 裁切 PDF 图片 图号 原图 提取",
+      "skill": "zju-paper2ppt",
+      "script": "extract_figure_assets.py",
+      "output": "figure_assets",
+      "example": "--pdf paper.pdf --selections selected.json --output-dir assets"
+    },
+    {
       "key": "pdf",
       "label": "解析论文",
       "tags": "PDF TXT 原文 页码 阅读",

@@ -35,6 +35,7 @@
     "document_generation",
     "presentation",
     "paper_figure_extraction",
+    "figure_candidates",
     "presentation_audit",
     "citation_library",
     "chemistry_lookup",
@@ -388,6 +389,19 @@
       },
       "invocation_hint": "trace_changes.py --previous old.json --current new.json --output review.json. Trace changed bytes and altered dependency links to affected outputs, results and claims.",
       "output_adapter": "native:downstream_change_report_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.paper2ppt.locate_figures",
+      "kind": "script",
+      "capabilities": ["figure_candidates"],
+      "platforms": ["any"],
+      "accepts": ["local_pdf"],
+      "produces": ["figure_candidates"],
+      "priority": 110,
+      "availability_probe": {"type": "inventory_key", "key": "script.zju.paper2ppt.locate_figures"},
+      "invocation_hint": "locate_figures.py --pdf paper.pdf --pages 2,4-6 --output-dir preview. Check the rectangles, labels and source pages visually before extraction.",
+      "output_adapter": "native:figure_candidates_v1",
       "license_status": "project-owned-apache-2.0"
     },
     {

@@ -73,6 +73,7 @@
               "properties": {
                 "figure_id": {"type": "string", "minLength": 1},
                 "path": {"type": "string", "minLength": 1},
+                "manifest": {"type": "string", "minLength": 1},
                 "source_anchor": {"type": "string", "minLength": 1},
                 "caption": {"type": "string", "minLength": 1},
                 "alt_text": {"type": "string"}

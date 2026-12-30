@@ -798,11 +798,13 @@
         "deck_plan",
         "slide_source_map",
         "render_qa_report",
+        "figure_candidates",
         "figure_assets",
         "presentation_geometry_report",
         "talk_run_sheet"
       ],
       "fast_required_input_groups_by_output": {
+        "figure_candidates": [["local_pdf"]],
         "figure_assets": [
           [
             "local_pdf"
@@ -835,6 +837,11 @@
           "path": "skills/zju-paper2ppt/scripts/build_presentation.py",
           "kind": "executor",
           "purpose": "Build a real 16:9 source-grounded PPTX with visible sources, speaker notes, result bindings, and a hash-verified artifact manifest."
+        },
+        {
+          "path": "skills/zju-paper2ppt/scripts/locate_figures.py",
+          "kind": "extractor",
+          "purpose": "Locate possible figure captions, inspect matching visual objects and prepare unconfirmed page selections."
         },
         {
           "path": "skills/zju-paper2ppt/scripts/extract_figure_assets.py",

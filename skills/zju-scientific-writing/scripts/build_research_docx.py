@@ -302,6 +302,20 @@ def check_figure_source(figure: dict, base: Path, digest: str, registry_path: Pa
         return {"binding": "manual_source_anchor"}
     path = (base / str(figure["manifest"])).resolve()
     data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if isinstance(data,dict) and data.get("bundle_type") == "pdf-figure-assets":
+        assets = [item for item in data["assets"] if item.get("figure_id") == figure["figure_id"]]
+        if len(assets) != 1 or assets[0].get("sha256") != digest:
+            raise ValueError("PDF selection ID or image bytes differ from the crop manifest")
+        crop = assets[0]
+        if not data.get("source_sha256") or crop.get("source_sha256") != data["source_sha256"]:
+            raise ValueError("PDF source differs from crop manifest")
+        if "source_anchor" in figure and figure["source_anchor"] != crop["source_anchor"]:
+            raise ValueError("PDF page or figure reference differs from the crop source_anchor")
+        return {"binding":"matched_pdf_crop","manifest_sha256":sha256_file(path),
+                "source_pdf":crop["source_pdf"],"source_sha256":data["source_sha256"],
+                "page":crop["page"],"page_rotation":crop["page_rotation"],
+                "rendered_rect":crop["rendered_rect"],"crop_context_review":"required",
+                "reader_caption_anchors":crop.get("reader_caption_anchors",[]),"edge_check":crop.get("edge_check",{})}
     if not isinstance(data, dict) or data.get("figure_id") != figure["figure_id"]:
         raise ValueError("figure_id differs from figure manifest")
     matched = [row for row in data.get("exports", []) if row.get("sha256") == digest]
