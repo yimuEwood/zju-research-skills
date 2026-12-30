@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Materials Computation"
-  short_description: "Inspect structures and materials workflows"
-  default_prompt: "Use $zju-materials-computation to validate this structure and prepare a reproducible materials analysis."
+  display_name: "检查材料结构"
+  short_description: "读入 POSCAR、CIF 或晶胞 JSON，检查晶格、占位、密度和过近接触，标出需要复核的原始行"
+  default_prompt: "请用 $zju-materials-computation 核对晶胞和位点，指出最近一对距离如何得到，列出计算前仍需确认的条件。"

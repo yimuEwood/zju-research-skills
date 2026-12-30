@@ -1,32 +1,13 @@
 ---
 name: zju-omics-analysis
-description: Validate and screen bulk transcriptomic or other feature-by-sample count matrices, sample metadata, differential signals, and reproducible omics handoffs. Use for CSV/TSV count matrices, library-size and sample-QC checks, exploratory PCA, two-group differential screening, batch or subject metadata audits, and routing to DESeq2, edgeR, limma, Scanpy, or domain specialists. Do not use its lightweight screen as a substitute for a preregistered production differential-expression model.
+description: 核对组学原始计数矩阵和样本信息表，检查样本对齐、批次、实验单位、配对与重复测量。适用于整理已有质控材料和解释探索性图表，不把探索性结果当作验证。
 ---
 
-# ZJU Omics Analysis
+# 组学数据质控
 
-Produce an auditable omics intake and exploratory screen without upgrading it into confirmatory evidence.
+先说清哪些样本能对上，哪些问题会改变结论。输入是已有的计数表和样本表；文件名不能代替分组依据。
 
-## Workflow
-
-1. Identify assay, organism, feature namespace, matrix scale, experimental unit, group, batch, subject, pairing, and repeated-measure structure. Keep missing design facts explicit.
-2. For a feature-by-sample raw-count matrix and sample sheet, run:
-
-   `python scripts/omics_screen.py --matrix counts.csv --samples samples.csv --output omics-screen.json`
-
-   Read `references/input-contract.md` before adapting another assay or matrix orientation.
-3. Inspect source hashes, sample alignment, count validity, library sizes, retained features, PCA variance, group separation, batch warnings, and differential-screen limitations.
-4. Treat the bundled Welch screen on log-CPM as exploratory triage only. Route paired, repeated, blocked, count-model, single-cell, multi-omic, pathway, or compositional analyses to the named external executor in `references/executor-routing.md`.
-5. Pass feature identifiers, transformations, design columns, excluded samples/features, software versions, hashes, and unresolved design issues to `$zju-statistics-audit` and `$zju-scientific-figure`.
-
-## Required boundaries
-
-- Never infer sample groups from filenames or reorder mismatched samples silently.
-- Never describe PCA separation or an unadjusted screen as biological validation.
-- Preserve raw counts; do not overwrite the source matrix.
-- Require species and identifier namespace before enrichment or pathway interpretation.
-- Reject negative, non-finite, duplicated, or non-integer raw counts and unsupported experimental designs.
-
-## Output
-
-Return `omics-screen.json`, a concise QC interpretation, the supported next executor, and all blocking design questions. Label every bundled differential result `exploratory_screen`.
+1. 对照 [输入约定](references/input-contract.md)，确认矩阵方向、数据尺度、物种、特征标识、样本编号和批次。重复编号、负数、非整数或缺失的原始计数逐项列出，不覆盖原文件。
+2. 结合 `scripts/omics_screen.py` 的 `omics-screen.json` 解释样本顺序、库大小、保留条目、PCA 以及设计警告。独立样本数与技术读数分开报告。若批次与分组完全重合，指出单靠这批数据无法分清两者。
+3. 轻量筛查标记为 `exploratory_screen`。PCA 分开不等于组间差异已经得到验证。涉及配对、受试者重复或其他未支持的设计，参考 [适用范围](references/executor-routing.md)，说明需要专业人员确认的设计信息。
+4. 留下来源哈希、样本和特征的去留理由、软件版本、未决问题。需要复核统计口径或已给图表时，交给 `$zju-statistics-audit` 或 `$zju-scientific-figure`。

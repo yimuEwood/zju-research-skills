@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 
 
-VERSION = "1.0"
+VERSION = "1.1"
 AVOGADRO = 6.02214076e23
 ANGSTROM3_TO_CM3 = 1e-24
 ATOMIC_WEIGHTS = {
@@ -65,7 +65,99 @@ def _from_pymatgen(path: Path) -> tuple[dict, str]:
     }, f"pymatgen-{version}"
 
 
-def _load(path: Path) -> tuple[dict, str]:
+ELEMENTS = frozenset("""
+H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr
+Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu
+Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg
+Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og
+""".split())
+
+
+def _static_poscar(path: Path) -> tuple[dict, str]:
+    """Read an explicit-species static cell. See references/structure-contract.md."""
+    lines = path.read_text(encoding="utf-8-sig").splitlines()
+
+    def tokens(n: int) -> list[str]:
+        if n > len(lines) or not (values := lines[n - 1].split("!")[0].split("#")[0].split()):
+            raise StructureInputError(f"POSCAR: missing field at line {n}")
+        return values
+
+    def numbers(values, n):
+        try:
+            array = np.array([float(v.replace("D", "E").replace("d", "e")) for v in values])
+        except ValueError as exc:
+            raise StructureInputError(f"POSCAR: invalid number at line {n}") from exc
+        if not np.isfinite(array).all():
+            raise StructureInputError(f"POSCAR: non-finite number at line {n}")
+        return array
+
+    scale = numbers(tokens(2), 2)
+    axes = [tokens(n) for n in (3, 4, 5)]
+    if not all(len(row) == 3 for row in axes):
+        raise StructureInputError("POSCAR: expected three components on lines 3–5")
+    cell = np.array([numbers(row, n) for n, row in enumerate(axes, 3)])
+    if len(scale) == 1 and scale[0] < 0:
+        volume = abs(float(np.linalg.det(cell)))
+        if not math.isfinite(volume) or volume == 0:
+            raise StructureInputError("POSCAR: singular or invalid cell for target volume")
+        scale = np.array([(-scale[0] / volume) ** (1 / 3)])
+    if len(scale) not in (1, 3) or not (scale > 0).all():
+        raise StructureInputError("POSCAR: use one nonzero scale or three positive axis scales")
+    cell *= scale
+    if not np.isfinite(cell).all() or not math.isfinite(float(np.linalg.det(cell))):
+        raise StructureInputError("POSCAR: invalid scaled lattice")
+
+    symbols = tokens(6)
+    if any(symbol not in ELEMENTS for symbol in symbols):
+        raise StructureInputError("POSCAR: need explicit element symbols at line 6; do not guess from a title or POTCAR")
+    counts = tokens(7)
+    if len(symbols) != len(counts) or not all(s.isdecimal() and len(s) <= 6 for s in counts):
+        raise StructureInputError("POSCAR: expected one integer count per species at line 7")
+    amounts = list(map(int, counts))
+    if min(amounts) < 1 or sum(amounts) > 1000:
+        raise StructureInputError("POSCAR: positive counts and at most 1000 sites required")
+    selective = tokens(8)[0].lower() in {"s", "selective"}
+    mode_line = 9 if selective else 8
+    mode = tokens(mode_line)[0].lower()
+    if mode not in ("d", "direct", "c", "cartesian", "k", "kartesian"):
+        raise StructureInputError(f"POSCAR: specify Direct or Cartesian at line {mode_line}")
+    cartesian = not mode.startswith("d")
+    positions, flags = [], []
+    for n in range(mode_line + 1, mode_line + 1 + sum(amounts)):
+        row = tokens(n)
+        if len(row) != (6 if selective else 3):
+            raise StructureInputError(f"POSCAR: expected xyz{' and three T/F flags' if selective else ''} at line {n}")
+        positions.append(numbers(row[:3], n))
+        if selective:
+            if any(value.upper() not in {"T", "F"} for value in row[3:]):
+                raise StructureInputError(f"POSCAR: invalid selective dynamics flags at line {n}")
+            flags.append([v.upper() == "T" for v in row[3:]])
+    if any(line.strip() for line in lines[mode_line + len(positions):]):
+        raise StructureInputError("POSCAR: unexpected trailing rows; separate extra positions, velocities or restart data")
+    fractional = np.asarray(positions)
+    if cartesian:
+        try:
+            fractional = np.linalg.solve(cell.T, (fractional * scale).T).T
+        except np.linalg.LinAlgError as exc:
+            raise StructureInputError("POSCAR: singular cell, cannot interpret Cartesian positions") from exc
+    elements = [symbol for symbol, count in zip(symbols, amounts) for _ in range(count)]
+    return {
+        "structure_id": path.stem,
+        "lattice_angstrom": cell,
+        "sites": [{"element": symbol, "fractional": pos} for symbol, pos in zip(elements, fractional)],
+        "poscar": {
+            "species_basis": "file_header_only_not_checked_against_POTCAR",
+            "position_mode": "Cartesian" if cartesian else "Direct",
+            "first_position_line": mode_line + 1,
+            "selective_dynamics": flags if selective else None,
+            "applied_xyz_scale": np.broadcast_to(scale, (3,)).tolist(),
+        },
+    }, "native-static-poscar"
+
+
+def _load(path: Path, *, use_pymatgen: bool = False) -> tuple[dict, str]:
+    if use_pymatgen:
+        return _from_pymatgen(path)
     if path.suffix.lower() == ".json":
         try:
             value = json.loads(path.read_text(encoding="utf-8"))
@@ -74,6 +166,9 @@ def _load(path: Path) -> tuple[dict, str]:
         if not isinstance(value, dict):
             raise StructureInputError("structure JSON must be an object")
         return value, "native-json"
+    if (path.name.upper() in {"POSCAR", "CONTCAR"} or
+            path.suffix.lower() in {".vasp", ".poscar", ".contcar"}):
+        return _static_poscar(path)
     return _from_pymatgen(path)
 
 
@@ -100,8 +195,8 @@ def _formula(composition: dict[str, float]) -> str:
 
 def _minimum_image_distance(
     delta: np.ndarray, lattice: np.ndarray, *, exclude_origin: bool
-) -> float:
-    """Return the exact nearest-image distance for a well-conditioned 3D cell.
+) -> tuple[float, np.ndarray]:
+    """Return the distance and selected image for a well-conditioned 3D cell.
 
     Fractional coordinates may be outside [0, 1).  A first local search gives
     an upper bound; the smallest lattice singular value then gives a finite
@@ -117,7 +212,9 @@ def _minimum_image_distance(
         translation = base + np.asarray(offset, dtype=int)
         if exclude_origin and np.all(translation == 0):
             continue
-        best = min(best, float(np.linalg.norm((delta + translation) @ lattice)))
+        distance = float(np.linalg.norm((delta + translation) @ lattice))
+        if distance < best:
+            best, image = distance, translation
     if not math.isfinite(best):
         raise StructureInputError("could not establish a periodic-distance bound")
     radius = best / sigma_min + 1e-12
@@ -132,12 +229,14 @@ def _minimum_image_distance(
         translation = np.asarray(translation_tuple, dtype=int)
         if exclude_origin and np.all(translation == 0):
             continue
-        best = min(best, float(np.linalg.norm((delta + translation) @ lattice)))
-    return best
+        distance = float(np.linalg.norm((delta + translation) @ lattice))
+        if distance < best:
+            best, image = distance, translation
+    return best, image
 
 
-def analyze(path: Path) -> dict:
-    raw, parser = _load(path)
+def analyze(path: Path, *, use_pymatgen: bool = False) -> dict:
+    raw, parser = _load(path, use_pymatgen=use_pymatgen)
     try:
         lattice = np.asarray(raw["lattice_angstrom"], dtype=float)
         sites = list(raw["sites"])
@@ -147,7 +246,7 @@ def analyze(path: Path) -> dict:
         raise StructureInputError("lattice_angstrom must be a finite 3x3 matrix")
     determinant = float(np.linalg.det(lattice))
     volume = abs(determinant)
-    if volume < 1e-6:
+    if not math.isfinite(volume) or volume < 1e-6:
         raise StructureInputError("lattice is singular or has negligible volume")
     if not sites or len(sites) > 1000:
         raise StructureInputError("sites must contain between 1 and 1000 entries")
@@ -163,7 +262,7 @@ def analyze(path: Path) -> dict:
             occupancy = float(site.get("occupancy", 1.0))
         except (KeyError, TypeError, ValueError) as exc:
             raise StructureInputError(f"invalid site at index {index}") from exc
-        if element not in ATOMIC_WEIGHTS and not element.isalpha():
+        if element not in ELEMENTS:
             raise StructureInputError(f"invalid element token at site {index}: {element}")
         if coordinate.shape != (3,) or not np.isfinite(coordinate).all():
             raise StructureInputError(f"site {index} fractional coordinate must contain three finite numbers")
@@ -172,7 +271,7 @@ def analyze(path: Path) -> dict:
         partial = partial or occupancy < 1.0
         composition[element] = composition.get(element, 0.0) + occupancy
         wrapped = np.mod(coordinate, 1.0)
-        wrapped[np.isclose(wrapped, 1.0, atol=1e-10)] = 0.0
+        wrapped[np.isclose(wrapped, 1.0, rtol=0, atol=1e-10)] = 0.0
         site_entries.append({
             "source_index": index,
             "element": element,
@@ -212,10 +311,14 @@ def analyze(path: Path) -> dict:
     for i, first in enumerate(geometric_sites):
         for j in range(i, len(geometric_sites)):
             delta = geometric_sites[j]["fractional"] - first["fractional"]
-            candidate = _minimum_image_distance(delta, lattice, exclude_origin=i == j)
+            candidate, image = _minimum_image_distance(delta, lattice, exclude_origin=i == j)
             if candidate < minimum:
                 minimum = candidate
-                minimum_pair = [first["source_indices"][0], geometric_sites[j]["source_indices"][0]]
+                groups = [first["source_indices"], geometric_sites[j]["source_indices"]]
+                minimum_pair = [indices[0] for indices in groups]
+                selected_image = image.tolist()
+                vector = ((delta + image) @ lattice).round(12).tolist()
+                coordinates = [first["fractional"].tolist(), geometric_sites[j]["fractional"].tolist()]
     if minimum < 0.5:
         warnings.append("minimum periodic distance is below 0.5 angstrom; inspect duplicate or implausible sites")
 
@@ -233,6 +336,7 @@ def analyze(path: Path) -> dict:
         "schema_version": "1.0",
         "executor": {"name": "analyze_structure", "version": VERSION, "parser": parser},
         "source": {"path": str(path), "sha256": _sha256(path)},
+        **({"poscar": raw["poscar"]} if parser == "native-static-poscar" else {}),
         "structure_id": str(raw.get("structure_id") or path.stem),
         "cell": {
             "lattice_angstrom": lattice.tolist(),
@@ -251,6 +355,10 @@ def analyze(path: Path) -> dict:
         "periodic_distance_check": {
             "minimum_distance_angstrom": round(minimum, 10),
             "site_indices": minimum_pair,
+            "source_index_groups": groups,
+            "wrapped_fractional": coordinates,
+            "shift_of_second_wrapped_site": selected_image,
+            "displacement_angstrom": vector,
             "search_images": "adaptive exact integer-lattice enumeration",
         },
         "warnings": warnings,
@@ -260,13 +368,16 @@ def analyze(path: Path) -> dict:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", required=True)
+    parser.add_argument("--input", required=True, help="Structure JSON, static POSCAR/CONTCAR, .vasp, or CIF")
+    parser.add_argument("--pymatgen", action="store_true", help="Request pymatgen explicitly, e.g. for extended VASP files")
     parser.add_argument("--output", required=True)
     args = parser.parse_args(argv)
     try:
-        result = analyze(Path(args.input))
+        if Path(args.input).resolve() == Path(args.output).resolve():
+            raise StructureInputError("choose a separate file for the analysis")
+        result = analyze(Path(args.input), use_pymatgen=args.pymatgen)
         Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    except (OSError, StructureInputError) as exc:
+    except (OSError, UnicodeError, StructureInputError) as exc:
         print(json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False), file=sys.stderr)
         return 2
     return 0

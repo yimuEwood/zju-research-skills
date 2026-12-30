@@ -155,7 +155,7 @@ def _runtime_report() -> dict:
     return {
         "valid": all(group["satisfied"] for group in groups),
         "groups": groups,
-        "optional_not_managed": ["pymatgen for CIF/POSCAR input"],
+        "optional_not_managed": ["pymatgen for CIF or extended POSCAR input; static POSCAR needs only NumPy"],
     }
 
 

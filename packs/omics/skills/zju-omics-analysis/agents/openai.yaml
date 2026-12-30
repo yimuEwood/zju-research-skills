@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Omics Analysis"
-  short_description: "Audit and screen reproducible omics datasets"
-  default_prompt: "Use $zju-omics-analysis to validate this omics dataset and build a traceable analysis handoff."
+  display_name: "组学数据质控"
+  short_description: "核对样本表和计数矩阵，区分独立样本、重复测量和批次，标明探索性结果的解释范围"
+  default_prompt: "请用 $zju-omics-analysis 检查矩阵与样本表是否匹配，说明哪些设计信息缺失，哪些描述可以写进质控报告。"

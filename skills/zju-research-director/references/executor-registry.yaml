@@ -617,11 +617,11 @@
       "kind": "script",
       "capabilities": ["materials_computation"],
       "platforms": ["any"],
-      "accepts": ["structure_json"],
+      "accepts": ["structure_json", "poscar"],
       "produces": ["structure_analysis"],
       "priority": 100,
       "availability_probe": {"type": "inventory_key", "key": "script.pack.materials.analyze_structure"},
-      "invocation_hint": "Invoke the optional materials pack for deterministic geometry and composition checks; do not infer thermodynamic stability or electronic properties from its output.",
+      "invocation_hint": "Analyze structure JSON or explicit-species static POSCAR using NumPy. For extended formats use the optional pymatgen provider. Geometry does not establish stability.",
       "output_adapter": "native:materials_structure_report_v1",
       "license_status": "project-owned-apache-2.0"
     },
@@ -634,7 +634,7 @@
       "produces": ["structure_analysis"],
       "priority": 95,
       "availability_probe": {"type": "inventory_key", "key": "script.pack.materials.analyze_structure.pymatgen"},
-      "invocation_hint": "Invoke the optional materials parser only when the host inventory confirms pymatgen; otherwise convert to the native structure JSON contract or return a dependency gap.",
+      "invocation_hint": "Use --pymatgen only when the inventory confirms pymatgen. Otherwise request a structure JSON or static POSCAR export.",
       "output_adapter": "native:materials_structure_report_v1",
       "license_status": "project-owned-apache-2.0-plus-optional-upstream-mit"
     },

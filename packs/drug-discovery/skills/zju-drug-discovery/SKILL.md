@@ -1,32 +1,13 @@
 ---
 name: zju-drug-discovery
-description: Assemble and audit target, compound, assay, potency, selectivity, safety, tractability, disease, and translational evidence for early drug-discovery decisions. Use for PubChem, ChEMBL, Open Targets, assay exports, target–compound evidence matrices, hit or lead triage, source-aware candidate ranking, missing-evidence analysis, and experiment prioritization. Do not use heuristic rankings as efficacy, safety, clinical, regulatory, or investment conclusions.
+description: 整理已有靶点和化合物证据，核对 PubChem、ChEMBL、Open Targets 标识符、测定终点、单位、来源、排除理由及排序敏感性。适合前期文献和数据库记录核查，不能据此认定药效或安全性。
 ---
 
-# ZJU Drug Discovery
+# 药物研究证据整理
 
-Integrate target and compound evidence without collapsing identity, assay context, uncertainty, and safety into an unexplained score.
+先问这张表要支持哪个判断。只要查身份或文献出处时，不必给候选项打分。
 
-## Workflow
-
-1. Establish disease context, target or phenotype strategy, modality, development stage, decision, assay hierarchy, molecule identity, salt/stereochemistry, and hard exclusions.
-2. Resolve live identifiers through `$zju-chemistry-databases` and the routes in `references/database-routing.md`. Preserve database record IDs, endpoints, access dates, assay conditions, units, and species.
-3. Normalize one candidate record per target–compound pair using `references/candidate-contract.md`. Never pool unlike endpoints or incomparable assay conditions.
-4. For an auditable early-stage screen, run:
-
-   `python scripts/prioritize_candidates.py --input candidates.json --output candidate-priority.json`
-
-5. Inspect lane coverage, hard exclusions, score components, source IDs, leave-one-lane-out rank ranges, and unresolved identity or assay conflicts. Use the ranking to choose follow-up evidence, not to declare a winner.
-6. Route discriminating experiments through `$zju-hypothesis-design`; register quantitative results with `$zju-statistics-audit`; preserve negative and toxicity findings.
-
-## Boundaries
-
-- Do not compare potency without endpoint, unit, assay format, target construct, species, and uncertainty.
-- Do not merge stereoisomers, salts, tautomers, modalities, or targets by name alone.
-- Treat safety flags and failed experiments as first-class evidence.
-- Require medicinal chemistry, DMPK, toxicology, clinical, and regulatory experts for decisions in their domains.
-- Do not expose restricted structures or confidential programs to public services.
-
-## Output
-
-Return a source-linked candidate matrix, deterministic heuristic ranking, sensitivity range, exclusions, missing-evidence plan, and the next discriminating experiment. Label the ranking `decision_support_not_validation`.
+1. 按 [数据库记录](references/database-routing.md) 和 `$zju-chemistry-databases` 核对结构、盐型、立体化学、靶点、版本和访问日期。同名不同物不合并，不向公开服务提交保密结构。
+2. 对照 [候选记录约定](references/candidate-contract.md)，把每条数据对应到原始记录。终点、单位、物种、实验条件或不确定性不同，先分列再解释。保留阴性结果和安全性提示。
+3. 复核 `scripts/prioritize_candidates.py` 生成的 `candidate-priority.json` 时，先列排除原因，再核对来源覆盖和去掉一类证据后名次的变化。缺失证据不等同于阴性证据。
+4. 给出可追溯的对照表、排序变化范围、互相冲突或仍缺的证据。标记 `decision_support_not_validation`，分数只说明当前规则下的证据排序。药理、毒理、临床与监管问题分别交由相应专业人员判断。

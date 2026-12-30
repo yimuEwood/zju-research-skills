@@ -70,6 +70,7 @@ class ExecutorRoutingTests(unittest.TestCase):
                 "document_generation",
                 "presentation",
                 "paper_figure_extraction",
+                "figure_candidates",
                 "presentation_audit",
                 "citation_library",
                 "chemistry_lookup",
@@ -274,6 +275,15 @@ class ExecutorRoutingTests(unittest.TestCase):
                 )
                 self.assertEqual(result["selected"][0]["provider_id"], provider_id)
                 self.assertFalse(result["execution_performed"])
+
+    def test_materials_poscar_reaches_native_provider_without_pymatgen(self):
+        provider = "script.pack.materials.analyze_structure"
+        native = self.resolver.resolve_executors(
+            self.registry,
+            {"platform": "codex", "available": [provider]},
+            [{"capability": "materials_computation", "accepts": ["poscar"], "produces": ["structure_analysis"]}],
+        )
+        self.assertEqual(native["selected"][0]["provider_id"], provider)
 
     def test_materials_cif_requires_the_pymatgen_inventory_key(self):
         native_only = self.resolver.resolve_executors(
