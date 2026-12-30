@@ -51,6 +51,14 @@
           ],
           "dependency_cycle": [],
           "independent_claims": 1,
+          "feature_closure": {
+            "C1": [
+              "F1"
+            ],
+            "C2": [
+              "F1"
+            ]
+          },
           "findings": [
             {
               "field": "claims[C2].feature_ids",
@@ -58,7 +66,7 @@
             }
           ]
         },
-        "surface": "{\"claim_order\": [\"C1\", \"C2\"], \"dependency_cycle\": [], \"findings\": [{\"field\": \"claims[C2].feature_ids\", \"message\": \"dependent claim must add a limiting feature\"}], \"independent_claims\": 1, \"oracle_id\": \"patent_claim_dependency_support_v1\", \"valid\": false}",
+        "surface": "{\"claim_order\": [\"C1\", \"C2\"], \"dependency_cycle\": [], \"feature_closure\": {\"C1\": [\"F1\"], \"C2\": [\"F1\"]}, \"findings\": [{\"field\": \"claims[C2].feature_ids\", \"message\": \"dependent claim must add a limiting feature\"}], \"independent_claims\": 1, \"oracle_id\": \"patent_claim_dependency_support_v1\", \"valid\": false}",
         "exception": null
       },
       "test": {
@@ -73,12 +81,21 @@
           ],
           "dependency_cycle": [],
           "independent_claims": 1,
+          "feature_closure": {
+            "C1": [
+              "F1"
+            ],
+            "C2": [
+              "F1",
+              "F2"
+            ]
+          },
           "findings": []
         },
-        "surface": "{\"claim_order\": [\"C1\", \"C2\"], \"dependency_cycle\": [], \"findings\": [], \"independent_claims\": 1, \"oracle_id\": \"patent_claim_dependency_support_v1\", \"valid\": true}",
+        "surface": "{\"claim_order\": [\"C1\", \"C2\"], \"dependency_cycle\": [], \"feature_closure\": {\"C1\": [\"F1\"], \"C2\": [\"F1\", \"F2\"]}, \"findings\": [], \"independent_claims\": 1, \"oracle_id\": \"patent_claim_dependency_support_v1\", \"valid\": true}",
         "exception": null
       }
     },
-    "second_sha256": "374a33f5b211c2fbc117b9b211345e3287357a56c4394f73fe05b07fe5a7044c"
+    "second_sha256": "8eb99ac24d34c1009dcc692115dc5f021153251997ea45f2eaa53db72542bf26"
   }
 }

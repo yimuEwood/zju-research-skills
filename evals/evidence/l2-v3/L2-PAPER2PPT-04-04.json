@@ -27,10 +27,10 @@
         "accepted": false,
         "observed": "rejected",
         "details": {},
-        "surface": "ValueError: deck plan is invalid: [{'severity': 'error', 'field': 'slides[1].source_anchors', 'message': 'required field missing'}]",
+        "surface": "ValueError: deck plan is invalid: [{'severity': 'error', 'field': 'slides[1].source_anchors', 'message': 'supply a list of nonempty source labels'}]",
         "exception": {
           "type": "ValueError",
-          "message": "deck plan is invalid: [{'severity': 'error', 'field': 'slides[1].source_anchors', 'message': 'required field missing'}]"
+          "message": "deck plan is invalid: [{'severity': 'error', 'field': 'slides[1].source_anchors', 'message': 'supply a list of nonempty source labels'}]"
         }
       },
       "test": {
@@ -50,6 +50,6 @@
         "exception": null
       }
     },
-    "second_sha256": "376aa70029c25d59cda9ff6381d0800e4a25f0699d7c6d82da60658c247759f8"
+    "second_sha256": "192fb9f7b70ca1e15aa2ebac795056bfed36b78e6a932ef942c262f105b8cf5f"
   }
 }

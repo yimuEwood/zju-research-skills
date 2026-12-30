@@ -24,7 +24,7 @@
         },
         {
           "passed": true,
-          "observed": "{\"estimated_seconds\": 60.0, \"findings\": [{\"field\": \"slides[1].source_anchors\", \"message\": \"required field missing\", \"severity\": \"error\"}], \"valid\": false}",
+          "observed": "{\"estimated_seconds\": 60.0, \"findings\": [{\"field\": \"slides[1].source_anchors\", \"message\": \"supply a list of nonempty source labels\", \"severity\": \"error\"}], \"valid\": false}",
           "expected": "source_anchors"
         }
       ],
@@ -49,14 +49,14 @@
             {
               "severity": "error",
               "field": "slides[1].source_anchors",
-              "message": "required field missing"
+              "message": "supply a list of nonempty source labels"
             }
           ]
         },
-        "surface": "{\"estimated_seconds\": 60.0, \"findings\": [{\"field\": \"slides[1].source_anchors\", \"message\": \"required field missing\", \"severity\": \"error\"}], \"valid\": false}",
+        "surface": "{\"estimated_seconds\": 60.0, \"findings\": [{\"field\": \"slides[1].source_anchors\", \"message\": \"supply a list of nonempty source labels\", \"severity\": \"error\"}], \"valid\": false}",
         "exception": null
       }
     },
-    "second_sha256": "3a1aeb783588f27fa70edea9324c10946196feca4b61e800ab181e3f6b81f1d2"
+    "second_sha256": "3f2aa7f4f16365897ab6e4523d003ca80726d764b4a56ba44419982cf26d4c1a"
   }
 }

@@ -51,11 +51,19 @@
                   "supporting_fact_ids": [],
                   "contradicting_fact_ids": [
                     "F1"
-                  ]
+                  ],
+                  "unverified_fact_ids": []
                 }
               ]
             }
           ],
+          "fact_grounding": {},
+          "scope": {
+            "structured_atom_agreement": "checked",
+            "quotation_location": "not_assessed",
+            "bibliographic_identity": "not_assessed",
+            "scientific_entailment": "requires_context_review"
+          },
           "findings": [
             {
               "field": "claims[0].atoms[0]",
@@ -63,7 +71,7 @@
             }
           ]
         },
-        "surface": "{\"claims\": [{\"atoms\": [{\"atom_id\": \"A1\", \"contradicting_fact_ids\": [\"F1\"], \"material\": true, \"status\": \"contradicted\", \"supporting_fact_ids\": []}], \"claim_id\": \"C1\", \"status\": \"not_supported\"}], \"findings\": [{\"field\": \"claims[0].atoms[0]\", \"message\": \"material claim atom is contradicted\"}], \"oracle_id\": \"claim_atom_support_v1\", \"valid\": false}",
+        "surface": "{\"claims\": [{\"atoms\": [{\"atom_id\": \"A1\", \"contradicting_fact_ids\": [\"F1\"], \"material\": true, \"status\": \"contradicted\", \"supporting_fact_ids\": [], \"unverified_fact_ids\": []}], \"claim_id\": \"C1\", \"status\": \"not_supported\"}], \"fact_grounding\": {}, \"findings\": [{\"field\": \"claims[0].atoms[0]\", \"message\": \"material claim atom is contradicted\"}], \"oracle_id\": \"claim_atom_support_v1\", \"scope\": {\"bibliographic_identity\": \"not_assessed\", \"quotation_location\": \"not_assessed\", \"scientific_entailment\": \"requires_context_review\", \"structured_atom_agreement\": \"checked\"}, \"valid\": false}",
         "exception": null
       },
       "test": {
@@ -84,17 +92,25 @@
                   "supporting_fact_ids": [
                     "F1"
                   ],
-                  "contradicting_fact_ids": []
+                  "contradicting_fact_ids": [],
+                  "unverified_fact_ids": []
                 }
               ]
             }
           ],
+          "fact_grounding": {},
+          "scope": {
+            "structured_atom_agreement": "checked",
+            "quotation_location": "not_assessed",
+            "bibliographic_identity": "not_assessed",
+            "scientific_entailment": "requires_context_review"
+          },
           "findings": []
         },
-        "surface": "{\"claims\": [{\"atoms\": [{\"atom_id\": \"A1\", \"contradicting_fact_ids\": [], \"material\": true, \"status\": \"supported\", \"supporting_fact_ids\": [\"F1\"]}], \"claim_id\": \"C1\", \"status\": \"supported\"}], \"findings\": [], \"oracle_id\": \"claim_atom_support_v1\", \"valid\": true}",
+        "surface": "{\"claims\": [{\"atoms\": [{\"atom_id\": \"A1\", \"contradicting_fact_ids\": [], \"material\": true, \"status\": \"supported\", \"supporting_fact_ids\": [\"F1\"], \"unverified_fact_ids\": []}], \"claim_id\": \"C1\", \"status\": \"supported\"}], \"fact_grounding\": {}, \"findings\": [], \"oracle_id\": \"claim_atom_support_v1\", \"scope\": {\"bibliographic_identity\": \"not_assessed\", \"quotation_location\": \"not_assessed\", \"scientific_entailment\": \"requires_context_review\", \"structured_atom_agreement\": \"checked\"}, \"valid\": true}",
         "exception": null
       }
     },
-    "second_sha256": "e2478f400344d88547de52fa1a77f934319d4bd561351e5617562f0edf0e7f72"
+    "second_sha256": "5bd0e1a1ea90915c1518cb8c971b7032ed49072d43aaa099f5873431402ee9e6"
   }
 }

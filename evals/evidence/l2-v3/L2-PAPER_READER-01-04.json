@@ -57,6 +57,7 @@
               "version": "utf-8"
             },
             "text_normalization": "UTF-8, LF newlines, trailing whitespace removed",
+            "section_units": "line",
             "ocr_threshold_characters": null
           },
           "page_count": 1,
@@ -86,7 +87,15 @@
               "text": "# Methods\nFigure 1."
             }
           ],
-          "detected_sections": [],
+          "detected_sections": [
+            {
+              "section_id": "section-001",
+              "heading": "Methods",
+              "page_start": 1,
+              "page_end": 1,
+              "anchor": "[p. 1, line 1]"
+            }
+          ],
           "inventories": {
             "figures": [
               {
@@ -96,7 +105,7 @@
                 "page_number": 1,
                 "block_id": "page-0001-block-0001",
                 "bbox_points": null,
-                "role": "caption_candidate",
+                "role": "cross_reference",
                 "anchor": "[p. 1, block page-0001-block-0001, line 2]",
                 "excerpt": "Figure 1."
               }
@@ -115,7 +124,7 @@
             "text_page_coverage_ratio": 1.0,
             "usable_page_coverage_ratio": 1.0,
             "total_characters": 19,
-            "sections_detected": 0,
+            "sections_detected": 1,
             "figure_mentions": 1,
             "table_mentions": 0,
             "equation_mentions": 0,
@@ -125,10 +134,10 @@
             "layout_blocks": 1
           }
         },
-        "surface": "{\"bundle_type\": \"reader-source-bundle\", \"coverage\": {\"equation_mentions\": 0, \"figure_mentions\": 1, \"formula_candidates\": 0, \"layout_blocks\": 1, \"pages_needing_ocr\": 0, \"pages_total\": 1, \"pages_with_text\": 1, \"pages_without_text\": 0, \"sections_detected\": 0, \"table_mentions\": 0, \"text_page_coverage_ratio\": 1.0, \"total_characters\": 19, \"usable_page_coverage_ratio\": 1.0, \"vector_drawings\": 0, \"visual_objects\": 0}, \"detected_sections\": [], \"extraction\": {\"ocr_threshold_characters\": null, \"parser\": {\"name\": \"plain-text\", \"version\": \"utf-8\"}, \"text_normalization\": \"UTF-8, LF newlines, trailing whitespace removed\"}, \"inventories\": {\"equations\": [], \"figures\": [{\"anchor\": \"[p. 1, block page-0001-block-0001, line 2]\", \"bbox_points\": null, \"block_id\": \"page-0001-block-0001\", \"excerpt\": \"Figure 1.\", \"label\": \"1\", \"mention_id\": \"figure-001\", \"page_id\": \"page-0001\", \"page_number\": 1, \"role\": \"caption_candidate\"}], \"formula_candidates\": [], \"tables\": [], \"visual_objects\": []}, \"ocr_required_pages\": [], \"page_count\": 1, \"pages\": [{\"anchor\": \"[p. 1]\", \"char_count\": 19, \"embedded_image_count\": 0, \"height_points\": null, \"layout_blocks\": [{\"anchor\": \"[p. 1, block page-0001-block-0001]\", \"bbox_points\": null, \"block_id\": \"page-0001-block-0001\", \"char_count\": 19, \"line_count\": 2, \"styles\": [], \"text\": \"# Methods\\nFigure 1.\", \"type\": \"text\"}], \"line_count\": 2, \"page_id\": \"page-0001\", \"page_number\": 1, \"text\": \"# Methods\\nFigure 1.\", \"vector_drawing_count\": 0, \"width_points\": null}], \"schema_version\": \"1.1\", \"source\": {\"byte_count\": 22, \"filename\": \"source.md\", \"format\": \"markdown\", \"mime_type\": \"text/markdown\", \"sha256\": \"51ea7764be0ab1f5706f84c2713009103366e057c2a9b3237911dc2c2a37aecd\"}}",
+        "surface": "{\"bundle_type\": \"reader-source-bundle\", \"coverage\": {\"equation_mentions\": 0, \"figure_mentions\": 1, \"formula_candidates\": 0, \"layout_blocks\": 1, \"pages_needing_ocr\": 0, \"pages_total\": 1, \"pages_with_text\": 1, \"pages_without_text\": 0, \"sections_detected\": 1, \"table_mentions\": 0, \"text_page_coverage_ratio\": 1.0, \"total_characters\": 19, \"usable_page_coverage_ratio\": 1.0, \"vector_drawings\": 0, \"visual_objects\": 0}, \"detected_sections\": [{\"anchor\": \"[p. 1, line 1]\", \"heading\": \"Methods\", \"page_end\": 1, \"page_start\": 1, \"section_id\": \"section-001\"}], \"extraction\": {\"ocr_threshold_characters\": null, \"parser\": {\"name\": \"plain-text\", \"version\": \"utf-8\"}, \"section_units\": \"line\", \"text_normalization\": \"UTF-8, LF newlines, trailing whitespace removed\"}, \"inventories\": {\"equations\": [], \"figures\": [{\"anchor\": \"[p. 1, block page-0001-block-0001, line 2]\", \"bbox_points\": null, \"block_id\": \"page-0001-block-0001\", \"excerpt\": \"Figure 1.\", \"label\": \"1\", \"mention_id\": \"figure-001\", \"page_id\": \"page-0001\", \"page_number\": 1, \"role\": \"cross_reference\"}], \"formula_candidates\": [], \"tables\": [], \"visual_objects\": []}, \"ocr_required_pages\": [], \"page_count\": 1, \"pages\": [{\"anchor\": \"[p. 1]\", \"char_count\": 19, \"embedded_image_count\": 0, \"height_points\": null, \"layout_blocks\": [{\"anchor\": \"[p. 1, block page-0001-block-0001]\", \"bbox_points\": null, \"block_id\": \"page-0001-block-0001\", \"char_count\": 19, \"line_count\": 2, \"styles\": [], \"text\": \"# Methods\\nFigure 1.\", \"type\": \"text\"}], \"line_count\": 2, \"page_id\": \"page-0001\", \"page_number\": 1, \"text\": \"# Methods\\nFigure 1.\", \"vector_drawing_count\": 0, \"width_points\": null}], \"schema_version\": \"1.1\", \"source\": {\"byte_count\": 22, \"filename\": \"source.md\", \"format\": \"markdown\", \"mime_type\": \"text/markdown\", \"sha256\": \"51ea7764be0ab1f5706f84c2713009103366e057c2a9b3237911dc2c2a37aecd\"}}",
         "exception": null
       }
     },
-    "second_sha256": "680b0b764e8e823283149fa7ad7566dc20ef1e6bedd0bd36f8a10e2a9a079814"
+    "second_sha256": "4b1c3f4c3d351041e8ee9c66b6e004d044ca62afb5ea71696c4aff2162777a0c"
   }
 }

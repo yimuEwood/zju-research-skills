@@ -37,7 +37,7 @@
           "identity_missing_count": 0,
           "identity_keys": [
             "doi:10.1000/l2",
-            "title-year-author:identity free evidence:2024:"
+            "candidate:88a5ab63c313a479dfc0d0c5d91201cbb112fbbcdd1f504995f85c1623620634:1"
           ],
           "query_ids": [
             "Q-HANDOFF-1",
@@ -49,7 +49,7 @@
             "manual"
           ]
         },
-        "surface": "{\"identifier_missing_count\": 1, \"identity_keys\": [\"doi:10.1000/l2\", \"title-year-author:identity free evidence:2024:\"], \"identity_missing_count\": 0, \"query_ids\": [\"Q-HANDOFF-1\", \"Q2\"], \"record_count\": 2, \"source_databases\": [\"Crossref\", \"OpenAlex\", \"manual\"]}",
+        "surface": "{\"identifier_missing_count\": 1, \"identity_keys\": [\"doi:10.1000/l2\", \"candidate:88a5ab63c313a479dfc0d0c5d91201cbb112fbbcdd1f504995f85c1623620634:1\"], \"identity_missing_count\": 0, \"query_ids\": [\"Q-HANDOFF-1\", \"Q2\"], \"record_count\": 2, \"source_databases\": [\"Crossref\", \"OpenAlex\", \"manual\"]}",
         "exception": null
       },
       "test": {
@@ -63,6 +63,6 @@
         }
       }
     },
-    "second_sha256": "5115ec28c04ec72da3659129b625ab8609f59fb2b3d2bb14c86711a06d313615"
+    "second_sha256": "6b6073de4c30e06c794a34a27f4c05fef5964c2e4bedcf579d267a70646efcad"
   }
 }

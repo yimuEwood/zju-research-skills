@@ -33,11 +33,11 @@
             {
               "severity": "error",
               "field": "slides[1].source_anchors",
-              "message": "required field missing"
+              "message": "supply a list of nonempty source labels"
             }
           ]
         },
-        "surface": "{\"estimated_seconds\": 60.0, \"findings\": [{\"field\": \"slides[1].source_anchors\", \"message\": \"required field missing\", \"severity\": \"error\"}], \"valid\": false}",
+        "surface": "{\"estimated_seconds\": 60.0, \"findings\": [{\"field\": \"slides[1].source_anchors\", \"message\": \"supply a list of nonempty source labels\", \"severity\": \"error\"}], \"valid\": false}",
         "exception": null
       },
       "test": {
@@ -52,6 +52,6 @@
         "exception": null
       }
     },
-    "second_sha256": "26e75dc8d5b46d0b06eea7e022625f9729950a3e797856f751205c5d5db41242"
+    "second_sha256": "4f0176f333be917b74b0cd469773bf590f9c6a2b91154ced1e9572d6f4e26d59"
   }
 }

@@ -24,7 +24,7 @@
         },
         {
           "passed": true,
-          "observed": "{\"dependency_cycle\": [], \"findings\": [{\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 1: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 2: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 3: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 4: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 5: 1.0 > 0.5\"}], \"oracle_id\": \"proposal_schedule_resource_risk_v1\", \"resource_overloads\": [{\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 1}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 2}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 3}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 4}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 5}], \"risk_coverage\": [\"WP1\"], \"topological_order\": [\"WP1\", \"WP2\"], \"valid\": false}",
+          "observed": "{\"dependency_cycle\": [], \"findings\": [{\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 1: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 2: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 3: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 4: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 5: 1.0 > 0.5\"}], \"oracle_id\": \"proposal_schedule_resource_risk_v1\", \"resource_overloads\": [{\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 1}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 2}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 3}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 4}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 5}], \"risk_coverage\": [\"WP1\"], \"schedule\": {\"critical_path_count\": 1, \"critical_work_packages\": [\"WP1\", \"WP2\"], \"deadline_slack_weeks\": 3, \"lower_bound_weeks\": 5, \"one_critical_path\": [\"WP1\", \"WP2\"], \"scenario\": {\"extra_weeks\": {}, \"missed_due_weeks\": {}, \"overrun_weeks\": 0, \"propagated_finish_weeks\": {\"WP1\": 2, \"WP2\": 5}}, \"scope\": \"Precedence only; resource capacity is audited separately for the original schedule. Declared criticality is not the same as zero float. Scenario does not change plan validity.\", \"timing\": [{\"duration_weeks\": 2, \"earliest_finish\": 2, \"earliest_start\": 1, \"latest_finish_with_milestones\": 2, \"latest_start_without_slip\": 1, \"planned_margin_weeks\": 0, \"total_float_weeks\": 0, \"wp_id\": \"WP1\"}, {\"duration_weeks\": 3, \"earliest_finish\": 5, \"earliest_start\": 3, \"latest_finish_with_milestones\": 8, \"latest_start_without_slip\": 3, \"planned_margin_weeks\": 3, \"total_float_weeks\": 0, \"wp_id\": \"WP2\"}]}, \"topological_order\": [\"WP1\", \"WP2\"], \"valid\": false}",
           "expected": "overloaded"
         },
         {
@@ -38,6 +38,51 @@
         "observed": "accepted",
         "details": {
           "oracle_id": "proposal_schedule_resource_risk_v1",
+          "schedule": {
+            "lower_bound_weeks": 5,
+            "deadline_slack_weeks": 3,
+            "one_critical_path": [
+              "WP1",
+              "WP2"
+            ],
+            "critical_path_count": 1,
+            "critical_work_packages": [
+              "WP1",
+              "WP2"
+            ],
+            "timing": [
+              {
+                "wp_id": "WP1",
+                "duration_weeks": 2,
+                "earliest_start": 1,
+                "earliest_finish": 2,
+                "latest_start_without_slip": 1,
+                "total_float_weeks": 0,
+                "latest_finish_with_milestones": 2,
+                "planned_margin_weeks": 0
+              },
+              {
+                "wp_id": "WP2",
+                "duration_weeks": 3,
+                "earliest_start": 3,
+                "earliest_finish": 5,
+                "latest_start_without_slip": 3,
+                "total_float_weeks": 0,
+                "latest_finish_with_milestones": 8,
+                "planned_margin_weeks": 3
+              }
+            ],
+            "scenario": {
+              "extra_weeks": {},
+              "propagated_finish_weeks": {
+                "WP1": 2,
+                "WP2": 5
+              },
+              "overrun_weeks": 0,
+              "missed_due_weeks": {}
+            },
+            "scope": "Precedence only; resource capacity is audited separately for the original schedule. Declared criticality is not the same as zero float. Scenario does not change plan validity."
+          },
           "valid": true,
           "topological_order": [
             "WP1",
@@ -50,7 +95,7 @@
           ],
           "findings": []
         },
-        "surface": "{\"dependency_cycle\": [], \"findings\": [], \"oracle_id\": \"proposal_schedule_resource_risk_v1\", \"resource_overloads\": [], \"risk_coverage\": [\"WP1\"], \"topological_order\": [\"WP1\", \"WP2\"], \"valid\": true}",
+        "surface": "{\"dependency_cycle\": [], \"findings\": [], \"oracle_id\": \"proposal_schedule_resource_risk_v1\", \"resource_overloads\": [], \"risk_coverage\": [\"WP1\"], \"schedule\": {\"critical_path_count\": 1, \"critical_work_packages\": [\"WP1\", \"WP2\"], \"deadline_slack_weeks\": 3, \"lower_bound_weeks\": 5, \"one_critical_path\": [\"WP1\", \"WP2\"], \"scenario\": {\"extra_weeks\": {}, \"missed_due_weeks\": {}, \"overrun_weeks\": 0, \"propagated_finish_weeks\": {\"WP1\": 2, \"WP2\": 5}}, \"scope\": \"Precedence only; resource capacity is audited separately for the original schedule. Declared criticality is not the same as zero float. Scenario does not change plan validity.\", \"timing\": [{\"duration_weeks\": 2, \"earliest_finish\": 2, \"earliest_start\": 1, \"latest_finish_with_milestones\": 2, \"latest_start_without_slip\": 1, \"planned_margin_weeks\": 0, \"total_float_weeks\": 0, \"wp_id\": \"WP1\"}, {\"duration_weeks\": 3, \"earliest_finish\": 5, \"earliest_start\": 3, \"latest_finish_with_milestones\": 8, \"latest_start_without_slip\": 3, \"planned_margin_weeks\": 3, \"total_float_weeks\": 0, \"wp_id\": \"WP2\"}]}, \"topological_order\": [\"WP1\", \"WP2\"], \"valid\": true}",
         "exception": null
       },
       "test": {
@@ -58,6 +103,51 @@
         "observed": "rejected",
         "details": {
           "oracle_id": "proposal_schedule_resource_risk_v1",
+          "schedule": {
+            "lower_bound_weeks": 5,
+            "deadline_slack_weeks": 3,
+            "one_critical_path": [
+              "WP1",
+              "WP2"
+            ],
+            "critical_path_count": 1,
+            "critical_work_packages": [
+              "WP1",
+              "WP2"
+            ],
+            "timing": [
+              {
+                "wp_id": "WP1",
+                "duration_weeks": 2,
+                "earliest_start": 1,
+                "earliest_finish": 2,
+                "latest_start_without_slip": 1,
+                "total_float_weeks": 0,
+                "latest_finish_with_milestones": 2,
+                "planned_margin_weeks": 0
+              },
+              {
+                "wp_id": "WP2",
+                "duration_weeks": 3,
+                "earliest_start": 3,
+                "earliest_finish": 5,
+                "latest_start_without_slip": 3,
+                "total_float_weeks": 0,
+                "latest_finish_with_milestones": 8,
+                "planned_margin_weeks": 3
+              }
+            ],
+            "scenario": {
+              "extra_weeks": {},
+              "propagated_finish_weeks": {
+                "WP1": 2,
+                "WP2": 5
+              },
+              "overrun_weeks": 0,
+              "missed_due_weeks": {}
+            },
+            "scope": "Precedence only; resource capacity is audited separately for the original schedule. Declared criticality is not the same as zero float. Scenario does not change plan validity."
+          },
           "valid": false,
           "topological_order": [
             "WP1",
@@ -122,10 +212,10 @@
             }
           ]
         },
-        "surface": "{\"dependency_cycle\": [], \"findings\": [{\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 1: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 2: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 3: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 4: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 5: 1.0 > 0.5\"}], \"oracle_id\": \"proposal_schedule_resource_risk_v1\", \"resource_overloads\": [{\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 1}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 2}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 3}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 4}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 5}], \"risk_coverage\": [\"WP1\"], \"topological_order\": [\"WP1\", \"WP2\"], \"valid\": false}",
+        "surface": "{\"dependency_cycle\": [], \"findings\": [{\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 1: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 2: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 3: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 4: 1.0 > 0.5\"}, {\"field\": \"resource_capacities\", \"message\": \"researcher overloaded in week 5: 1.0 > 0.5\"}], \"oracle_id\": \"proposal_schedule_resource_risk_v1\", \"resource_overloads\": [{\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 1}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 2}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 3}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 4}, {\"capacity\": 0.5, \"demand\": 1.0, \"resource\": \"researcher\", \"week\": 5}], \"risk_coverage\": [\"WP1\"], \"schedule\": {\"critical_path_count\": 1, \"critical_work_packages\": [\"WP1\", \"WP2\"], \"deadline_slack_weeks\": 3, \"lower_bound_weeks\": 5, \"one_critical_path\": [\"WP1\", \"WP2\"], \"scenario\": {\"extra_weeks\": {}, \"missed_due_weeks\": {}, \"overrun_weeks\": 0, \"propagated_finish_weeks\": {\"WP1\": 2, \"WP2\": 5}}, \"scope\": \"Precedence only; resource capacity is audited separately for the original schedule. Declared criticality is not the same as zero float. Scenario does not change plan validity.\", \"timing\": [{\"duration_weeks\": 2, \"earliest_finish\": 2, \"earliest_start\": 1, \"latest_finish_with_milestones\": 2, \"latest_start_without_slip\": 1, \"planned_margin_weeks\": 0, \"total_float_weeks\": 0, \"wp_id\": \"WP1\"}, {\"duration_weeks\": 3, \"earliest_finish\": 5, \"earliest_start\": 3, \"latest_finish_with_milestones\": 8, \"latest_start_without_slip\": 3, \"planned_margin_weeks\": 3, \"total_float_weeks\": 0, \"wp_id\": \"WP2\"}]}, \"topological_order\": [\"WP1\", \"WP2\"], \"valid\": false}",
         "exception": null
       }
     },
-    "second_sha256": "d6bbe42cca1c2e92370c8758069908a5584943e094200dc4416d4bdc343c8ea5"
+    "second_sha256": "60c9eef66a9e91206ded27d04172b63b0ceddbdba6fc26680106991423fa9948"
   }
 }

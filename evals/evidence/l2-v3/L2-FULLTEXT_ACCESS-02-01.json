@@ -69,6 +69,7 @@
           ],
           "missing_components": [],
           "source_package_complete": true,
+          "completeness_scope": "candidate_urls_only",
           "reader_handoff": {
             "record_id": "REC-1",
             "version_requested": "version_of_record",
@@ -83,11 +84,13 @@
               "code": "",
               "correction_or_retraction_notice": ""
             },
-            "ready": true
+            "candidate_routes_complete": true,
+            "ready": false,
+            "next_step": "verify_local_components"
           },
           "note": "Classification is not proof of access rights; verify on the target page."
         },
-        "surface": "{\"automation_allowed\": true, \"available_components\": [\"data\", \"full_text\", \"supplement\"], \"missing_components\": [], \"note\": \"Classification is not proof of access rights; verify on the target page.\", \"reader_handoff\": {\"component_urls\": {\"code\": \"\", \"correction_or_retraction_notice\": \"\", \"data\": \"https://example.org/data\", \"full_text\": \"https://repository.example/paper.pdf\", \"protocol_or_registration\": \"\", \"supplement\": \"https://example.org/supp.pdf\"}, \"primary_url\": \"https://repository.example/paper.pdf\", \"ready\": true, \"record_id\": \"REC-1\", \"source_level\": \"full_text_candidate\", \"version_obtained\": \"not_verified\", \"version_requested\": \"version_of_record\"}, \"requested_components\": [\"full_text\", \"supplement\", \"data\"], \"requires_interactive_authentication\": false, \"route\": \"repository_copy\", \"route_candidates\": [{\"rank\": 2, \"route\": \"repository_copy\", \"status\": \"likely\", \"url\": \"https://repository.example/paper.pdf\"}, {\"rank\": 6, \"route\": \"manual_identifier_lookup\", \"status\": \"unresolved\", \"url\": \"https://doi.org/10.1000/l2\"}, {\"rank\": 7, \"route\": \"manual_citation_resolution\", \"status\": \"unresolved\", \"url\": \"\"}], \"source_package_complete\": true, \"status\": \"likely\", \"url\": \"https://repository.example/paper.pdf\"}",
+        "surface": "{\"automation_allowed\": true, \"available_components\": [\"data\", \"full_text\", \"supplement\"], \"completeness_scope\": \"candidate_urls_only\", \"missing_components\": [], \"note\": \"Classification is not proof of access rights; verify on the target page.\", \"reader_handoff\": {\"candidate_routes_complete\": true, \"component_urls\": {\"code\": \"\", \"correction_or_retraction_notice\": \"\", \"data\": \"https://example.org/data\", \"full_text\": \"https://repository.example/paper.pdf\", \"protocol_or_registration\": \"\", \"supplement\": \"https://example.org/supp.pdf\"}, \"next_step\": \"verify_local_components\", \"primary_url\": \"https://repository.example/paper.pdf\", \"ready\": false, \"record_id\": \"REC-1\", \"source_level\": \"full_text_candidate\", \"version_obtained\": \"not_verified\", \"version_requested\": \"version_of_record\"}, \"requested_components\": [\"full_text\", \"supplement\", \"data\"], \"requires_interactive_authentication\": false, \"route\": \"repository_copy\", \"route_candidates\": [{\"rank\": 2, \"route\": \"repository_copy\", \"status\": \"likely\", \"url\": \"https://repository.example/paper.pdf\"}, {\"rank\": 6, \"route\": \"manual_identifier_lookup\", \"status\": \"unresolved\", \"url\": \"https://doi.org/10.1000/l2\"}, {\"rank\": 7, \"route\": \"manual_citation_resolution\", \"status\": \"unresolved\", \"url\": \"\"}], \"source_package_complete\": true, \"status\": \"likely\", \"url\": \"https://repository.example/paper.pdf\"}",
         "exception": null
       },
       "test": {
@@ -131,6 +134,7 @@
           ],
           "missing_components": [],
           "source_package_complete": true,
+          "completeness_scope": "candidate_urls_only",
           "reader_handoff": {
             "record_id": "REC-1",
             "version_requested": "version_of_record",
@@ -145,14 +149,16 @@
               "code": "",
               "correction_or_retraction_notice": ""
             },
-            "ready": true
+            "candidate_routes_complete": true,
+            "ready": false,
+            "next_step": "verify_local_components"
           },
           "note": "Classification is not proof of access rights; verify on the target page."
         },
-        "surface": "{\"automation_allowed\": true, \"available_components\": [\"data\", \"full_text\", \"supplement\"], \"missing_components\": [], \"note\": \"Classification is not proof of access rights; verify on the target page.\", \"reader_handoff\": {\"component_urls\": {\"code\": \"\", \"correction_or_retraction_notice\": \"\", \"data\": \"https://example.org/data\", \"full_text\": \"https://example.org/oa.pdf\", \"protocol_or_registration\": \"\", \"supplement\": \"https://example.org/supp.pdf\"}, \"primary_url\": \"https://example.org/oa.pdf\", \"ready\": true, \"record_id\": \"REC-1\", \"source_level\": \"full_text_candidate\", \"version_obtained\": \"not_verified\", \"version_requested\": \"version_of_record\"}, \"requested_components\": [\"full_text\", \"supplement\", \"data\"], \"requires_interactive_authentication\": false, \"route\": \"open_access\", \"route_candidates\": [{\"rank\": 1, \"route\": \"open_access\", \"status\": \"likely\", \"url\": \"https://example.org/oa.pdf\"}, {\"rank\": 6, \"route\": \"manual_identifier_lookup\", \"status\": \"unresolved\", \"url\": \"https://doi.org/10.1000/l2\"}, {\"rank\": 7, \"route\": \"manual_citation_resolution\", \"status\": \"unresolved\", \"url\": \"\"}], \"source_package_complete\": true, \"status\": \"likely\", \"url\": \"https://example.org/oa.pdf\"}",
+        "surface": "{\"automation_allowed\": true, \"available_components\": [\"data\", \"full_text\", \"supplement\"], \"completeness_scope\": \"candidate_urls_only\", \"missing_components\": [], \"note\": \"Classification is not proof of access rights; verify on the target page.\", \"reader_handoff\": {\"candidate_routes_complete\": true, \"component_urls\": {\"code\": \"\", \"correction_or_retraction_notice\": \"\", \"data\": \"https://example.org/data\", \"full_text\": \"https://example.org/oa.pdf\", \"protocol_or_registration\": \"\", \"supplement\": \"https://example.org/supp.pdf\"}, \"next_step\": \"verify_local_components\", \"primary_url\": \"https://example.org/oa.pdf\", \"ready\": false, \"record_id\": \"REC-1\", \"source_level\": \"full_text_candidate\", \"version_obtained\": \"not_verified\", \"version_requested\": \"version_of_record\"}, \"requested_components\": [\"full_text\", \"supplement\", \"data\"], \"requires_interactive_authentication\": false, \"route\": \"open_access\", \"route_candidates\": [{\"rank\": 1, \"route\": \"open_access\", \"status\": \"likely\", \"url\": \"https://example.org/oa.pdf\"}, {\"rank\": 6, \"route\": \"manual_identifier_lookup\", \"status\": \"unresolved\", \"url\": \"https://doi.org/10.1000/l2\"}, {\"rank\": 7, \"route\": \"manual_citation_resolution\", \"status\": \"unresolved\", \"url\": \"\"}], \"source_package_complete\": true, \"status\": \"likely\", \"url\": \"https://example.org/oa.pdf\"}",
         "exception": null
       }
     },
-    "second_sha256": "a28d2f786bec825b7c44c41410009c736bc3479e15532aa1cba3dfa0680cb639"
+    "second_sha256": "966d7e6497d59764a12ca158e2b88e6430ba2e8ba31f755a3534dd0c6a52258a"
   }
 }

@@ -50,7 +50,7 @@
           "identity_missing_count": 0,
           "identity_keys": [
             "doi:10.1000/l2-v34",
-            "title-year-author:identity free evidence case 34:2024:"
+            "candidate:dae5b2cdc80ba244991b770eae4cbacd61e0e443937e6d28023e3dac56bd003a:1"
           ],
           "query_ids": [
             "Q2-V34",
@@ -62,10 +62,10 @@
             "manual"
           ]
         },
-        "surface": "{\"identifier_missing_count\": 1, \"identity_keys\": [\"doi:10.1000/l2-v34\", \"title-year-author:identity free evidence case 34:2024:\"], \"identity_missing_count\": 0, \"query_ids\": [\"Q2-V34\", \"QUERY-HANDOFF\"], \"record_count\": 2, \"source_databases\": [\"Crossref\", \"OpenAlex\", \"manual\"]}",
+        "surface": "{\"identifier_missing_count\": 1, \"identity_keys\": [\"doi:10.1000/l2-v34\", \"candidate:dae5b2cdc80ba244991b770eae4cbacd61e0e443937e6d28023e3dac56bd003a:1\"], \"identity_missing_count\": 0, \"query_ids\": [\"Q2-V34\", \"QUERY-HANDOFF\"], \"record_count\": 2, \"source_databases\": [\"Crossref\", \"OpenAlex\", \"manual\"]}",
         "exception": null
       }
     },
-    "second_sha256": "bf33c02da16373af3a33c616bed177b1d6b89c98267d458690961f9acb5ffa20"
+    "second_sha256": "97f7b3b982684a5958da1b7d7841e1bb5f5471f318368e27de28a81de62db5ac"
   }
 }
