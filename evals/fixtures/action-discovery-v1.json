@@ -1,0 +1,286 @@
+{
+  "schema_version": "1.0",
+  "scope": "Developer-authored discovery examples for the local find command; not blind or end-to-end quality measurements.",
+  "queries": [
+    {
+      "query": "帮我核对文末引用",
+      "expected": "citations"
+    },
+    {
+      "query": "检查一下我的参考文献",
+      "expected": "citations"
+    },
+    {
+      "query": "两套检索策略哪一套漏得少？",
+      "expected": "compare-search"
+    },
+    {
+      "query": "比较各数据库检索的召回率",
+      "expected": "compare-search"
+    },
+    {
+      "query": "检查手上的正文和附录是不是同一版",
+      "expected": "source-pack"
+    },
+    {
+      "query": "清点论文的补充文件",
+      "expected": "source-pack"
+    },
+    {
+      "query": "这句话在原文哪一段？",
+      "expected": "read"
+    },
+    {
+      "query": "帮我找到原文页码和上下文",
+      "expected": "read"
+    },
+    {
+      "query": "这条引文能支持我的结论吗？",
+      "expected": "support"
+    },
+    {
+      "query": "核查这句话有没有原文依据",
+      "expected": "support"
+    },
+    {
+      "query": "有没新的相关论文，做个周报",
+      "expected": "digest"
+    },
+    {
+      "query": "追踪文献更新和勘误",
+      "expected": "digest"
+    },
+    {
+      "query": "把这段实验记录整理成实验日志",
+      "expected": "log"
+    },
+    {
+      "query": "给今天的实验做个记录",
+      "expected": "log"
+    },
+    {
+      "query": "每个样品读了三次，怎么汇总技术重复？",
+      "expected": "units"
+    },
+    {
+      "query": "按独立样本合并重复读数",
+      "expected": "units"
+    },
+    {
+      "query": "做 meta 分析并逐篇剔除",
+      "expected": "pool"
+    },
+    {
+      "query": "汇总多项研究的效应值",
+      "expected": "pool"
+    },
+    {
+      "query": "新的观测更支持哪个假设？",
+      "expected": "decision"
+    },
+    {
+      "query": "按照事先的判别规则看实验结果",
+      "expected": "decision"
+    },
+    {
+      "query": "画一个森林图看看异质性",
+      "expected": "forest"
+    },
+    {
+      "query": "Plot a forest plot from the pooled estimates",
+      "expected": "forest"
+    },
+    {
+      "query": "润色前后数据有变吗？",
+      "expected": "diff"
+    },
+    {
+      "query": "比较 Word 的两个修订版本",
+      "expected": "diff"
+    },
+    {
+      "query": "把这几位审稿人的意见整理一下",
+      "expected": "review"
+    },
+    {
+      "query": "先排一排哪些审稿意见最重要",
+      "expected": "review"
+    },
+    {
+      "query": "帮我核对审稿回复和改稿是否一致",
+      "expected": "response"
+    },
+    {
+      "query": "给返修信检查漏答问题",
+      "expected": "response"
+    },
+    {
+      "query": "这份组会讲稿能在八分钟内讲完吗？",
+      "expected": "rehearse"
+    },
+    {
+      "query": "PPT 试讲太长帮我估一下时间",
+      "expected": "rehearse"
+    },
+    {
+      "query": "申请书的进度安排可行吗？",
+      "expected": "schedule"
+    },
+    {
+      "query": "项目关键路径要延误多久",
+      "expected": "schedule"
+    },
+    {
+      "query": "用 PubChem 查这个化合物的分子量",
+      "expected": "pubchem"
+    },
+    {
+      "query": "核对化学品的 CID",
+      "expected": "pubchem"
+    },
+    {
+      "query": "看看交底书和已公开专利有哪些特征重复",
+      "expected": "disclosure"
+    },
+    {
+      "query": "按权利要求逐项比对已公开文献",
+      "expected": "disclosure"
+    },
+    {
+      "query": "整理可公开的数据打成压缩包",
+      "expected": "archive"
+    },
+    {
+      "query": "把数据字典和原始数据打包",
+      "expected": "archive"
+    },
+    {
+      "query": "源数据换了会影响哪些结论？",
+      "expected": "impact"
+    },
+    {
+      "query": "我改了一个文件，接下来哪些结果需要重跑",
+      "expected": "impact"
+    },
+    {
+      "query": "用现成的提纲做可编辑的幻灯片",
+      "expected": "ppt"
+    },
+    {
+      "query": "把 deck.json 生成 PPTX",
+      "expected": "ppt"
+    },
+    {
+      "query": "帮我看一下 PPT 有没有重叠和越界",
+      "expected": "slide-qa"
+    },
+    {
+      "query": "检查这套幻灯片排版",
+      "expected": "slide-qa"
+    },
+    {
+      "query": "帮我把报告排成一个 Word 文件",
+      "expected": "word"
+    },
+    {
+      "query": "输出一份可编辑的 docx 成稿",
+      "expected": "word"
+    },
+    {
+      "query": "这段话太像 AI 了，润色一下",
+      "expected": "style"
+    },
+    {
+      "query": "查论文里夸大的结论和空话",
+      "expected": "style"
+    },
+    {
+      "query": "把两个 Zotero 文献库合并去重",
+      "expected": "library"
+    },
+    {
+      "query": "帮我把 bib 和 ris 合在一起",
+      "expected": "library"
+    },
+    {
+      "query": "搜一下最近关于玻璃发雾的文献",
+      "expected": "search"
+    },
+    {
+      "query": "帮我检索一下相关论文",
+      "expected": "search"
+    },
+    {
+      "query": "先看看 PDF 里图 3 的位置和图例",
+      "expected": "locate"
+    },
+    {
+      "query": "找出这篇论文的图注，供我选图",
+      "expected": "locate"
+    },
+    {
+      "query": "按我圈的区域把图 2 裁出来",
+      "expected": "crop"
+    },
+    {
+      "query": "把确认过的原图从 PDF 中提取出来",
+      "expected": "crop"
+    },
+    {
+      "query": "把全文 PDF 解析成可以按页检索的文字",
+      "expected": "pdf"
+    },
+    {
+      "query": "从 pdf 提取文本和章节结构",
+      "expected": "pdf"
+    },
+    {
+      "query": "做一个配对 t 检验",
+      "expected": "stats"
+    },
+    {
+      "query": "按统计方案计算效应量和置信区间",
+      "expected": "stats"
+    },
+    {
+      "query": "把核准过的结果画成散点图",
+      "expected": "plot"
+    },
+    {
+      "query": "从统计结果生成投稿用图",
+      "expected": "plot"
+    },
+    {
+      "query": "上次研究做到哪了？",
+      "expected": "brief"
+    },
+    {
+      "query": "恢复之前的项目进度",
+      "expected": "brief"
+    },
+    {
+      "query": "组会 PPT 手改后和 Word 报告的数字对得上吗？",
+      "expected": "check-study"
+    },
+    {
+      "query": "成品有没有数值漂移，帮我查一下",
+      "expected": "check-study"
+    },
+    {
+      "query": "一张 Excel 测量表，帮我算统计结果并做组会汇报",
+      "expected": "study"
+    },
+    {
+      "query": "用 CSV 原始读数生成统计图和报告",
+      "expected": "study"
+    },
+    {
+      "query": "帮我读下这篇论文做个PPT组会汇报",
+      "expected": "paper"
+    },
+    {
+      "query": "把这篇 PDF 做成文献分享幻灯片",
+      "expected": "paper"
+    }
+  ]
+}
