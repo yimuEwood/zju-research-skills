@@ -89,6 +89,7 @@ class ExecutorRoutingTests(unittest.TestCase):
                 "hypothesis_interpretation",
                 "forest_figure",
                 "manuscript_drift_report",
+                "revision_review",
                 "revision_queue",
                 "response_reconciliation",
                 "talk_run_sheet",
@@ -100,6 +101,21 @@ class ExecutorRoutingTests(unittest.TestCase):
             },
         )
         self.assertTrue(all(item["availability_probe"]["type"] == "inventory_key" for item in validated["providers"]))
+        reviewer = "script.zju.scientific_writing.review_revision"
+        for platform in ("codex", "claude-code", "opencode"):
+            with self.subTest(capability="revision_review", platform=platform):
+                route = self.resolver.resolve_executors(
+                    self.registry,
+                    {"platform": platform, "available": [reviewer, "skill.research.generic_executor"]},
+                    [{
+                        "capability": "revision_review",
+                        "accepts": ["revised_manuscript"],
+                        "produces": ["revision_review"],
+                    }],
+                )
+                self.assertEqual([entry["provider_id"] for entry in route["selected"]], [reviewer])
+                self.assertEqual(route["unresolved"], [])
+                self.assertFalse(route["execution_performed"])
 
     def test_selection_is_deterministic_when_registry_and_inventory_order_change(self):
         inventory_a = {
