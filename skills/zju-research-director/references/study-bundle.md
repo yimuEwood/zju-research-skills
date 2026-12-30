@@ -51,3 +51,7 @@ python scripts/run_study.py --input-dir inputs --output-dir run-02
 - `result-uses.json` 记录位置和显示格式，`display-check.json` 是刚生成时的核对结果。复查命令单独读取此刻的 Word、PPT 和排练单，按位置与统计登记表比对。它不改原文件。
 - `display_issues` 指出具体位置。`meeting.pptx#slide[2].table.r2c3` 指第 2 页表格第 2 行第 3 列，行号包含表头。Word 段落序号也从 1 开始，标题和行内图片各占一段。
 - `changed_files` 单列发生变化的文件。保存时 Office 可能只改了排版或文档属性；文字增删也可能使定位偏移。先比较上下文，再决定是否重新生成。检查结果只能覆盖模板绑定的字段，不能认证自由文字和编辑后的图形。
+
+需要一份中文核对单时，加 `--output 复核.md`，也可用 `--output 复核.json` 留给后续脚本。请选择新文件名。例：在仓库根目录运行 `python tools/zju_skills.py run check-study glass-demo --output 复核.md`。返回码 0 表示登记字段和受检文件一致，1 表示有改动或差异，2 表示检查未完成。
+
+新生成的 `result-uses.json` 包含原位置的文字。Word 中插入一整段后，程序会按**唯一且完全相同**的段落找回原来的值；在段内增删文字时则比较前后位置。`moved_positions` 单列移动过的字段，不会因为同一个数也出现在其他句子里就消掉差异。段落重复、改写很大、幻灯片换了页序或使用旧版记录时，请人工对照原稿。

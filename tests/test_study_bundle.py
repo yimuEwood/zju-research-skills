@@ -21,6 +21,7 @@ AUDIT = script("research-director", "audit_study")
 PPT = script("paper2ppt", "build_presentation")
 DOC = script("scientific-writing", "build_research_docx")
 FMT = script("statistics-audit", "render_result_tokens")
+SCAN = script("statistics-audit", "scan_reporting")
 TOOL = SimpleNamespace(__file__=ROOT/"tools/zju_skills.py")
 
 
@@ -230,6 +231,61 @@ class Demo(unittest.TestCase):
         self.assertEqual(report["changed_files"], ["raw.csv"])
         self.assertFalse(report["valid"])
         self.assertEqual(report["display_issues"], [])
+
+    def test_preface_moves_values_but_does_not_certify_prose(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", "平均雾度：".encode(),
+                                        "仅限本次。平均雾度：".encode(), "prefix")
+        report = AUDIT.audit(dest)
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["changed_files"], ["report.docx"])
+        self.assertEqual(report["display_issues"], [])
+        self.assertGreaterEqual(len(report["moved_positions"]), 5)
+        self.assertTrue(all(row["current_span"][0] == row["old_span"][0] + 5 for row in report["moved_positions"]))
+
+    def test_inserted_paragraph_remaps_unique_complete_text(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", b"<w:body>",
+                                        b"<w:body><w:p><w:r><w:t>Intro</w:t></w:r></w:p>", "intro")
+        report = AUDIT.audit(dest)
+        self.assertEqual(report["display_issues"], [])
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["moved_positions"][0]["current_location"], "paragraph[5]")
+
+    def test_different_length_error_does_not_cascade_to_later_numbers(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", b"5.60%", b"6.500%", "longer")
+        report = AUDIT.audit(dest)
+        issue, = report["display_issues"]
+        self.assertEqual(issue["observed"], "6.500")
+        self.assertGreaterEqual(len(report["moved_positions"]), 5)
+
+    def test_p_operator_change_is_reported_with_same_digits(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", b"P = ", b"P &lt; ", "operator")
+        issue, = AUDIT.audit(dest)["display_issues"]
+        self.assertEqual(issue["field"], "p_value")
+        self.assertIn("P <", issue["nearby"])
+
+    def test_review_describes_changes_and_never_replaces_an_existing_report(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", b"5.60%", b"15.60%", "new-digit")
+        out = self.root/"核对"/"成品.md"
+        cli(TOOL, self.root, "run", "check-study", dest, "--output", out, code=1)
+        body = out.read_text(encoding="utf-8")
+        self.assertIn("需要复核", body)
+        self.assertIn("5.60 | 15.60", body)
+        self.assertIn("report.docx#paragraph[4]", body)
+        cli(AUDIT, self.root, self.run1, "--output", out, code=2)
+        self.assertEqual(body, out.read_text(encoding="utf-8"))
+
+    def test_legacy_ledger_without_stored_context_still_checks_exact_positions(self):
+        dest = self.root/"legacy"
+        shutil.copytree(self.run1, dest)
+        ledger = read_json(dest/"result-uses.json")
+        self.assertEqual(ledger["schema_version"], "1.1")
+        write_json(dest/"result-uses.json", {"schema_version":"1.0", "uses":ledger["uses"]})
+        self.assertTrue(AUDIT.audit(dest, building=True)["valid"])
+
+    def test_result_in_word_agrees_with_independent_reporting_scan(self):
+        report = json.loads(cli(SCAN, self.root, "--input", self.run1/"report.docx"))
+        pair, = report["test_pairs"]
+        self.assertEqual(pair["status"], "compatible_at_displayed_precision")
 
     def test_paired_design_must_use_matching_plot(self):
         scaffold = self.root/"paired-input"

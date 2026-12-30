@@ -164,7 +164,7 @@ def publish_local(result):
             raise ValueError(f"bind the effect, interval and P value in both outputs: missing {sorted(required-used)}")
     talk = rehearse_talk.timing(deck, registry_path=registry)
     Path("rehearsal.md").write_text(rehearse_talk.as_text(talk), encoding="utf-8")
-    save("result-uses.json", audit_study.make_ledger(doc, ppt, talk))
+    save("result-uses.json", audit_study.make_ledger(doc, ppt, talk, root=Path(".")))
     check = audit_study.audit(Path("."), building=True)
     save("display-check.json", check)
     if not check["valid"]:
