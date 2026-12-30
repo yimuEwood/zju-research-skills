@@ -16,7 +16,7 @@
     "l2_deterministic_cases_passed": 400,
     "l2_deterministic_cases_total": 400,
     "l2_scorer_complete_skills": 20,
-    "evaluated_skill_commit": "472fb246fa9508912cc822ed09f11735430ce5be",
+    "evaluated_skill_commit": "c0041e1863ce1486b11ac5208922c8411b647f5a",
     "offline_tests_discovered": 625,
     "local_tests_passed_with_optional_cache": 625,
     "clean_checkout_required_tests_passed": 624,

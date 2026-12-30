@@ -4,7 +4,7 @@ evaluated_package_version: "1.3.0"
 protocol: "evals/portfolio-protocol-v3.json"
 capability_matrix: "evals/skill-evaluation-matrix-v3.json"
 current_evidence_declaration: "evals/current-portfolio-evidence-v3.json"
-evaluated_skill_commit: "472fb246fa9508912cc822ed09f11735430ce5be"
+evaluated_skill_commit: "c0041e1863ce1486b11ac5208922c8411b647f5a"
 current_status: beta
 official_portfolio_score: null
 official_score_reason: "Protocol v3 has not run a frozen, unseen, independently administered first-attempt holdout for all twenty skills."
