@@ -32,10 +32,10 @@ rounds:
     verification: ["32 new regression cases","38 presentation and 74 editorial/related checks passed in separate runs","Local PowerPoint: opened 5 slides in two examples, rendered all, saved edited copies and verified persistence."]
   - round: 4
     theme: "Specialize research translation and artifact handoffs"
-    status: planned
+    status: completed
     skills: [zju-chemistry-databases, zju-paper-to-patent, zju-data-availability, zju-research-integrity, zju-research-director]
-    changes: []
-    verification: []
+    changes: ["PubChem identity retrieval and replay","Record-wise technical feature comparison","Review ZIP and downstream impact tracing","Searchable local actions and provider routing"]
+    verification: ["148 focused tests passed; 25 new","20 descriptions validated","28 CLI actions responded to --help","PubChem CID 702 live/replay agreement"]
   - round: 5
     theme: "Independent cross-Skill forward tests and targeted corrections"
     status: planned

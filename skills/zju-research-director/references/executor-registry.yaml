@@ -2,6 +2,25 @@
   "schema_version": "1.0",
   "format_note": "JSON syntax stored as YAML 1.2. Availability is supplied by the host inventory; this registry performs no probe or invocation.",
   "logical_capabilities": [
+    "search_strategy_comparison",
+    "local_source_pack",
+    "reading_packet",
+    "grounded_claim_audit",
+    "monitor_digest",
+    "replicate_handoff",
+    "experimental_unit_table",
+    "pooled_effects",
+    "hypothesis_interpretation",
+    "forest_figure",
+    "manuscript_drift_report",
+    "revision_queue",
+    "response_reconciliation",
+    "talk_run_sheet",
+    "critical_path_report",
+    "pubchem_identity_report",
+    "disclosure_comparison",
+    "local_data_archive",
+    "downstream_change_report",
     "literature_search",
     "citation_neighborhood",
     "prose_diagnostics",
@@ -24,6 +43,353 @@
     "drug_discovery"
   ],
   "providers": [
+    {
+      "provider_id": "script.zju.literature_search.compare_search_strategies",
+      "kind": "script",
+      "capabilities": ["search_strategy_comparison"],
+      "platforms": ["any"],
+      "accepts": [
+        "search_benchmark",
+        "search_runs"
+      ],
+      "produces": ["search_strategy_comparison"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.literature_search.compare_search_strategies"
+      },
+      "invocation_hint": "compare_search_strategies.py runs.json --output coverage.json. Compare executed query portfolios against the same frozen seeds and isolate unique contributions.",
+      "output_adapter": "native:search_strategy_comparison_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.fulltext_access.assemble_source_pack",
+      "kind": "script",
+      "capabilities": ["local_source_pack"],
+      "platforms": ["any"],
+      "accepts": ["component_inventory"],
+      "produces": ["local_source_pack"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.fulltext_access.assemble_source_pack"
+      },
+      "invocation_hint": "assemble_source_pack.py --input inventory.json --output pack.json. Select the requested local source version and inventory component hashes and gaps.",
+      "output_adapter": "native:local_source_pack_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.paper_reader.build_reading_packet",
+      "kind": "script",
+      "capabilities": ["reading_packet"],
+      "platforms": ["any"],
+      "accepts": [
+        "reader_source_bundle",
+        "passage_requests"
+      ],
+      "produces": ["reading_packet"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.paper_reader.build_reading_packet"
+      },
+      "invocation_hint": "build_reading_packet.py --bundle source.json --plan passages.json --output packet.json. Locate passages in prepared PDF or JATS bundles and report quotation matches and unread material.",
+      "output_adapter": "native:reading_packet_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.reference_audit.audit_claim_support",
+      "kind": "script",
+      "capabilities": ["grounded_claim_audit"],
+      "platforms": ["any"],
+      "accepts": [
+        "reading_packet",
+        "claim_source_pair"
+      ],
+      "produces": ["grounded_claim_audit"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.reference_audit.audit_claim_support"
+      },
+      "invocation_hint": "audit_claim_support.py claims.json --packet packet.json --output support.json. Check actual passage anchors and structured claims.",
+      "output_adapter": "native:grounded_claim_audit_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.literature_monitor.build_monitor_digest",
+      "kind": "script",
+      "capabilities": ["monitor_digest"],
+      "platforms": ["any"],
+      "accepts": [
+        "monitor_update",
+        "monitoring_profile"
+      ],
+      "produces": ["monitor_digest"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.literature_monitor.build_monitor_digest"
+      },
+      "invocation_hint": "build_monitor_digest.py update.json --profile profile.json --output digest.json. Trace version or notice alerts to affected claims and hypotheses via declared dependencies.",
+      "output_adapter": "native:monitor_digest_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.experiment_log.build_log",
+      "kind": "script",
+      "capabilities": ["replicate_handoff"],
+      "platforms": ["any"],
+      "accepts": ["structured_intake"],
+      "produces": ["replicate_handoff"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.experiment_log.build_log"
+      },
+      "invocation_hint": "build_log.py --input intake.json --output log.md --handoff-output design.json. Export the design for a unit table.",
+      "output_adapter": "native:replicate_handoff_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.statistics_audit.aggregate_readings",
+      "kind": "script",
+      "capabilities": ["experimental_unit_table"],
+      "platforms": ["any"],
+      "accepts": [
+        "replicate_handoff",
+        "data_table"
+      ],
+      "produces": ["experimental_unit_table"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.statistics_audit.aggregate_readings"
+      },
+      "invocation_hint": "aggregate_readings.py --data readings.csv --handoff design.json --output units.json. Collapse only declared technical replicates per unit and condition, preserving row lineage and missingness.",
+      "output_adapter": "native:experimental_unit_table_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.evidence_synthesis.pool_effects",
+      "kind": "script",
+      "capabilities": ["pooled_effects"],
+      "platforms": ["any"],
+      "accepts": ["effect_evidence_table"],
+      "produces": ["pooled_effects"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.evidence_synthesis.pool_effects"
+      },
+      "invocation_hint": "pool_effects.py effects.json --sensitivity --output pool.json. Refit pooling sensitivity analyses.",
+      "output_adapter": "native:pooled_effects_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.hypothesis_design.apply_decision_table",
+      "kind": "script",
+      "capabilities": ["hypothesis_interpretation"],
+      "platforms": ["any"],
+      "accepts": [
+        "hypothesis_plan",
+        "observed_outcome",
+        "result_registry"
+      ],
+      "produces": ["hypothesis_interpretation"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.hypothesis_design.apply_decision_table"
+      },
+      "invocation_hint": "apply_decision_table.py --plan rules.json --observation observed.json --output interpretation.json. Apply specified interval or categorical rules to measured outcomes or a verified result.",
+      "output_adapter": "native:hypothesis_interpretation_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.scientific_figure.render_forest",
+      "kind": "script",
+      "capabilities": ["forest_figure"],
+      "platforms": ["any"],
+      "accepts": ["pooled_effects"],
+      "produces": ["forest_figure"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.scientific_figure.render_forest"
+      },
+      "invocation_hint": "render_forest.py --pool pool.json --output-dir figures. Render random-effect weights and confidence intervals on an appropriate natural scale.",
+      "output_adapter": "native:forest_figure_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.scientific_writing.compare_manuscripts",
+      "kind": "script",
+      "capabilities": ["manuscript_drift_report"],
+      "platforms": ["any"],
+      "accepts": [
+        "source_text",
+        "manuscript_text",
+        "manuscript",
+        "revised_manuscript"
+      ],
+      "produces": ["manuscript_drift_report"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.scientific_writing.compare_manuscripts"
+      },
+      "invocation_hint": "compare_manuscripts.py --before old.md --after new.md --output changes.json. Locate possible changes in numeric meaning, direction, certainty, and reference scope in the two supplied versions.",
+      "output_adapter": "native:manuscript_drift_report_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.reviewer.triage_reviews",
+      "kind": "script",
+      "capabilities": ["revision_queue"],
+      "platforms": ["any"],
+      "accepts": [
+        "reviewer_reports",
+        "reviewer_report"
+      ],
+      "produces": ["revision_queue"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.reviewer.triage_reviews"
+      },
+      "invocation_hint": "triage_reviews.py --reviews reviews.json --output queue.json. Prioritize submitted review reports without deleting distinct concerns on the same claim.",
+      "output_adapter": "native:revision_queue_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.review_response.reconcile_responses",
+      "kind": "script",
+      "capabilities": ["response_reconciliation"],
+      "platforms": ["any"],
+      "accepts": [
+        "response_tracker",
+        "revision_queue",
+        "manuscript",
+        "revised_manuscript"
+      ],
+      "produces": ["response_reconciliation"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.review_response.reconcile_responses"
+      },
+      "invocation_hint": "reconcile_responses.py --tracker tracker.json --before old.md --after new.md --output checks.json. Compare response actions with both manuscript versions; export a checked letter for a single role.",
+      "output_adapter": "native:response_reconciliation_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.paper2ppt.rehearse_talk",
+      "kind": "script",
+      "capabilities": ["talk_run_sheet"],
+      "platforms": ["any"],
+      "accepts": ["deck_plan"],
+      "produces": ["talk_run_sheet"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.paper2ppt.rehearse_talk"
+      },
+      "invocation_hint": "rehearse_talk.py --plan deck.json --output rehearsal.md. Estimate speaking time and produce a slide-wise rehearsal sheet.",
+      "output_adapter": "native:talk_run_sheet_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.proposal_writer.audit_feasibility",
+      "kind": "script",
+      "capabilities": ["critical_path_report"],
+      "platforms": ["any"],
+      "accepts": ["budget_and_schedule"],
+      "produces": ["critical_path_report"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.proposal_writer.audit_feasibility"
+      },
+      "invocation_hint": "audit_feasibility.py feasibility.json. Trace deadline slack and the effect of delayed work through dependencies.",
+      "output_adapter": "native:critical_path_report_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.chemistry_databases.lookup_pubchem",
+      "kind": "script",
+      "capabilities": ["pubchem_identity_report"],
+      "platforms": ["any"],
+      "accepts": [
+        "chemical_name",
+        "chemical_identifiers",
+        "pubchem_capture"
+      ],
+      "produces": ["pubchem_identity_report"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.chemistry_databases.lookup_pubchem"
+      },
+      "invocation_hint": "lookup_pubchem.py --live --namespace name --term ethanol --output ethanol.json. Retrieve public compound identifiers or replay a captured PubChem query without inferring sample identity.",
+      "output_adapter": "native:pubchem_identity_report_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.paper_to_patent.compare_disclosures",
+      "kind": "script",
+      "capabilities": ["disclosure_comparison"],
+      "platforms": ["any"],
+      "accepts": [
+        "technical_claim_map",
+        "prior_art_search_ledger"
+      ],
+      "produces": ["disclosure_comparison"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.paper_to_patent.compare_disclosures"
+      },
+      "invocation_hint": "compare_disclosures.py --claims claims.json --sources sources.json --output comparison.json. Compare inherited technical features to individual dated records without legal conclusions.",
+      "output_adapter": "native:disclosure_comparison_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.data_availability.package_inventory",
+      "kind": "script",
+      "capabilities": ["local_data_archive"],
+      "platforms": ["any"],
+      "accepts": ["artifact_inventory"],
+      "produces": ["local_data_archive"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.data_availability.package_inventory"
+      },
+      "invocation_hint": "package_inventory.py --inventory inventory.json --output package.zip. Build and verify a portable review copy from the selected artifact inventory.",
+      "output_adapter": "native:local_data_archive_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
+    {
+      "provider_id": "script.zju.research_integrity.trace_changes",
+      "kind": "script",
+      "capabilities": ["downstream_change_report"],
+      "platforms": ["any"],
+      "accepts": [
+        "previous_manifest",
+        "provenance_manifest",
+        "current_manifest"
+      ],
+      "produces": ["downstream_change_report"],
+      "priority": 110,
+      "availability_probe": {
+        "type": "inventory_key",
+        "key": "script.zju.research_integrity.trace_changes"
+      },
+      "invocation_hint": "trace_changes.py --previous old.json --current new.json --output review.json. Trace changed bytes and altered dependency links to affected outputs, results and claims.",
+      "output_adapter": "native:downstream_change_report_v1",
+      "license_status": "project-owned-apache-2.0"
+    },
     {
       "provider_id": "script.zju.paper2ppt.extract_figure_assets",
       "kind": "script",
@@ -68,7 +434,7 @@
       "kind": "script",
       "capabilities": ["prose_diagnostics"],
       "platforms": ["any"],
-      "accepts": ["manuscript_text"],
+      "accepts": ["manuscript_text", "source_text"],
       "produces": ["prose_diagnostics"],
       "priority": 110,
       "availability_probe": {"type": "inventory_key", "key": "script.zju.scientific_writing.diagnose_prose"},

@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Paper to Patent"
-  short_description: "Map research evidence into patent disclosures."
-  default_prompt: "Use $zju-paper-to-patent to extract supported invention points and draft a technical disclosure."
+  display_name: "论文转技术交底"
+  short_description: "从原文提取有依据的技术特征，核对关键参数，并按公开材料逐篇比对"
+  default_prompt: "请用 $zju-paper-to-patent 把这份资料整理为技术交底提纲，逐项标出特征来源和仍待确认的内容。"

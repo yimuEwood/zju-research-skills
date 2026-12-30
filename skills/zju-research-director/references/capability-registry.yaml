@@ -1000,8 +1000,10 @@
         "repository_plan",
         "dataset_code_citations",
         "reproducibility_gap_report",
-        "result_family_reproducibility_package"
+        "result_family_reproducibility_package",
+        "local_data_archive"
       ],
+      "fast_required_input_groups_by_output": {"local_data_archive": [["artifact_inventory"]]},
       "risk_level": "high",
       "external_state": "conditional_write",
       "required_human_gates": ["privacy", "external_action", "submission_release"],
@@ -1020,6 +1022,11 @@
           "path": "skills/zju-data-availability/scripts/validate_statement_consistency.py",
           "kind": "validator",
           "purpose": "Reconcile every claim-supporting inventory artifact with exactly one honest statement access route and its state-specific required fields."
+        },
+        {
+          "path": "skills/zju-data-availability/scripts/package_inventory.py",
+          "kind": "executor",
+          "purpose": "Build and verify a portable review copy from the selected artifact inventory."
         }
       ],
       "prerequisites": ["zju-experiment-log", "zju-scientific-writing"],
@@ -1109,7 +1116,9 @@
         "result_registry",
         "artifact_inventory",
         "inventor_notes",
-        "disclosure_and_confidentiality_state"
+        "disclosure_and_confidentiality_state",
+        "technical_claim_map",
+        "prior_art_search_ledger"
       ],
       "produces": [
         "patent_triage",
@@ -1118,8 +1127,10 @@
         "claim_set_drafting_aid",
         "prior_art_search_ledger",
         "professional_handoff",
-        "research_to_invention_map"
+        "research_to_invention_map",
+        "disclosure_comparison"
       ],
+      "fast_required_input_groups_by_output": {"disclosure_comparison": [["technical_claim_map"], ["prior_art_search_ledger"]]},
       "risk_level": "high",
       "external_state": "read_only",
       "required_human_gates": ["patent_legal", "submission_release"],
@@ -1138,6 +1149,11 @@
           "path": "skills/zju-paper-to-patent/scripts/separate_prior_art.py",
           "kind": "classifier",
           "purpose": "Separate invention sources, pre-critical-date prior-art candidates, post-cutoff background, and unresolved dates without legal conclusions."
+        },
+        {
+          "path": "skills/zju-paper-to-patent/scripts/compare_disclosures.py",
+          "kind": "comparator",
+          "purpose": "Compare inherited technical features to individual dated records without legal conclusions."
         }
       ],
       "prerequisites": ["zju-literature-search", "zju-paper-reader"],
@@ -1166,7 +1182,8 @@
         "bioactivity_query",
         "reaction_query",
         "spectrum_or_safety_query",
-        "database_constraints"
+        "database_constraints",
+        "pubchem_capture"
       ],
       "produces": [
         "chemistry_database_record",
@@ -1174,8 +1191,10 @@
         "database_query_ledger",
         "normalized_chemistry_records",
         "chemistry_conflict_report",
-        "condition_aware_evidence_matrix"
+        "condition_aware_evidence_matrix",
+        "pubchem_identity_report"
       ],
+      "fast_required_input_groups_by_output": {"pubchem_identity_report": [["chemical_name", "chemical_identifiers", "pubchem_capture"]]},
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": ["external_action"],
@@ -1194,6 +1213,11 @@
           "path": "skills/zju-chemistry-databases/scripts/compare_conditions.py",
           "kind": "comparator",
           "purpose": "Normalize supported temperature, duration, and pressure units and compare records only when identity, endpoint, basis, and conditions agree."
+        },
+        {
+          "path": "skills/zju-chemistry-databases/scripts/lookup_pubchem.py",
+          "kind": "executor",
+          "purpose": "Retrieve public compound identifiers or replay a captured PubChem query without inferring sample identity."
         }
       ],
       "prerequisites": [],
@@ -1229,15 +1253,19 @@
         "ai_use_records",
         "ethics_and_conflict_records",
         "provenance_manifest",
-        "incident_facts"
+        "incident_facts",
+        "previous_manifest",
+        "current_manifest"
       ],
       "produces": [
         "integrity_audit",
         "preservation_manifest",
         "integrity_finding_table",
         "remediation_plan",
-        "escalation_options"
+        "escalation_options",
+        "downstream_change_report"
       ],
+      "fast_required_input_groups_by_output": {"downstream_change_report": [["previous_manifest"], ["provenance_manifest", "current_manifest"]]},
       "risk_level": "high",
       "external_state": "none",
       "required_human_gates": ["integrity"],
@@ -1251,6 +1279,11 @@
           "path": "skills/zju-research-integrity/scripts/triage_integrity_case.py",
           "kind": "triage",
           "purpose": "Independently audit neutral incident wording, signal-derived scope and severity, and preservation-first authorized escalation actions."
+        },
+        {
+          "path": "skills/zju-research-integrity/scripts/trace_changes.py",
+          "kind": "auditor",
+          "purpose": "Trace changed bytes and altered dependency links to affected outputs, results and claims."
         }
       ],
       "prerequisites": [],

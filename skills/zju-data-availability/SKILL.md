@@ -1,49 +1,20 @@
 ---
 name: zju-data-availability
-description: Inventory, plan, draft, or audit manuscript data and code availability with dataset-level traceability, FAIR metadata, repository and identifier routing, licensing, controlled-access conditions, and claim-to-file mapping. Use for journal data statements, source data, code sharing, accession planning, sensitive human data, third-party restrictions, or Chinese-to-English availability wording.
+description: 起草 Data/Code Availability、清点结果所需的文件、整理共享条件和数据字典，打包可复核的本地研究副本。Use for manuscript availability statements, repository plans or a local research archive with documented columns and checksums. Do not upload files by default.
 ---
 
-# ZJU Data Availability
+# 写清数据在哪儿、怎样取得
 
-## Mandatory Inventory Semantics
-
-Preserve every supplied embargo, access, artifact, and location fact. Always emit one inventory row per known or implied artifact with stable ID, claim/figure link, current status, exact location, repository/identifier, restriction, owner, and unresolved fields. If only broad locations are supplied, create distinct rows with `DETAILS_NOT_SUPPLIED` rather than collapsing them into prose. Embargo statements must separately state `current_access`, release trigger/date, and repository/deposit plan; never imply current access.
-
-Map every claim-supporting artifact to an honest access route before writing a polished statement.
-
-## Intake Gate
-
-Confirm journal/article type and obtain current journal instructions when venue-specific wording matters. Inventory data, code, software environments, materials, models, protocols, source images, supplementary files, and third-party inputs. If an artifact does not exist or cannot be shared, state that directly and determine the basis.
-
-Read `references/data-routing.md` for access routes and `references/statement-contract.md` before drafting.
+用户只要一句英文声明，就先交可以放进稿件的句子。只知道“放在实验室电脑”不能改写成公开可下载。要交数据包时，再检查别人拿到这些文件能否找到一张图或复算一个结果。
 
 ## Workflow
 
-1. Assign stable IDs to every claim-supporting dataset/code/material artifact and link them to manuscript sections, figures, tables, claims, analysis IDs, and result IDs.
-2. Record controller/owner, sensitivity, consent/ethics constraints, third-party terms, file formats, size, software needs, checksums, and current location. Do not copy credentials or restricted data into the inventory.
-3. Choose one primary route for each artifact: public repository, discipline repository, controlled access, within article/supplement, reused public source, third-party restricted, justified request, or not applicable.
-4. Select repository, persistent identifier, version, license, metadata, and embargo strategy before drafting. Verify current ZJU and journal options from authoritative pages; do not invent a repository or accession.
-5. Prepare files with nonproprietary formats where feasible, documentation, data dictionary, code environment, provenance, and checksums. Separate raw, processed, QC, analysis, result-registry, figure-source, table-source, and final presentation artifacts while recording `derived_from` lineage. After the inventory validates, run `scripts/build_release_manifest.py` to bind existing local files to byte counts and SHA-256 checksums. Treat `local_package_ready` as a local-byte result only. Claim publication readiness only when `publication_release_ready` is true after required identifier and license declarations carry recorded verification source/time.
-6. For sensitive data, describe eligibility, request procedure, decision authority, review criteria, expected response time, and legal/ethical limits without promising access that cannot be granted.
-7. Build one reproducibility package per computational result family: entrypoint, environment, ordered input artifact IDs, expected output/result IDs, random seeds when relevant, and a verification record. Do not equate file presence with a reproduced result.
-8. Draft a dataset-to-location statement and formal dataset/code citations. Treat “available upon reasonable request” as unresolved unless a specific justified mechanism is supplied.
-9. Run `scripts/validate_data_inventory.py` and `$zju-statistics-audit/scripts/validate_result_handoff.py`; reconcile every `supports_claims`, `supports_results`, reproducibility-package output, and statement with the canonical claim/result registries, methods, figure/table source files, repository records, supplementary files, and author contributions.
-10. Run `python scripts/validate_statement_consistency.py availability-package.json` before release. Every claim-supporting artifact must appear once in the statement with an access route that agrees with the inventory; public, restricted, embargoed, and unavailable artifacts have different required fields.
-
-## Red Lines
-
-- Never invent DOI/accession numbers, licenses, ethics approvals, committees, embargo dates, or access conditions.
-- Do not expose personal, controlled, export-restricted, proprietary, or credential-bearing content.
-- Do not call data FAIR merely because it is downloadable.
-- Do not claim reproducibility when code, environment, random seeds, or essential inputs are missing.
+1. 按结果反查数据、原图、分析代码、环境和补充材料。每件一行，记录 `artifact_id`、版本、责任人、当前位置、`supports_claims`、`supports_results` 和 `derived_from`。大致位置照录，细节未知标 `DETAILS_NOT_SUPPLIED`，不要把多个文件糅成一条。
+2. 按 [访问路径](references/data-routing.md) 给每件选一个实际入口。已公开的要核对仓库、版本、标识符和许可。受限资料说明限制依据、谁能申请、如何决定。延期公开分别写当前可用性、解禁时间或条件、存放计划，不把“拟上传”写成“已存档”。
+3. 结构化清单用 `python scripts/validate_data_inventory.py inventory.json`。每组计算结果记录输入文件、环境、执行入口、种子、预期输出和实际复跑状态。缺少任何必要项都说明，不把可下载说成可复现。
+4. 文件在手时，`python scripts/build_release_manifest.py inventory.json --output manifest.json` 计算文件大小与哈希。需要本地副本时按 [打包说明](references/local-archive.md) 用 `scripts/package_inventory.py` 检查表头、数据字典和依赖，生成 ZIP 并回读。`local_package_ready` 只代表本地字节检查；即便 `publication_release_ready` 为真还要看实际授权和仓库状态。
+5. 用 [声明写法](references/statement-contract.md) 将每条数据和访问方式说清。`scripts/validate_statement_consistency.py` 对照结构化声明，已有结果登记表再查 `$zju-statistics-audit` 的跨文件对应关系。按期刊要求核实当前指南，不猜 DOI、许可和审查安排。
 
 ## Output Contract
 
-Return:
-
-1. `Artifact inventory and claim/result map` with derivation lineage.
-2. `Access-route and repository plan`.
-3. `FAIR/metadata and reproducibility packages/gaps`, including result coverage and the checksum-bound local release manifest when files are available.
-4. Ready-to-paste data/code availability statement.
-5. Dataset/code citation list.
-6. `Unresolved identifiers, restrictions, and owner decisions`.
+Return the requested statement, inventory or verified local copy. 完整交接附数据及代码引用、访问限制、未覆盖结果和待负责人决定的事项。明确区分已核对文件、已复跑和已公开三件事。

@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Research Director"
-  short_description: "Orchestrate traceable end-to-end research missions"
-  default_prompt: "Use $zju-research-director to turn my research goal into a gated, traceable mission across the ZJU research skill portfolio."
+  display_name: "科研任务总控"
+  short_description: "按最终交付物安排检索、实验、统计和写作，也能接续已有课题并核对改动"
+  default_prompt: "请用 $zju-research-director 根据现有材料选最短的可执行路线，交付我需要的结果，并指出下一步还缺什么。"

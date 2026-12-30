@@ -1,54 +1,20 @@
 ---
 name: zju-chemistry-databases
-description: Route and audit chemistry, materials, medicinal-chemistry, reaction, substance, structure, property, spectrum, safety, literature, and patent searches across appropriate public and Zhejiang University-licensed databases. Use when researchers need identity-resolved multi-database queries, SciFinder or Reaxys planning, PubChem or ChEMBL retrieval, CAS/DOI/patent linking, structure and stereochemistry checks, or evidence tables that distinguish experimental from predicted data.
+description: 查化合物身份、分子式、分子量和物性，核对 PubChem、ChEMBL 或浙大可用的 SciFinder、Reaxys 记录。Use for chemical identifiers, structural identity checks and condition-aware comparison of published property values. Do not merge records by name alone.
 ---
 
-# ZJU Chemistry Databases
+# 同一物质、同一条件，再谈可比性
 
-Resolve chemical identity and evidence type before comparing values across databases.
-
-## Route Gate
-
-Classify the task as `identity`, `structure`, `property`, `bioactivity`, `reaction`, `spectrum`, `safety`, `literature`, `patent`, or `supplier`. Read `references/database-routing.md` for source selection and `references/chemical-identity.md` before merging records. For any cross-record ranking or quantitative comparison, also read `references/comparison-playbook.md`.
-
-For ZJU-licensed interfaces such as SciFinder or Reaxys, use `$zju-fulltext-access` and the current library route. Authentication stays interactive; never store credentials or automate prohibited bulk extraction.
+问“这两个编号是同一个东西吗”，先说明是完全匹配、存在冲突，还是现有字段不足。把导致这个判断的字段并排放，原始编号和出处都留下。不要只给一个搜索链接。
 
 ## Workflow
 
-1. Capture the scientific question, target entities, structure representation, stereochemistry/isotopes/salts, property conditions, desired evidence type, date range, and acceptable sources.
-2. Build an identity table before retrieval. Preserve user input and normalize names, formulae, InChI/InChIKey, canonical/isomeric SMILES, database IDs, and CAS Registry Numbers only when verified from an appropriate source.
-   Even for an apparently obvious single-substance match, record the supplied provenance label for each identifier and explicitly state parent/mixture, neutral/charged, stereochemistry, isotope, tautomer, and salt/solvate status before declaring a match.
-3. Select databases by task rather than popularity. Record query syntax or structure mode, filters, database/version, execution time, result count, and access limitations.
-4. Retrieve through lawful APIs or interactive licensed interfaces. Respect rate limits, terms, export limits, and ZJU credential rules. Do not use a literature identifier as proof of a chemical identity match.
-5. Normalize records without erasing provenance. Keep experimental, curated, submitted, computed, predicted, vendor, and regulatory values separate; retain units, conditions, methods, uncertainty, and source anchors.
-6. Resolve conflicts using identity specificity, primary-source quality, measurement conditions, version/date, and independent corroboration. Run `scripts/build_evidence_matrix.py` when comparing values; it separates records by entity, endpoint, unit/basis, conditions, method and evidence stratum. Do not average incompatible values.
-7. Run `python scripts/compare_conditions.py condition-records.json` before cross-record condition comparisons. Compare records only after entity, endpoint, basis, and normalized temperature, duration, pressure, solvent, catalyst, and atmosphere match; an unsupported unit blocks comparison.
-8. For bioactivity, preserve target organism/protein, assay type, endpoint, units, relation operators, construct, and confidence. For reactions, preserve substrates/products, stoichiometry, conditions, yield type, and primary source.
-9. Run `scripts/validate_chemistry_records.py`. Route citation verification to `$zju-reference-audit` and hazardous experimental planning to appropriate institutional safety review.
-
-## Incomplete-Input Fallback
-
-Do not respond only that identifiers are missing. Return an identity-resolution table that preserves every supplied token and has separate fields for parent structure, stereochemistry, isotope, charge, tautomer, salt/solvate, CAS RN, InChIKey, and isomeric SMILES. Mark unverified cells `UNKNOWN`, define the exact reconciliation and conflict rules, list acceptable provenance sources, and give the next query route. Never guess a structure from an ambiguous name.
-
-## Minimum Response Invariants
-
-Never collapse an identity task to a one-line yes/no answer. Return, at minimum, the identity-resolution table, one provenance row per supplied identifier, an explicit salt/stereochemistry/isotope/charge assessment, and a conflict status of `match`, `conflict`, or `not_verified`. A supplied source label is provenance metadata to preserve, not proof that the value is correct.
-
-## Red Lines
-
-- Never treat CAS RN, name, formula, or vendor listing alone as unambiguous identity.
-- Never silently drop stereochemistry, isotope state, salt/solvate, charge, tautomer, or measurement conditions.
-- Do not present predicted/computed properties as experimental.
-- Do not bypass subscriptions, CAPTCHAs, access controls, export caps, or database terms.
-- Do not provide a safety conclusion from a single database field.
+1. 先看 [身份核对](references/chemical-identity.md)。保留用户原名、结构、数据库编号和样品描述。核对母体、构型、同位素、电荷、互变异构、盐与溶剂化物。CAS 号、分子式或货号单独都不足以判定精确结构。未知项写 `UNKNOWN`。
+2. 依据 [数据库分工](references/database-routing.md) 选择入口。公开小分子标识符可用 [PubChem 查询与离线重放](references/pubchem-lookup.md)。有完整键就核对整串。来源只是名称时，列出候选及待核字段，不自动取第一条。未公开的研发信息不要作为公网检索词。
+3. 用户授权查询公开名称时，`python scripts/lookup_pubchem.py --live --namespace name --term ethanol --save-capture raw.json --output evidence.json`。本地已有响应时用 `--replay raw.json`。校内订阅资源通过图书馆导航和用户交互查询，记录检索方式、时间和实际范围。
+4. 物性或材料对照先看 [比较清单](references/comparison-playbook.md)。保留单位与基准、温度、压力、时长、溶剂、方法、不确定度。区分实测、计算、预测、提交和供应商值。若是文献活性记录，另保留测定对象、端点、关系符号与原始出处，不能把上限当均值。
+5. 结构化数据先用 `scripts/validate_chemistry_records.py` 查身份与来源。`scripts/build_evidence_matrix.py` 按来源类型和条件分层，`scripts/compare_conditions.py` 核对条件单位。条件不匹配时列出差别及缺少什么，不直接平均。单个字段不能用作安全结论。
 
 ## Output Contract
 
-Return:
-
-1. `Identity resolution table`.
-2. `Database/query ledger`.
-3. `Normalized evidence records` with stable IDs, conditions, type, and anchors.
-4. `Condition-aware comparison groups` and `Conflict and uncertainty report`.
-5. `Access or export limitations`.
-6. `Recommended verification or next database route`.
+Never collapse an identity task to a one-line yes/no answer. Return the identity table with a salt/stereochemistry/isotope/charge assessment. 每个标识符一行，给来源和 `match / conflict / not_verified` 的依据。比较任务另列哪些记录可比、哪些有冲突、下一步要查哪份原始记录。

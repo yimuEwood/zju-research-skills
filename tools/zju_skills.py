@@ -468,9 +468,47 @@ def _common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--home", help=argparse.SUPPRESS)
 
 
+def _research_actions(args: argparse.Namespace) -> int:
+    script = repository_root() / "skills/zju-research-director/scripts/find_actions.py"
+    spec = importlib.util.spec_from_file_location("zju_local_actions", script)
+    if not spec or not spec.loader:
+        raise InstallError("cannot load the local research action catalog")
+    catalog = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(catalog)
+    if args.command == "find":
+        result = catalog.find(args.query, args.have)
+        if args.json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            for row in result["actions"]:
+                print(f"{row['label']}  ({row['skill']})")
+                print(f"  python tools/zju_skills.py run {row['key']} {row['example']}")
+                if row.get("missing_input_groups"):
+                    print("  还需要：" + "、".join(" 或 ".join(g) for g in row["missing_input_groups"]))
+                if not row["available"]:
+                    print("  本地脚本暂不可用")
+            if not result["actions"]:
+                print("没找到直接匹配的操作。用 find 查看全部，或把任务交给 $zju-research-director。")
+        return 0
+    target = next((row for row in catalog.catalog() if args.key == row["key"]), None)
+    if not target or not target["available"]:
+        raise InstallError("unknown or unavailable action; use find to list the installed actions")
+    argv = list(args.arguments)
+    if argv and argv[0] == "--":
+        argv.pop(0)
+    return subprocess.run([sys.executable, "-X", "utf8", target["path"], *(argv or ["--help"])]).returncode
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Manage ZJU Research OS skills")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    find = subparsers.add_parser("find", help="search local actions, e.g. find 组会")
+    find.add_argument("query", nargs="?", default="")
+    find.add_argument("--have", action="append", help="repeat to list available input types")
+    find.add_argument("--json", action="store_true")
+    run = subparsers.add_parser("run", help="execute one listed action; run KEY --help shows its arguments")
+    run.add_argument("key")
+    run.add_argument("arguments", nargs=argparse.REMAINDER)
 
     for command in ("install", "update"):
         sub = subparsers.add_parser(command)
@@ -495,6 +533,8 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(args, "agent") and not args.agent:
         args.agent = ["codex"]
     try:
+        if args.command in ("find", "run"):
+            return _research_actions(args)
         if args.command == "install":
             report = _run_install(args)
         elif args.command == "update":

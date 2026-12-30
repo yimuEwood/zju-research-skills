@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "query": {
+    "namespace": "name",
+    "term": "ethanol"
+  },
+  "retrieved_at": "2026-12-30T01:22:10.928375+00:00",
+  "candidate_cids": [
+    702
+  ],
+  "requested_cids": [
+    702
+  ],
+  "properties": [
+    {
+      "CID": 702,
+      "MolecularFormula": "C2H6O",
+      "MolecularWeight": "46.07",
+      "SMILES": "CCO",
+      "ConnectivitySMILES": "CCO",
+      "InChIKey": "LFQSCWFLJHTTHZ-UHFFFAOYSA-N",
+      "IUPACName": "ethanol",
+      "Charge": 0,
+      "IsotopeAtomCount": 0,
+      "DefinedAtomStereoCount": 0,
+      "UndefinedAtomStereoCount": 0,
+      "DefinedBondStereoCount": 0,
+      "UndefinedBondStereoCount": 0,
+      "CovalentUnitCount": 1,
+      "Title": "Ethanol"
+    }
+  ]
+}

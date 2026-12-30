@@ -1,4 +1,4 @@
 interface:
-  display_name: "ZJU Chemistry Databases"
-  short_description: "Route safe, traceable chemistry database work."
-  default_prompt: "Use $zju-chemistry-databases to plan a traceable search across relevant chemistry databases."
+  display_name: "化学数据库与物性对照"
+  short_description: "查询公开化合物结构，核对盐型和立体信息，按测量条件比较物性"
+  default_prompt: "请用 $zju-chemistry-databases 核对这些标识符和实际化学形态，再比较相同测试条件下的物性。"

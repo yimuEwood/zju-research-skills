@@ -1,0 +1,257 @@
+{
+  "schema_version": "1.0",
+  "actions": [
+    {
+      "key": "compare-search",
+      "label": "比较检索式",
+      "tags": "种子召回 文献覆盖 策略差异",
+      "skill": "zju-literature-search",
+      "script": "compare_search_strategies.py",
+      "output": "search_strategy_comparison",
+      "example": "runs.json --output coverage.json"
+    },
+    {
+      "key": "source-pack",
+      "label": "整理全文",
+      "tags": "本地版本 附件 补充材料 正文",
+      "skill": "zju-fulltext-access",
+      "script": "assemble_source_pack.py",
+      "output": "local_source_pack",
+      "example": "--input inventory.json --output pack.json"
+    },
+    {
+      "key": "read",
+      "label": "定位原文",
+      "tags": "引句 阅读包 PDF 页码 JATS",
+      "skill": "zju-paper-reader",
+      "script": "build_reading_packet.py",
+      "output": "reading_packet",
+      "example": "--bundle source.json --plan passages.json --output packet.json"
+    },
+    {
+      "key": "support",
+      "label": "核对引文",
+      "tags": "引文核验 原文 引用 论点",
+      "skill": "zju-reference-audit",
+      "script": "audit_claim_support.py",
+      "output": "grounded_claim_audit",
+      "example": "claims.json --packet packet.json --output support.json"
+    },
+    {
+      "key": "digest",
+      "label": "追踪更新",
+      "tags": "勘误 订阅 论文版本 快讯",
+      "skill": "zju-literature-monitor",
+      "script": "build_monitor_digest.py",
+      "output": "monitor_digest",
+      "example": "update.json --profile profile.json --output digest.json"
+    },
+    {
+      "key": "log",
+      "label": "实验日志",
+      "tags": "观测 采集 记录 重复测量",
+      "skill": "zju-experiment-log",
+      "script": "build_log.py",
+      "output": "replicate_handoff",
+      "example": "--input intake.json --output log.md --handoff-output design.json"
+    },
+    {
+      "key": "units",
+      "label": "汇总重复",
+      "tags": "仪器 统计单元 样本 实验单位 配对",
+      "skill": "zju-statistics-audit",
+      "script": "aggregate_readings.py",
+      "output": "experimental_unit_table",
+      "example": "--data readings.csv --handoff design.json --output units.json"
+    },
+    {
+      "key": "pool",
+      "label": "合并效应",
+      "tags": "综述 Meta 敏感性 逐篇剔除",
+      "skill": "zju-evidence-synthesis",
+      "script": "pool_effects.py",
+      "output": "pooled_effects",
+      "example": "effects.json --sensitivity --output pool.json"
+    },
+    {
+      "key": "decision",
+      "label": "核对假设",
+      "tags": "判别规则 备择假设 观测",
+      "skill": "zju-hypothesis-design",
+      "script": "apply_decision_table.py",
+      "output": "hypothesis_interpretation",
+      "example": "--plan rules.json --observation observed.json --output interpretation.json"
+    },
+    {
+      "key": "forest",
+      "label": "森林图",
+      "tags": "合并研究 置信区间 绘图 SVG",
+      "skill": "zju-scientific-figure",
+      "script": "render_forest.py",
+      "output": "forest_figure",
+      "example": "--pool pool.json --output-dir figures"
+    },
+    {
+      "key": "diff",
+      "label": "比较改稿",
+      "tags": "稿件 润色 论文 文字 修订 数值差异",
+      "skill": "zju-scientific-writing",
+      "script": "compare_manuscripts.py",
+      "output": "manuscript_drift_report",
+      "example": "--before old.md --after new.md --output changes.json"
+    },
+    {
+      "key": "review",
+      "label": "整理评审",
+      "tags": "预审 审稿意见 优先级 提交",
+      "skill": "zju-reviewer",
+      "script": "triage_reviews.py",
+      "output": "revision_queue",
+      "example": "--reviews reviews.json --output queue.json"
+    },
+    {
+      "key": "response",
+      "label": "核对答审",
+      "tags": "返修 审稿回复 rebuttal 前后对照",
+      "skill": "zju-review-response",
+      "script": "reconcile_responses.py",
+      "output": "response_reconciliation",
+      "example": "--tracker tracker.json --before old.md --after new.md --output checks.json"
+    },
+    {
+      "key": "rehearse",
+      "label": "讲稿排练",
+      "tags": "组会 PPT 答辩 控时 超时",
+      "skill": "zju-paper2ppt",
+      "script": "rehearse_talk.py",
+      "output": "talk_run_sheet",
+      "example": "--plan deck.json --output rehearsal.md"
+    },
+    {
+      "key": "schedule",
+      "label": "试算延期",
+      "tags": "项目书 关键路径 排期 工期 里程碑",
+      "skill": "zju-proposal-writer",
+      "script": "audit_feasibility.py",
+      "output": "critical_path_report",
+      "example": "feasibility.json"
+    },
+    {
+      "key": "pubchem",
+      "label": "查化合物",
+      "tags": "化学结构 分子量 电荷 InChIKey PubChem CID",
+      "skill": "zju-chemistry-databases",
+      "script": "lookup_pubchem.py",
+      "output": "pubchem_identity_report",
+      "example": "--live --namespace name --term ethanol --output ethanol.json"
+    },
+    {
+      "key": "disclosure",
+      "label": "比对技术特征",
+      "tags": "专利 交底 逐篇对照 技术披露",
+      "skill": "zju-paper-to-patent",
+      "script": "compare_disclosures.py",
+      "output": "disclosure_comparison",
+      "example": "--claims claims.json --sources sources.json --output comparison.json"
+    },
+    {
+      "key": "archive",
+      "label": "打包数据",
+      "tags": "数据字典 ZIP 数据可用性 清单",
+      "skill": "zju-data-availability",
+      "script": "package_inventory.py",
+      "output": "local_data_archive",
+      "example": "--inventory inventory.json --output package.zip"
+    },
+    {
+      "key": "impact",
+      "label": "追踪影响",
+      "tags": "变更 依赖 溯源 修订 文件 影响范围",
+      "skill": "zju-research-integrity",
+      "script": "trace_changes.py",
+      "output": "downstream_change_report",
+      "example": "--previous old.json --current new.json --output review.json"
+    },
+    {
+      "key": "ppt",
+      "label": "制作汇报",
+      "tags": "原生图表 可编辑表格 PPTX 组会幻灯片",
+      "skill": "zju-paper2ppt",
+      "script": "build_presentation.py",
+      "output": "pptx",
+      "example": "--plan deck.json --output talk.pptx"
+    },
+    {
+      "key": "slide-qa",
+      "label": "检查幻灯片",
+      "tags": "PPTX 版面 重叠 越界 组会",
+      "skill": "zju-paper2ppt",
+      "script": "audit_presentation.py",
+      "output": "presentation_geometry_report",
+      "example": "talk.pptx --output qa.json"
+    },
+    {
+      "key": "word",
+      "label": "生成文档",
+      "tags": "DOCX Word 排版 投稿 成稿",
+      "skill": "zju-scientific-writing",
+      "script": "build_research_docx.py",
+      "output": "manuscript",
+      "example": "--source paper.json --output paper.docx"
+    },
+    {
+      "key": "style",
+      "label": "检查措辞",
+      "tags": "润色 写作 改稿 论文修改 空话",
+      "skill": "zju-scientific-writing",
+      "script": "diagnose_prose.py",
+      "output": "prose_diagnostics",
+      "example": "--input draft.md --output style.json"
+    },
+    {
+      "key": "search",
+      "label": "检索文献",
+      "tags": "数据库 论文 文献搜索 DOI",
+      "skill": "zju-literature-search",
+      "script": "query_providers.py",
+      "output": "literature_set",
+      "example": "--query 'optical films' --providers crossref --live --output works.json"
+    },
+    {
+      "key": "pdf",
+      "label": "解析论文",
+      "tags": "PDF TXT 原文 页码 阅读",
+      "skill": "zju-paper-reader",
+      "script": "prepare_source.py",
+      "output": "reader_source_bundle",
+      "example": "--input paper.pdf --output source.json"
+    },
+    {
+      "key": "stats",
+      "label": "执行统计",
+      "tags": "样本量 检验 结果登记表 Welch",
+      "skill": "zju-statistics-audit",
+      "script": "execute_analysis.py",
+      "output": "result_registry",
+      "example": "--data data.csv --contract contract.json --output-dir results"
+    },
+    {
+      "key": "plot",
+      "label": "绘制结果图",
+      "tags": "图表 作图 出图 绘图 SVG",
+      "skill": "zju-scientific-figure",
+      "script": "render_from_registry.py",
+      "output": "scientific_figure",
+      "example": "--data data.csv --registry results/result-registry.json --spec figure.json --output-dir plots"
+    },
+    {
+      "key": "brief",
+      "label": "恢复研究",
+      "tags": "总控 续做 上次 进度 任务",
+      "skill": "zju-research-director",
+      "script": "build_research_brief.py",
+      "output": "research_brief",
+      "example": "--mission mission.json --output brief.json --markdown brief.md"
+    }
+  ]
+}

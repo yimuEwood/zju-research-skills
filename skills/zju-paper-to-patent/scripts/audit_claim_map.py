@@ -79,10 +79,6 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
                 continue
             downstream[parent].add(claim_id)
             indegree[claim_id] += 1
-        if role == "dependent" and parents and all(str(parent) in claims for parent in parents):
-            inherited = {str(feature) for parent in parents for feature in claims[str(parent)].get("feature_ids", [])}
-            if {str(item) for item in linked} <= inherited:
-                findings.append({"field": f"claims[{claim_id}].feature_ids", "message": "dependent claim must add a limiting feature"})
     if independent == 0:
         findings.append({"field": "claims", "message": "at least one independent claim is required"})
 
@@ -98,7 +94,20 @@ def audit(payload: dict[str, Any]) -> dict[str, Any]:
     cycle = sorted(set(claims) - set(order))
     if cycle:
         findings.append({"field": "claims.parent_claim_ids", "message": f"claim dependency cycle: {cycle}"})
-    return {"oracle_id": ORACLE_ID, "valid": bool(claims) and bool(features) and not findings, "claim_order": order, "dependency_cycle": cycle, "independent_claims": independent, "findings": findings}
+    inherited_features: dict[str, list[str]] = {}
+    for cid in order:
+        row = claims[cid]
+        parents = row.get("parent_claim_ids", [])
+        parents = parents if isinstance(parents, list) else []
+        direct = row.get("feature_ids", [])
+        direct = set(map(str, direct)) if isinstance(direct, list) else set()
+        inherited = {f for parent in parents for f in inherited_features.get(str(parent), [])}
+        if row.get("role") == "dependent" and parents and direct <= inherited:
+            findings.append({"field": f"claims[{cid}].feature_ids", "message": "dependent claim must add a limiting feature"})
+        inherited_features[cid] = sorted(direct | inherited)
+    return {"oracle_id": ORACLE_ID, "valid": bool(claims) and bool(features) and not findings,
+            "claim_order": order, "dependency_cycle": cycle, "independent_claims": independent,
+            "feature_closure": inherited_features, "findings": findings}
 
 
 def main() -> int:
