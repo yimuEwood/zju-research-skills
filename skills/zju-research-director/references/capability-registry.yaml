@@ -73,7 +73,10 @@
         "citation_neighborhood",
         "search_strategy_comparison"
       ],
-      "fast_required_input_groups_by_output": {"citation_neighborhood": [["seed_records", "seed_identifiers"]], "search_strategy_comparison": [["search_benchmark"], ["search_runs"]]},
+      "fast_required_input_groups_by_output": {
+        "citation_neighborhood": [["seed_identifiers"]],
+        "search_strategy_comparison": [["search_benchmark"], ["search_runs"]]
+      },
       "risk_level": "low",
       "external_state": "read_only",
       "required_human_gates": [],
@@ -134,7 +137,8 @@
         "metadata_record",
         "access_request",
         "search_map",
-        "component_inventory"
+        "component_inventory",
+        "pmcid"
       ],
       "produces": [
         "full_text",
@@ -142,9 +146,14 @@
         "supplementary_material_status",
         "access_note",
         "source_package",
-        "local_source_pack"
+        "local_source_pack",
+        "open_fulltext_package"
       ],
-      "fast_required_input_groups_by_output": {"local_source_pack": [["component_inventory"]]},
+      "fast_required_input_groups_by_output": {
+        "local_source_pack": [["component_inventory"]],
+        "full_text_access_plan": [["metadata_record"]],
+        "open_fulltext_package": [["doi", "pmid", "pmcid"]]
+      },
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": ["external_action"],
@@ -192,7 +201,9 @@
         "reading_packet",
         "manuscript",
         "manuscript_text",
-        "library_export"
+        "library_export",
+        "doi",
+        "pmid"
       ],
       "produces": [
         "reference_audit",
@@ -200,9 +211,14 @@
         "claim_support_matrix",
         "zotero_actions",
         "grounded_claim_audit",
-        "citation_crosswalk"
+        "citation_crosswalk",
+        "reference_resolution"
       ],
-      "fast_required_input_groups_by_output": {"grounded_claim_audit": [["reading_packet"], ["claim_source_pair"]], "citation_crosswalk": [["manuscript", "manuscript_text"]]},
+      "fast_required_input_groups_by_output": {
+        "grounded_claim_audit": [["reading_packet"], ["claim_source_pair"]],
+        "citation_crosswalk": [["manuscript", "manuscript_text"]],
+        "reference_resolution": [["doi", "pmid"]]
+      },
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": [],
@@ -390,7 +406,12 @@
         "analysis_contract",
         "execution_spec",
         "result_registry",
-        "replicate_handoff"
+        "replicate_handoff",
+        "csv",
+        "tsv",
+        "xlsx",
+        "json",
+        "manuscript_text"
       ],
       "produces": [
         "statistics_audit",
@@ -403,9 +424,15 @@
         "result_registry",
         "result_use_manifest",
         "cross_artifact_consistency_report",
-        "experimental_unit_table"
+        "experimental_unit_table",
+        "dataset_profile",
+        "reporting_triage"
       ],
-      "fast_required_input_groups_by_output": {"experimental_unit_table": [["replicate_handoff"], ["data_table"]]},
+      "fast_required_input_groups_by_output": {
+        "experimental_unit_table": [["replicate_handoff"], ["data_table"]],
+        "dataset_profile": [["data_table", "csv", "tsv", "xlsx", "json"]],
+        "reporting_triage": [["manuscript_text", "analysis_report"]]
+      },
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
@@ -569,7 +596,10 @@
         "evidence_linked_action_queue",
         "monitor_digest"
       ],
-      "fast_required_input_groups_by_output": {"monitor_digest": [["monitor_update"], ["monitoring_profile"]]},
+      "fast_required_input_groups_by_output": {
+        "monitor_digest": [["monitor_update"], ["monitoring_profile"]],
+        "monitor_update": [["candidate_records"]]
+      },
       "risk_level": "medium",
       "external_state": "conditional_write",
       "required_human_gates": ["external_action"],
@@ -613,7 +643,8 @@
         "reader_notes",
         "effect_evidence_table",
         "search_map",
-        "paper_spine"
+        "paper_spine",
+        "evidence_table"
       ],
       "produces": [
         "evidence_synthesis",
@@ -623,7 +654,10 @@
         "conflict_matrix",
         "pooled_effects"
       ],
-      "fast_required_input_groups_by_output": {"pooled_effects": [["effect_evidence_table"]]},
+      "fast_required_input_groups_by_output": {
+        "pooled_effects": [["effect_evidence_table"]],
+        "conflict_matrix": [["study_records", "evidence_table"]]
+      },
       "risk_level": "medium",
       "external_state": "none",
       "required_human_gates": [],
@@ -1068,7 +1102,8 @@
         "hypothesis_plan",
         "preliminary_evidence",
         "project_constraints",
-        "budget_and_schedule"
+        "budget_and_schedule",
+        "proposal_manifest"
       ],
       "produces": [
         "proposal",
@@ -1080,9 +1115,13 @@
         "objective_work_package_map",
         "milestone_decision_tree",
         "feasibility_matrix",
-        "critical_path_report"
+        "critical_path_report",
+        "proposal_docx"
       ],
-      "fast_required_input_groups_by_output": {"critical_path_report": [["budget_and_schedule"]]},
+      "fast_required_input_groups_by_output": {
+        "critical_path_report": [["budget_and_schedule"]],
+        "proposal_docx": [["proposal_manifest"]]
+      },
       "risk_level": "high",
       "external_state": "none",
       "required_human_gates": ["submission_release"],
@@ -1199,7 +1238,8 @@
         "reaction_query",
         "spectrum_or_safety_query",
         "database_constraints",
-        "pubchem_capture"
+        "pubchem_capture",
+        "normalized_chemistry_records"
       ],
       "produces": [
         "chemistry_database_record",
@@ -1210,7 +1250,10 @@
         "condition_aware_evidence_matrix",
         "pubchem_identity_report"
       ],
-      "fast_required_input_groups_by_output": {"pubchem_identity_report": [["chemical_name", "chemical_identifiers", "pubchem_capture"]]},
+      "fast_required_input_groups_by_output": {
+        "pubchem_identity_report": [["chemical_name", "chemical_identifiers", "pubchem_capture"]],
+        "chemistry_conflict_report": [["normalized_chemistry_records"]]
+      },
       "risk_level": "medium",
       "external_state": "read_only",
       "required_human_gates": ["external_action"],

@@ -10,7 +10,7 @@ description: 科研总控，按交付物组合文献检索、读文献、实验�
 ## Workflow
 
 1. 选模式。小任务用 fast，按 [单任务分流](references/fast-mode.md) 直接交专用技能。只要方案用 plan，需要动手用 execute，带旧项目用 resume，只检查用 audit。后四种才需要持续维护任务状态。
-2. 不知道具体入口时用 `python scripts/find_actions.py 组会` 或查询 [本地操作](references/local-actions.json)，可以重复 `--have` 标出已有输入。它只列候选和参数，不能把命令示例当成本次结果。结构化单项用 `scripts/route_fast_request.py`，遇到同名产物先分清是检索表还是综述表。
+2. 不知道具体入口时用 `python scripts/find_actions.py "我想给组会讲一篇论文"`。先看[适合的技能](references/specialist-index.json)，再看[可用命令](references/local-actions.json)。可重复 `--have` 标出已有输入。没有匹配的命令也可以让相应技能直接处理。结构化单项用 `scripts/route_fast_request.py`，遇到同名产物先分清是检索表还是综述表。
 3. 两组连续测量要同时交统计图、Word 和组会幻灯片时，读 [完整测量示例](references/study-bundle.md)，用 `scripts/run_study.py` 复算，配对示例加 `--example paired`。只有一张测量表时按[测量表说明](references/import-measurements.md)用 `--data`、`--spec` 导入，先用 `--inspect` 核对单位和方向。交付前或手工改过文件后用 `scripts/audit_study.py 目录名` 回读正文、表格和讲稿。
 4. 单篇 PDF 做组会、读图课或 journal club，按 [从论文到汇报](references/paper-talk.md) 用 `scripts/run_paper.py` 找原文、选图和生成成品。助手负责读论文和编写讲稿，不让用户自己填中间表。
 5. 其他多步任务读 [任务格式](references/mission-schema.yaml)、[能力清单](references/capability-registry.yaml) 和 [选路规则](references/routing-policy.md)。按交付物反推必要前置。每步列明要哪些输入、会生成什么、如何验收。孤立的草稿、清单或大纲都不能代替用户请求的文件。

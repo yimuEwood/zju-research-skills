@@ -1,320 +1,590 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "actions": [
     {
       "key": "citations",
       "label": "核对正文与文末引用",
-      "tags": "引用编号 漏引 文末对照 Word DOCX Markdown LaTeX cite BibTeX RIS Zotero",
+      "tags": "引用编号 漏引 文末对照 Word DOCX Markdown LaTeX cite BibTeX RIS Zotero 文末 重号 引用顺序 参考文献 bibliography crosswalk 文献表 引用键 重复引用",
       "skill": "zju-reference-audit",
       "script": "map_citations.py",
       "output": "citation_crosswalk",
-      "example": "draft.docx --library refs.bib --output check.md"
+      "example": "draft.docx --library refs.bib --output check.md",
+      "intent": [
+        ["引用", "引文", "文末", "参考文献", "编号"],
+        ["漏", "重", "核对", "排序", "检查", "对照", "编号", "文末"]
+      ]
     },
     {
       "key": "compare-search",
       "label": "比较检索式",
-      "tags": "种子召回 文献覆盖 策略差异",
+      "tags": "种子召回 文献覆盖 策略差异 检索式 检索策略 检索方案 查全率 召回率 漏检 种子文献 recall",
       "skill": "zju-literature-search",
       "script": "compare_search_strategies.py",
       "output": "search_strategy_comparison",
-      "example": "runs.json --output coverage.json"
+      "example": "runs.json --output coverage.json",
+      "intent": [
+        ["检索", "检出", "召回", "查全"],
+        ["比较", "对比", "漏", "策略", "覆盖", "两套", "种子", "率"]
+      ]
     },
     {
       "key": "source-pack",
       "label": "整理全文",
-      "tags": "本地版本 附件 补充材料 正文",
+      "tags": "本地版本 附件 补充材料 正文 全文包 补充文件 附录 正文版本 论文版本 整理附件 版本核对 附件清单 supplementary supplement",
       "skill": "zju-fulltext-access",
       "script": "assemble_source_pack.py",
       "output": "local_source_pack",
-      "example": "--input inventory.json --output pack.json"
+      "example": "--input inventory.json --output pack.json",
+      "intent": [
+        ["附件", "附录", "正文", "全文", "补充"],
+        ["清点", "盘点", "齐全", "同一版", "版本", "缺", "文件"]
+      ]
     },
     {
       "key": "read",
       "label": "定位原文",
-      "tags": "引句 阅读包 PDF 页码 JATS",
+      "tags": "引句 阅读包 PDF 页码 JATS 段落 哪一段 哪一页 上下文 定位 原话 出自 原文证据 passage quote quotation",
       "skill": "zju-paper-reader",
       "script": "build_reading_packet.py",
       "output": "reading_packet",
-      "example": "--bundle source.json --plan passages.json --output packet.json"
+      "example": "--bundle source.json --plan passages.json --output packet.json",
+      "intent": [
+        ["原文", "原话", "页码", "哪一段", "哪一页", "出处", "引句", "上下文"],
+        ["找", "哪", "查", "定位", "摘", "这句话", "上下文"]
+      ]
     },
     {
       "key": "support",
       "label": "核对引文",
-      "tags": "引文核验 原文 引用 论点",
+      "tags": "引文核验 原文 引用 论点 引文 支撑 论据 依据 矛盾 证据强度 说法 claim entailment",
       "skill": "zju-reference-audit",
       "script": "audit_claim_support.py",
       "output": "grounded_claim_audit",
-      "example": "claims.json --packet packet.json --output support.json"
+      "example": "claims.json --packet packet.json --output support.json",
+      "intent": [
+        ["引文", "原文", "引用", "作者", "文献", "证据", "论文"],
+        ["支持", "支撑", "依据", "成立", "反驳", "矛盾", "证实", "能否说明"]
+      ]
     },
     {
       "key": "digest",
       "label": "追踪更新",
-      "tags": "勘误 订阅 论文版本 快讯",
+      "tags": "勘误 订阅 论文版本 快讯 新文献 追踪文献 撤稿 预警 周报 月报 新进展 监测 增量 monitor alerts digest",
       "skill": "zju-literature-monitor",
       "script": "build_monitor_digest.py",
       "output": "monitor_digest",
-      "example": "update.json --profile profile.json --output digest.json"
+      "example": "update.json --profile profile.json --output digest.json",
+      "intent": [
+        ["论文", "文献", "期刊"],
+        ["新发", "更新", "追踪", "本周", "每周", "周报", "月报", "追更", "勘误"]
+      ]
     },
     {
       "key": "log",
       "label": "实验日志",
-      "tags": "观测 采集 记录 重复测量",
+      "tags": "观测 采集 记录 重复测量 实验笔记 实验记录 记录实验 日志 记录本 实验本 lab notebook",
       "skill": "zju-experiment-log",
       "script": "build_log.py",
       "output": "replicate_handoff",
-      "example": "--input intake.json --output log.md --handoff-output design.json"
+      "example": "--input intake.json --output log.md --handoff-output design.json",
+      "intent": [
+        ["实验", "仪器"],
+        ["今天", "日志", "笔记", "记录", "整理", "记一下"]
+      ]
     },
     {
       "key": "units",
       "label": "汇总重复",
-      "tags": "仪器 统计单元 样本 实验单位 配对",
+      "tags": "仪器 统计单元 样本 实验单位 配对 技术重复 重复读数 重复测定 独立样本 统计单位 每个样品 重复值 聚合 伪重复 replicates aggregate",
       "skill": "zju-statistics-audit",
       "script": "aggregate_readings.py",
       "output": "experimental_unit_table",
-      "example": "--data readings.csv --handoff design.json --output units.json"
+      "example": "--data readings.csv --handoff design.json --output units.json",
+      "intent": [
+        ["样品", "样本", "重复", "读数", "平行"],
+        ["按", "汇总", "平均", "合并", "几次", "三次", "两次", "怎么算"]
+      ]
     },
     {
       "key": "pool",
       "label": "合并效应",
-      "tags": "综述 Meta 敏感性 逐篇剔除",
+      "tags": "综述 Meta 敏感性 逐篇剔除 异质性 多项研究 效应值 合并效应 文献汇总 pooling pooled meta-analysis",
       "skill": "zju-evidence-synthesis",
       "script": "pool_effects.py",
       "output": "pooled_effects",
-      "example": "effects.json --sensitivity --output pool.json"
+      "example": "effects.json --sensitivity --output pool.json",
+      "intent": [
+        ["研究", "论文", "文献", "试验"],
+        ["合并", "汇总", "异质性", "敏感性", "效应值"]
+      ]
     },
     {
       "key": "decision",
       "label": "核对假设",
-      "tags": "判别规则 备择假设 观测",
+      "tags": "判别规则 备择假设 观测 假设 竞争解释 备择 预设规则 区分机制 hypothesis hypothesis-test",
       "skill": "zju-hypothesis-design",
       "script": "apply_decision_table.py",
       "output": "hypothesis_interpretation",
-      "example": "--plan rules.json --observation observed.json --output interpretation.json"
+      "example": "--plan rules.json --observation observed.json --output interpretation.json",
+      "intent": [
+        ["假设", "解释", "预设规则"],
+        ["观测", "支持", "推翻", "判断", "区分", "判别"]
+      ]
     },
     {
       "key": "forest",
       "label": "森林图",
-      "tags": "合并研究 置信区间 绘图 SVG",
+      "tags": "合并研究 置信区间 绘图 SVG 森林图 forest pooled-plot",
       "skill": "zju-scientific-figure",
       "script": "render_forest.py",
       "output": "forest_figure",
-      "example": "--pool pool.json --output-dir figures"
+      "example": "--pool pool.json --output-dir figures",
+      "intent": [
+        ["合并", "汇总", "meta", "研究", "异质性", "绘制", "画", "plot", "pooled"],
+        ["森林图", "forest"]
+      ]
     },
     {
       "key": "diff",
       "label": "比较改稿",
-      "tags": "稿件 润色 论文 文字 修订 数值差异 Word DOCX 组名",
+      "tags": "稿件 稿件差异 修改差异 修订 数值差异 Word DOCX 组名 比较版本 两版 修订前后 前后差异 数字变动 修订痕迹 校对版本 漂移 对照稿 compare changes tracked",
       "skill": "zju-scientific-writing",
       "script": "compare_manuscripts.py",
       "output": "manuscript_drift_report",
-      "example": "--before old.md --after new.md --output changes.json"
+      "example": "--before old.md --after new.md --output changes.json",
+      "intent": [
+        ["稿", "修订", "润色", "版本", "word", "docx"],
+        ["两份", "两版", "对照", "比较", "前后", "改动", "变了", "变化", "差异", "对比", "一致"]
+      ]
     },
     {
       "key": "review",
       "label": "整理评审",
-      "tags": "预审 审稿意见 优先级 提交",
+      "tags": "预审 审稿意见 优先级 提交 评审 审稿人 审稿 评阅人 分优先级 大修 reviewer triage referee",
       "skill": "zju-reviewer",
       "script": "triage_reviews.py",
       "output": "revision_queue",
-      "example": "--reviews reviews.json --output queue.json"
+      "example": "--reviews reviews.json --output queue.json",
+      "intent": [
+        ["审稿", "评审", "评阅", "审阅"],
+        ["意见", "先改", "优先级", "分解", "整理", "归类", "汇总", "问题"]
+      ]
     },
     {
       "key": "response",
       "label": "核对答审",
-      "tags": "返修 审稿回复 rebuttal 前后对照",
+      "tags": "返修 审稿回复 rebuttal 前后对照 回复信 逐条回复 返修信 答审 回信 漏答 修回 答复 回应 返修函 responses 修改清单 返修稿 逐条 回应信",
       "skill": "zju-review-response",
       "script": "reconcile_responses.py",
       "output": "response_reconciliation",
-      "example": "--tracker tracker.json --before old.md --after new.md --output checks.json"
+      "example": "--tracker tracker.json --before old.md --after new.md --output checks.json",
+      "intent": [
+        ["回复", "答复", "修回", "返修", "审稿"],
+        ["一致", "改稿", "改过", "漏", "对照", "核对", "答复", "回应"]
+      ]
     },
     {
       "key": "rehearse",
       "label": "讲稿排练",
-      "tags": "组会 PPT 答辩 控时 超时",
+      "tags": "组会 答辩 控时 超时 排练 预演 试讲 讲稿 用时 讲完 时长 彩排 rehearsal timing pacing",
       "skill": "zju-paper2ppt",
       "script": "rehearse_talk.py",
       "output": "talk_run_sheet",
-      "example": "--plan deck.json --output rehearsal.md"
+      "example": "--plan deck.json --output rehearsal.md",
+      "intent": [
+        ["分钟", "秒", "时长", "时间", "太长", "来得及"],
+        ["试讲", "讲稿", "讲完", "排练", "讲得完", "讲多久", "演讲"]
+      ]
     },
     {
       "key": "schedule",
       "label": "试算延期",
-      "tags": "项目书 关键路径 排期 工期 里程碑",
+      "tags": "项目书 关键路径 排期 工期 里程碑 延期 进度安排 项目进度 时间表 可行性 申请书 进度表 进度计划 甘特图 timeline delay schedule",
       "skill": "zju-proposal-writer",
       "script": "audit_feasibility.py",
       "output": "critical_path_report",
-      "example": "feasibility.json"
+      "example": "feasibility.json",
+      "intent": [
+        ["申请书", "项目书", "基金", "计划书", "课题", "项目"],
+        ["工期", "安排", "里程碑", "延期", "可行", "排期", "延误", "时间表"]
+      ]
     },
     {
       "key": "pubchem",
       "label": "查化合物",
-      "tags": "化学结构 分子量 电荷 InChIKey PubChem CID",
+      "tags": "化学结构 分子量 电荷 InChIKey PubChem CID 化合物 化学品 分子式 相对分子质量 摩尔质量 CAS SMILES compound molecular chemical",
       "skill": "zju-chemistry-databases",
       "script": "lookup_pubchem.py",
       "output": "pubchem_identity_report",
-      "example": "--live --namespace name --term ethanol --output ethanol.json"
+      "example": "--live --namespace name --term ethanol --output ethanol.json",
+      "intent": [
+        ["物质", "化学", "化合物", "分子"],
+        ["查", "核对", "质量", "电荷", "结构"]
+      ]
     },
     {
       "key": "disclosure",
       "label": "比对技术特征",
-      "tags": "专利 交底 逐篇对照 技术披露",
+      "tags": "专利 交底 逐篇对照 技术披露 权利要求 交底书 特征对照 在先技术 现有技术 对比文件 专利文件 新颖性 patent prior-art",
       "skill": "zju-paper-to-patent",
       "script": "compare_disclosures.py",
       "output": "disclosure_comparison",
-      "example": "--claims claims.json --sources sources.json --output comparison.json"
+      "example": "--claims claims.json --sources sources.json --output comparison.json",
+      "intent": [
+        ["技术", "专利", "交底", "权利要求"],
+        ["公开", "对照", "比对", "对比", "文献", "重复", "逐项"]
+      ]
     },
     {
       "key": "archive",
       "label": "打包数据",
-      "tags": "数据字典 ZIP 数据可用性 清单",
+      "tags": "数据字典 ZIP 数据可用性 清单 数据包 数据共享 压缩包 存档 归档 可公开 公开数据 数据交付 archive deposit package",
       "skill": "zju-data-availability",
       "script": "package_inventory.py",
       "output": "local_data_archive",
-      "example": "--inventory inventory.json --output package.zip"
+      "example": "--inventory inventory.json --output package.zip",
+      "intent": [
+        ["数据", "文件"],
+        ["打包", "压缩", "共享", "归档", "公开", "发布"]
+      ]
     },
     {
       "key": "impact",
       "label": "追踪影响",
-      "tags": "变更 依赖 溯源 修订 文件 影响范围",
+      "tags": "变更 依赖 溯源 修订 文件 影响范围 影响 下游 重跑 重新验证 重新计算 变动 波及 影响分析 受影响 需要更新 downstream dependencies rerun",
       "skill": "zju-research-integrity",
       "script": "trace_changes.py",
       "output": "downstream_change_report",
-      "example": "--previous old.json --current new.json --output review.json"
+      "example": "--previous old.json --current new.json --output review.json",
+      "intent": [
+        ["数据", "原始", "源", "文件", "修改", "更新", "换"],
+        ["哪些", "影响", "重跑", "重算", "重做", "重新", "失效"]
+      ]
     },
     {
       "key": "ppt",
       "label": "制作汇报",
-      "tags": "原生图表 可编辑表格 PPTX 组会幻灯片",
+      "tags": "原生图表 可编辑表格 PPTX 组会幻灯片 幻灯片 演示文稿 做个PPT 做PPT 做一份PPT 讲演 提纲 deck.pptx slides editable presentation powerpoint 组会 讲稿",
       "skill": "zju-paper2ppt",
       "script": "build_presentation.py",
       "output": "pptx",
-      "example": "--plan deck.json --output talk.pptx"
+      "example": "--plan deck.json --output talk.pptx",
+      "intent": [
+        ["幻灯片", "演示稿", "ppt", "汇报", "pptx", "组会"],
+        ["提纲", "制作", "生成", "编辑", "导出", "表格", "大纲", "deck", "做", "准备", "做个"]
+      ]
     },
     {
       "key": "slide-qa",
       "label": "检查幻灯片",
-      "tags": "PPTX 版面 重叠 越界 组会",
+      "tags": "PPTX 版面 重叠 越界 组会 版式 查错 溢出 幻灯片检查 字号 遮挡 超出 文字太小 投影 layout overflow overlap",
       "skill": "zju-paper2ppt",
       "script": "audit_presentation.py",
       "output": "presentation_geometry_report",
-      "example": "talk.pptx --output qa.json"
+      "example": "talk.pptx --output qa.json",
+      "intent": [
+        ["幻灯片", "演示稿", "ppt", "pptx", "slide"],
+        ["版面", "检查", "越界", "太小", "重叠", "遮挡", "挡住", "溢出", "排版", "裁掉", "挤"]
+      ]
     },
     {
       "key": "word",
       "label": "生成文档",
-      "tags": "DOCX Word 排版 投稿 成稿",
+      "tags": "DOCX Word 排版 投稿 成稿 排成 文档 Word报告 论文文档 docx document",
       "skill": "zju-scientific-writing",
       "script": "build_research_docx.py",
       "output": "manuscript",
-      "example": "--source paper.json --output paper.docx"
+      "example": "--source paper.json --output paper.docx",
+      "intent": [
+        ["文档", "word", "docx", "报告"],
+        ["排成", "排版", "成稿", "输出", "生成", "导出", "编辑", "写成"]
+      ]
     },
     {
       "key": "style",
       "label": "检查措辞",
-      "tags": "润色 写作 改稿 论文修改 空话 Word DOCX",
+      "tags": "润色 写作 改稿 论文修改 空话 Word DOCX 夸大 夸张 强调 套话 AI味 AI腔 说人话 防御性 改写 校色 表达措辞 文字润色 自然 prose polish rewrite 学术写作 语言润色 去ai味",
       "skill": "zju-scientific-writing",
       "script": "diagnose_prose.py",
       "output": "prose_diagnostics",
-      "example": "--input draft.md --output style.json"
+      "example": "--input draft.md --output style.json",
+      "intent": [
+        ["句", "段", "稿", "写作", "文章", "论文", "表达", "文字", "摘要", "讨论", "引言", "稿子", "英语", "英文"],
+        ["润色", "自然", "写法", "空话", "改写", "夸大", "夸张", "AI", "防御性", "改得", "通顺"]
+      ]
     },
     {
       "key": "library",
       "label": "合并文献库",
-      "tags": "去重 RIS BibTeX NBIB Zotero 导入 题录 合并文献库",
+      "tags": "去重 RIS BibTeX NBIB Zotero 导入 题录 合并文献库 文献库 合并去重 导出文献 导出题录 合库 bib bibtex duplicate deduplicate import ris",
       "skill": "zju-literature-search",
       "script": "normalize_records.py",
       "output": "literature_set",
-      "example": "--input a.ris --input b.bib --output library.json --ris-output library.ris"
+      "example": "--input a.ris --input b.bib --output library.json --ris-output library.ris",
+      "intent": [
+        ["文献库", "ris", "bib", "zotero", "nbib", "题录"],
+        ["去重", "合并", "导入", "合在", "转换", "重复", "导出"]
+      ]
     },
     {
       "key": "search",
       "label": "检索文献",
-      "tags": "数据库 论文 文献搜索 DOI",
+      "tags": "数据库 论文 文献搜索 DOI 检索 查询文献 文献 搜索 相关文章 近期论文 查文献 论文检索 科研检索 research papers literature bibliography 搜文献 找文献 查论文 找论文",
       "skill": "zju-literature-search",
       "script": "query_providers.py",
       "output": "literature_set",
-      "example": "--query 'optical films' --providers crossref --live --output works.json"
+      "example": "--query 'optical films' --providers crossref --live --output works.json",
+      "intent": [
+        ["论文", "文章", "文献", "研究", "paper", "literature"],
+        ["搜", "查找", "相关", "检索", "推荐", "最近", "找几", "search", "find"]
+      ]
     },
     {
       "key": "locate",
       "label": "预览论文原图",
-      "tags": "PDF 图注 找图 图号 选图 候选图框 组会配图",
+      "tags": "PDF 图注 找图 图号 选图 候选图框 组会配图 图题 图例 图框 分图 面板 坐标 图在哪里 预览 识别图 caption locate",
       "skill": "zju-paper2ppt",
       "script": "locate_figures.py",
       "output": "figure_candidates",
-      "example": "--pdf paper.pdf --pages 2,4-6 --output-dir preview"
+      "example": "--pdf paper.pdf --pages 2,4-6 --output-dir preview",
+      "intent": [
+        ["图", "figure", "表格", "pdf", "论文", "组会", "讲"],
+        ["位置", "图例", "图注", "选图", "图号", "预览", "定位", "第几页", "选几", "哪张", "哪几张", "哪些图"]
+      ]
     },
     {
       "key": "crop",
       "label": "提取已选论文图",
-      "tags": "裁图 裁切 PDF 图片 图号 原图 提取",
+      "tags": "裁图 裁切 PDF 图片 图号 原图 提取 裁出 裁下 裁剪 截图 圈出 导出原图 裁取 提图 抠出 crop extract-image",
       "skill": "zju-paper2ppt",
       "script": "extract_figure_assets.py",
       "output": "figure_assets",
-      "example": "--pdf paper.pdf --selections selected.json --output-dir assets"
+      "example": "--pdf paper.pdf --selections selected.json --output-dir assets",
+      "intent": [
+        ["图", "figure", "pdf"],
+        ["圈", "裁", "抠", "剪", "截", "提取出来", "提取原图", "导出原图"]
+      ]
     },
     {
       "key": "pdf",
       "label": "解析论文",
-      "tags": "PDF TXT 原文 页码 阅读",
+      "tags": "PDF TXT 原文 页码 阅读 解析 文本 章节结构 索引 提取文字 文字提取 OCR 版面提取 parse extraction",
       "skill": "zju-paper-reader",
       "script": "prepare_source.py",
       "output": "reader_source_bundle",
-      "example": "--input paper.pdf --output source.json"
+      "example": "--input paper.pdf --output source.json",
+      "intent": [
+        ["论文", "pdf", "全文", "正文", "文章"],
+        ["解析", "按页", "结构", "文字", "章节", "提取文本", "索引", "ocr"]
+      ]
     },
     {
       "key": "stats",
       "label": "执行统计",
-      "tags": "样本量 检验 结果登记表 Welch",
+      "tags": "样本量 检验 结果登记表 Welch 配对检验 置信区间 t检验 效应量 统计方案 统计分析 统计检验 显著性 方差分析 t-test paired welch",
       "skill": "zju-statistics-audit",
       "script": "execute_analysis.py",
       "output": "result_registry",
-      "example": "--data data.csv --contract contract.json --output-dir results"
+      "example": "--data data.csv --contract contract.json --output-dir results",
+      "intent": [
+        ["配对", "t检验", "样本", "效应量", "统计", "方差", "两组"],
+        ["检验", "算", "分析", "区间", "显著", "估计"]
+      ]
     },
     {
       "key": "plot",
       "label": "绘制结果图",
-      "tags": "图表 作图 出图 绘图 SVG",
+      "tags": "图表 作图 出图 绘图 SVG 画图 投稿用图 画成 散点图 配对图 数据图 结果图 箱线图 scatter graph plot",
       "skill": "zju-scientific-figure",
       "script": "render_from_registry.py",
       "output": "scientific_figure",
-      "example": "--data data.csv --registry results/result-registry.json --spec figure.json --output-dir plots"
+      "example": "--data data.csv --registry results/result-registry.json --spec figure.json --output-dir plots",
+      "intent": [
+        ["结果", "数据", "样本", "统计", "核准", "登记表"],
+        ["画", "图形", "绘", "用图", "散点图"]
+      ]
     },
     {
       "key": "brief",
       "label": "恢复研究",
-      "tags": "总控 续做 上次 进度 任务",
+      "tags": "总控 续做 上次 进度 任务 继续 恢复 续接 之前的课题 下一步 前情 做到 断点 resume context",
       "skill": "zju-research-director",
       "script": "build_research_brief.py",
       "output": "research_brief",
-      "example": "--mission mission.json --output brief.json --markdown brief.md"
+      "example": "--mission mission.json --output brief.json --markdown brief.md",
+      "intent": [
+        ["之前", "上次", "先前", "课题", "项目"],
+        ["进度", "继续", "接着", "恢复", "做到", "上回", "回顾"]
+      ]
     },
     {
       "key": "check-study",
       "label": "核对成品数字",
-      "tags": "组会 回读 数字核对 幻灯片 Word 报告 表格 漂移 人工改动",
+      "tags": "回读 数字核对 变动校对 漂移 人工改动 对得上 数字漂移 数值漂移 数值一致 成品 成品核对 手改 变没变 核对数字 交付后",
       "skill": "zju-research-director",
       "script": "audit_study.py",
       "output": "study_display_check",
-      "example": "haze-demo"
+      "example": "haze-demo",
+      "intent": [
+        ["成品", "幻灯片", "ppt", "pptx", "讲稿", "报告", "手改", "word", "docx"],
+        ["核对", "一致", "对得上", "漂移", "对不上", "数值", "改过", "改动", "手改", "数字"]
+      ]
     },
     {
       "key": "study",
       "label": "原始读数到组会报告",
-      "tags": "Excel XLSX CSV 测量表 工作表 一键 示例 教学 模拟数据 测量 样片 统计图 组会 PPT Word 实验记录",
+      "tags": "Excel XLSX CSV 测量表 工作表 一键 示例 教学 模拟数据 测量 样片 统计图 统计报告 实验记录 测量数据 原始读数 原始表 实验数据 一键汇报 测量统计 数据报告 表格导入",
       "skill": "zju-research-director",
       "script": "run_study.py",
       "output": "study_bundle",
-      "example": "--data samples.xlsx --spec study-spec.json --output-dir study-report"
+      "example": "--data samples.xlsx --spec study-spec.json --output-dir study-report",
+      "intent": [
+        ["csv", "xlsx", "excel", "读数", "测量", "实验数据", "样本表", "测量表", "数据表", "表格"],
+        ["报告", "组会", "汇报", "ppt", "统计图", "文档", "一键", "生成"]
+      ]
     },
     {
       "key": "paper",
       "label": "从论文到组会汇报",
-      "tags": "文献汇报 PDF 论文精读 出处 讲稿 选图 PPT 原文引用 开题",
+      "tags": "文献汇报 PDF 论文精读 出处 讲稿 选图 PPT 原文引用 开题 组会汇报 论文汇报 文献分享 论文分享 讲文献 讲论文 论文做成 读图课 journal-club 读书报告 期刊汇报 journalclub",
       "skill": "zju-research-director",
       "script": "run_paper.py",
       "output": "paper_talk",
-      "example": "--pdf paper.pdf --query \"Results\" --output-dir paper-prep"
+      "example": "--pdf paper.pdf --query \"Results\" --output-dir paper-prep",
+      "intent": [
+        ["论文", "文章", "文献", "paper", "pdf", "期刊", "article"],
+        ["幻灯片", "ppt", "讲稿", "组会", "分享", "汇报", "slide", "报告", "宣讲", "读图课", "读书报告", "组会选图", "slides", "presentation", "talk", "journal", "读书会"]
+      ]
+    },
+    {
+      "key": "resolve",
+      "label": "核验 DOI 或 PMID 的书目记录",
+      "tags": "DOI PMID 书目 题名 期刊名 卷期 作者 年份 元数据 书目核对 文献真伪 真实性 文献核验 DOI核验 metadata verify",
+      "skill": "zju-reference-audit",
+      "script": "resolve_reference.py",
+      "output": "reference_resolution",
+      "example": "--doi 10.1038/s41586-020-2649-2 --providers crossref,pubmed --live --output verified.json",
+      "intent": [
+        ["doi", "pmid", "作者", "期刊", "题名", "文献", "书目"],
+        ["核实", "核对", "验证", "核验", "查询", "校验", "检查", "真伪", "一致", "信息", "verify", "resolve"]
+      ]
+    },
+    {
+      "key": "access",
+      "label": "根据题录整理全文入口",
+      "tags": "获取全文 访问路径 全文入口 OA 链接 开放版本 仓储副本 全文获取 开放获取 全文途径 institutional repository",
+      "skill": "zju-fulltext-access",
+      "script": "classify_access.py",
+      "output": "full_text_access_plan",
+      "example": "--input metadata.json --output routes.json",
+      "intent": [
+        ["论文", "全文", "文章", "元数据", "题录"],
+        ["途径", "获取", "入口", "哪里", "找", "访问", "下载", "开放"]
+      ]
+    },
+    {
+      "key": "open-text",
+      "label": "获取一篇 Europe PMC 开放全文",
+      "tags": "开放全文 开源全文 JATS 开放论文 pmcid EuropePMC europe-pmc full-text fulltext OA XML API全文",
+      "skill": "zju-fulltext-access",
+      "script": "fetch_open_fulltext.py",
+      "output": "open_fulltext_package",
+      "example": "--doi 10.1371/journal.pcbi.1003833 --live --output-dir open-paper",
+      "intent": [
+        ["全文", "fulltext", "xml", "jats", "pdf", "正文"],
+        ["开放", "下载", "抓取", "pmcid", "pmc", "api", "官方", "取回", "doi", "获取"]
+      ]
+    },
+    {
+      "key": "graph",
+      "label": "追踪一篇论文的上游和后续引用",
+      "tags": "引文图 引用图 引用网络 引文网络 引文追踪 引文扩展 前向引用 后向引用 谁引用了 被哪些论文引用 被引论文 引文关系 被引文献 引文雪球 graph citations cited-by",
+      "skill": "zju-literature-search",
+      "script": "citation_neighborhood.py",
+      "output": "citation_neighborhood",
+      "example": "--seed 10.1038/s41586-020-2649-2 --direction both --live --output graph.json",
+      "intent": [
+        ["论文", "文章", "文献", "种子", "引文", "引用"],
+        ["被引", "网络", "谁引用", "追踪", "图谱", "引用了", "后向", "前向", "邻居"]
+      ]
+    },
+    {
+      "key": "profile",
+      "label": "查看表格字段、范围与缺失值",
+      "tags": "字段 数据概况 描述统计 汇总统计 数值范围 预检查 缺失值 空值 缺失率 离群值 列名 工作表 行列 类型 数据探查 查看表格 EDA profiling missingness",
+      "skill": "zju-statistics-audit",
+      "script": "profile_dataset.py",
+      "output": "dataset_profile",
+      "example": "--data data.csv --output profile.json",
+      "intent": [
+        ["表格", "csv", "excel", "tsv", "xlsx", "数据", "列"],
+        ["预览", "范围", "缺失", "空值", "几行", "列名", "类型", "查看", "描述", "概况", "结构", "体检"]
+      ]
+    },
+    {
+      "key": "scan",
+      "label": "定位统计报告里值得复核的表述",
+      "tags": "统计报告 摘要 方法段 结果段 统计表述 统计描述 P值 误差线 样本量 分析报告 显著性描述 统计问题 reporting",
+      "skill": "zju-statistics-audit",
+      "script": "scan_reporting.py",
+      "output": "reporting_triage",
+      "example": "--input results.md --output review.md",
+      "intent": [
+        ["统计", "稿件", "样本量", "p值", "结果段", "报告"],
+        ["排查", "核查", "检查", "扫描", "复核", "审查", "看看", "缺失", "漏报", "核对", "报告"]
+      ]
+    },
+    {
+      "key": "grant",
+      "label": "把申请书内容排成 Word",
+      "tags": "开题报告 标书 申请书 项目书 基金申请 申报书 申请材料 课题申请 proposal grant docx",
+      "skill": "zju-proposal-writer",
+      "script": "render_proposal_docx.py",
+      "output": "proposal_docx",
+      "example": "--proposal-manifest proposal.json --output proposal.docx",
+      "intent": [
+        ["申请书", "基金", "申报书", "标书", "开题", "项目书", "proposal"],
+        ["生成", "导出", "排版", "word", "docx", "文档", "交付", "渲染"]
+      ]
+    },
+    {
+      "key": "conflicts",
+      "label": "对比研究结论和不一致的条件",
+      "tags": "证据冲突 分歧 结论冲突 异质性分析 结论矛盾 冲突矩阵 不一致研究 冲突原因 不一致原因 conflicts heterogeneity",
+      "skill": "zju-evidence-synthesis",
+      "script": "build_conflict_matrix.py",
+      "output": "conflict_matrix",
+      "example": "evidence.json --output conflicts.json",
+      "intent": [
+        ["研究", "文章", "结论", "文献", "证据", "试验", "结果"],
+        ["冲突", "矛盾", "分歧", "不一致", "不同", "差异", "相反"]
+      ]
+    },
+    {
+      "key": "update-monitor",
+      "label": "把新题录同已有文献比对",
+      "tags": "监测状态 文献监测 更新状态 去重状态 记录变更 新增题录 发现新论文 预印本版本 版本更新 本轮新增 本周新增 监测更新",
+      "skill": "zju-literature-monitor",
+      "script": "update_monitor_state.py",
+      "output": "monitor_update",
+      "example": "monitor-input.json --output updates.json",
+      "intent": [
+        ["监测", "题录", "文献", "论文", "记录"],
+        ["增量", "变更", "更新状态", "更新历史", "状态", "新增", "新版本", "增补"]
+      ]
+    },
+    {
+      "key": "conditions",
+      "label": "核对物性测量条件能否比较",
+      "tags": "温压条件 同一条件 物性对比 条件差异 气压 温度差 压力差 溶剂 反应条件 物性条件 比较条件 条件可比 单位换算 沸点 熔点",
+      "skill": "zju-chemistry-databases",
+      "script": "compare_conditions.py",
+      "output": "chemistry_conflict_report",
+      "example": "records.json",
+      "intent": [
+        ["溶剂", "物性", "沸点", "熔点", "温度", "压力", "密度", "条件"],
+        ["换算", "对比", "可比", "比较", "差异", "不同", "一致", "相同"]
+      ]
     }
   ]
 }

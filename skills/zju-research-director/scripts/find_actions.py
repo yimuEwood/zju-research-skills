@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from collections import Counter
+from functools import lru_cache
+import unicodedata
 import json
 from pathlib import Path
 import re
@@ -28,34 +31,132 @@ def catalog():
             raise ValueError(f"unregistered output: {action['output']}")
         action["path"] = str(path)
         action["available"] = path.is_relative_to(ROOT) and path.is_file()
+        action["example_network"] = "--live" in action["example"].split()
+        action["example_live_opt_in"] = action["example_network"] and action["key"] != "pubchem"
         action["required_input_groups"] = record.get("fast_required_input_groups_by_output", {}).get(action["output"], [])
         action["human_gates"] = record.get("required_human_gates", [])
     return actions
 
 
-def find(query, available_inputs=None):
-    """Exact key beats fuzzy hints. Never guess a multi-stage plan from text alone."""
-    q = query.strip().casefold()
-    rows = []
-    for item in catalog():
-        exact = q in {item[f].casefold() for f in ("key", "label", "output", "script")}
-        terms = [item["label"], item["key"], item["output"], item["skill"], *item["tags"].split()]
-        words = set(t.casefold() for t in terms)
-        score = sum(min(len(t), 10) for t in words if t in q)
-        if exact:
-            score = 10000
-        elif q and any(q in x for x in words):
-            score += len(q)
+def _fold(query):
+    text = unicodedata.normalize("NFKC", query).casefold()
+    return re.sub(r"(?<=[\u3400-\u9fff])\s+|\s+(?=[\u3400-\u9fff])", "", text)
+
+
+_term = lru_cache(maxsize=4096)(_fold)
+
+
+@lru_cache(maxsize=4096)
+def _pattern(word):
+    left = r"(?<![a-z0-9])" if word[0].isascii() and word[0].isalnum() else ""
+    right = r"(?![a-z0-9])" if word[-1].isascii() and word[-1].isalnum() else ""
+    return re.compile(left + re.escape(word) + right)
+
+
+def _find(text, word):
+    if not word or word not in text:
+        return []
+    return [m.span() for m in _pattern(word).finditer(text)]
+
+
+def _edges(matches):
+    # The first and last occurrences suffice to test for a non-overlapping pair.
+    return (matches[0], matches[-1]) if len(matches) > 1 else matches
+
+
+def _rank(q, item, counts):
+    """Prefer distinct object + action clues. Common file types are weak evidence alone."""
+    identities = {_term(item[f]) for f in ("key", "label", "output", "script", "skill") if f in item}
+    if q and q in identities:
+        return 10000, [q]
+    if not q:
+        return 0, []
+    words = {_term(t) for t in item["tags"].split()} | identities
+    matches = []
+    for word in sorted(words,key=lambda s:(-len(s),s)):
+        for a,b in _find(q,word):
+            if not any(a<y and b>x for x,y,_ in matches):
+                matches.append((a,b,word))
+                break
+    score = sum(min(8,len(word)) / (1+.35*max(0,counts[word]-1)) for _,_,word in matches)
+    why = [w for _,_,w in matches]
+    # Require separate text spans: the one word "编号" is not its own verb.
+    groups = item.get("intent",[])
+    if len(groups)==2:
+        sides = [[(a,b,t) for t in group for a,b in _edges(_find(q, _term(t)))] for group in groups]
+        pairs = [(len(x)+len(y), x,y) for a,b,x in sides[0] for c,d,y in sides[1] if b<=c or d<=a]
+        if pairs:
+            length, obj, action = max(pairs)
+            # One-character fragments like 写 in 大小写 carry little intent on their own.
+            base = 2 if min(len(obj), len(action)) == 1 else 8
+            score += base + .8 * min(length, 9)
+            why.extend([obj,action])
+    if not score and not q.isascii() and len(q) > 1 and any(q in w for w in words):
+        score = .25
+        why.append(q)
+    return min(score, 9000),list(dict.fromkeys(why))
+
+
+def _counts(items):
+    return Counter(word for item in items for word in {_term(t) for t in item["tags"].split()})
+
+
+def _specialists(q, rows):
+    items = json.loads((REFS / "specialist-index.json").read_text(encoding="utf-8"))["specialists"]
+    counts = _counts(items)
+    best = {}
+    for score, entry in rows:
+        best.setdefault(entry["skill"], (score, entry["matched_terms"]))
+    exact = bool(rows and rows[0][0] == 10000)
+    ranked = []
+    for item in items:
+        name = item["skill"]
+        if not re.fullmatch(r"zju-[a-z0-9-]+", name):
+            raise ValueError("invalid skill name in specialist-index.json")
+        score, why = _rank(q, item, counts)
+        hint, clues = best.get(name, (0, []))
+        if exact and not hint:
+            continue
+        if not why:
+            why = clues
+        # A script may help with a subtask. It is weaker evidence than matching the task itself.
+        score += .35 * hint
         if q and not score:
             continue
+        path = (ROOT / name / "SKILL.md").resolve()
+        ranked.append((score, {"skill": name, "label": item["label"], "matched_terms": why,
+                               "available": path.is_relative_to(ROOT) and path.is_file()}))
+    ranked.sort(key=lambda pair: -pair[0])
+    return [item for _, item in ranked]
+
+
+def find(query, available_inputs=None):
+    """A ranked hint, never permission to execute or to invent missing data."""
+    q = _fold(query.strip()).removeprefix("$")
+    rows = []
+    actions = catalog()
+    counts = _counts(actions)
+    for item in actions:
+        score, matches = _rank(q,item,counts)
+        if q and not score:
+            continue
+        item.pop("intent",None)
+        item["matched_terms"] = matches
         if available_inputs is not None:
             item["missing_input_groups"] = [g for g in item["required_input_groups"]
                                             if not set(g).intersection(available_inputs)]
+            if q and item["required_input_groups"] and not item["missing_input_groups"] and score<10000:
+                score += 2
         rows.append((score, item))
     rows.sort(key=lambda pair: -pair[0])
     if rows and rows[0][0] == 10000:
         rows = [r for r in rows if r[0] == 10000]
-    return {"query": query, "actions": [x for _, x in rows], "execution_claim": "not_executed"}
+    skills = _specialists(q, rows)
+    for score, row in rows:
+        row["suggested"] = (not q or score >= 8 or
+                            bool(skills and row["skill"] == skills[0]["skill"] and score >= 1))
+    return {"query": query, "skills": skills, "actions": [x for _, x in rows],
+            "execution_claim": "not_executed"}
 
 
 def main():

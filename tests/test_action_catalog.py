@@ -65,3 +65,61 @@ class ActionTests(unittest.TestCase):
             cli(TOOL, d, "run", "rehearse", "--plan", ROOT/"examples/组会演示/deck-plan.json", "--output", target)
             self.assertIn("讲稿排练单", target.read_text(encoding="utf-8"))
             cli(TOOL, d, "run", "../not-an-action", code=2)
+
+    def test_index_distinguishes_conversation_from_available_commands(self):
+        rows = FIND.find("")["skills"]
+        self.assertEqual(len(rows), len(CAP["skills"]) + 1)
+        self.assertTrue(all(item["available"] and item["label"] for item in rows))
+        self.assertEqual({r["skill"] for r in rows}, set(CAP["skills"]) | {"zju-research-director"})
+        result = FIND.find("校外访问 WOS")
+        self.assertEqual(result["skills"][0]["skill"], "zju-fulltext-access")
+        self.assertFalse(any(a["suggested"] for a in result["actions"]))
+        with tempfile.TemporaryDirectory() as work:
+            view = cli(TOOL, work, "find", "校外访问 WOS")
+            self.assertIn("$zju-fulltext-access", view)
+            self.assertNotIn("zju_skills.py run ", view)
+
+    def test_chinese_english_full_width_and_unrelated_fragments(self):
+        for q, skill in [
+            ("全文翻译并给中英对照", "paper-reader"), ("summarize this paper", "paper-reader"),
+            ("ＮＭＲ 溶剂", "chemistry-databases"), ("组会讲哪几张图", "paper2ppt"),
+            ("从我上次的课题继续做", "research-director"), ("检查红绿色盲和灰度效果", "scientific-figure"),
+            ("审计大小写不统一的 DOI", "reference-audit"),
+            ("润色英文摘要，不改变显著性", "scientific-writing"),
+            ("替我写一封回复审稿人的信", "review-response"),
+        ]:
+            with self.subTest(q=q):
+                result = FIND.find(q)
+                self.assertEqual(result["skills"][0]["skill"], "zju-" + skill)
+                self.assertTrue(result["skills"][0]["matched_terms"])
+        for term in ("catalog", "biology", "greeting", "今天天气怎么样"):
+            self.assertEqual(FIND.find(term)["skills"], [])
+
+    def test_identifiers_and_invocation_names_narrow_to_one_skill(self):
+        for item in FIND.catalog():
+            with self.subTest(key=item["key"]):
+                result = FIND.find(item["key"])
+                self.assertEqual([a["key"] for a in result["actions"]], [item["key"]])
+                self.assertEqual([s["skill"] for s in result["skills"]], [item["skill"]])
+                self.assertEqual(FIND.find(item["script"])["actions"][0]["key"], item["key"])
+        result = FIND.find("$zju-reference-audit")
+        self.assertGreater(len(result["actions"]), 1)
+        self.assertEqual({r["skill"] for r in result["actions"]}, {"zju-reference-audit"})
+
+    def test_missing_and_live_requirements_are_visible(self):
+        for q, key in [
+            ("帮我核对 DOI", "resolve"), ("拉取一篇 JATS 开放全文", "open-text"),
+            ("论文的引用网络", "graph"), ("一份 Excel 中多少缺失值", "profile"),
+            ("基金申请书排版成 Word", "grant"), ("检查统计报告", "scan"),
+            ("同一化合物沸点能否对比", "conditions"), ("make slides from this PDF", "paper")
+        ]:
+            with self.subTest(q=q):
+                self.assertEqual(FIND.find(q)["actions"][0]["key"], key)
+        self.assertEqual(FIND.find("graph", ["seed_records"])["actions"][0]["missing_input_groups"],
+                         [["seed_identifiers"]])
+        self.assertEqual(FIND.find("resolve", ["pmid"])["actions"][0]["missing_input_groups"], [])
+        with tempfile.TemporaryDirectory() as work:
+            view = cli(TOOL, work, "find", "核对 DOI")
+            self.assertIn("ZJU_RESEARCH_LIVE_API=1", view)
+            self.assertIn("doi 或 pmid", view)
+            self.assertIn("未运行", view)

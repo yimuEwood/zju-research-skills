@@ -480,14 +480,30 @@ def _research_actions(args: argparse.Namespace) -> int:
         if args.json:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
-            for row in result["actions"]:
+            limit = None if args.all or not args.query.strip() else 3
+            for item in result["skills"][:limit]:
+                reason = "、".join(item["matched_terms"][:4])
+                status = "" if item["available"] else "（未安装）"
+                print(f"${item['skill']}  {item['label']}{status}" + (f"  ·  {reason}" if reason else ""))
+            choices = [a for a in result["actions"] if args.all or a["suggested"]][:limit]
+            if choices:
+                print("\n可用命令示例（未运行）：")
+            for row in choices:
                 print(f"{row['label']}  ({row['skill']})")
                 print(f"  python tools/zju_skills.py run {row['key']} {row['example']}")
+                if row["example_live_opt_in"]:
+                    print("  这个例子要联网，运行前先在当前终端设置 ZJU_RESEARCH_LIVE_API=1。")
+                elif row["example_network"]:
+                    print("  这个例子要联网。")
                 if row.get("missing_input_groups"):
                     print("  还需要：" + "、".join(" 或 ".join(g) for g in row["missing_input_groups"]))
+                elif args.have is None and row["required_input_groups"]:
+                    print("  所需输入：" + "、".join(" 或 ".join(g) for g in row["required_input_groups"]))
                 if not row["available"]:
                     print("  本地脚本暂不可用")
-            if not result["actions"]:
+            if result["skills"] and not choices:
+                print("这件事没有直接匹配的命令。请在对话中点名上面的技能，并附上你的材料。")
+            if not result["skills"] and not choices:
                 print("没找到直接匹配的操作。用 find 查看全部，或把任务交给 $zju-research-director。")
         return 0
     target = next((row for row in catalog.catalog() if args.key == row["key"]), None)
@@ -506,10 +522,11 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--example", choices=["haze","paired"], default="haze", help="independent films or paired glass")
     demo.add_argument("--output-dir", help="new directory (default: EXAMPLE-demo)")
     demo.add_argument("--init", action="store_true", help="only prepare editable input templates")
-    find = subparsers.add_parser("find", help="search local actions, e.g. find 组会")
+    find = subparsers.add_parser("find", help="find relevant skills and commands, e.g. find 组会")
     find.add_argument("query", nargs="?", default="")
     find.add_argument("--have", action="append", help="repeat to list available input types")
     find.add_argument("--json", action="store_true")
+    find.add_argument("--all", action="store_true", help="show all matches (also included in JSON)")
     run = subparsers.add_parser("run", help="execute one listed action; run KEY --help shows its arguments")
     run.add_argument("key")
     run.add_argument("arguments", nargs=argparse.REMAINDER)
