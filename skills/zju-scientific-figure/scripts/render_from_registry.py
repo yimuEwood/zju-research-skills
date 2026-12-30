@@ -134,6 +134,37 @@ def stable_jitter(identifier: str, width: float = 0.16) -> float:
     return (value - 0.5) * 2 * width
 
 
+def has_placeholder(item: Any) -> bool:
+    if isinstance(item, dict):
+        return any(has_placeholder(s) for s in (*item.keys(), *item.values()))
+    if isinstance(item, list):
+        return any(has_placeholder(s) for s in item)
+    return isinstance(item, str) and bool(PLACEHOLDER.search(item))
+
+
+def label_font(spec: dict[str, Any]) -> str:
+    from matplotlib.font_manager import findfont, FontProperties
+    from matplotlib.ft2font import FT2Font
+
+    labels = [spec.get(k) for k in ("title", "x_label", "y_label")]
+    if spec.get("plot_type") in {"group_comparison", "multi_group_comparison", "paired_comparison"}:
+        labels.extend(group_labels(spec, [str(v) for v in spec.get("group_order", [])]))
+    if not spec.get("y_label"):
+        labels.extend(spec.get(k) for k in ("y_column", "value_column", "outcome_column"))
+    if not spec.get("x_label"):
+        labels.extend(spec.get(k) for k in ("x_column", "predictor_column"))
+    codepoints = {ord(c) for s in labels if s for c in str(s) if not c.isspace()}
+    for name in ("DejaVu Sans", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", "SimHei",
+                 "Arial Unicode MS", "PingFang SC", "Noto Sans CJK JP"):
+        try:
+            actual = findfont(FontProperties(family=[name]), fallback_to_default=False)
+        except ValueError:
+            continue
+        if codepoints <= set(FT2Font(actual).get_charmap()):
+            return name
+    raise ValueError("no installed font covers the figure labels; use shorter IDs or install a suitable local font")
+
+
 def configure_matplotlib() -> Any:
     try:
         import matplotlib
@@ -144,6 +175,8 @@ def configure_matplotlib() -> Any:
         raise ValueError("render_from_registry.py requires matplotlib") from exc
     plt.rcParams.update({
         "font.family": "sans-serif",
+        "svg.hashsalt": "zju-research-figure",
+        "text.parse_math": False,
         "font.sans-serif": ["Arial", "DejaVu Sans"],
         "font.size": 8,
         "axes.labelsize": 8,
@@ -195,6 +228,80 @@ def group_values(rows: list[dict[str, Any]], spec: dict[str, Any]) -> tuple[list
     return groups, values
 
 
+def group_labels(spec: dict[str, Any], groups: list[str]) -> list[str]:
+    aliases = spec.get("group_labels")
+    if aliases is None:
+        return groups
+    if not isinstance(aliases, dict) or set(aliases) != set(groups):
+        raise ValueError("group_labels must map every group in group_order exactly once")
+    names = [aliases[group] for group in groups]
+    if any(not isinstance(v, str) or not v.strip() for v in names) or len({s.strip() for s in names}) != len(groups):
+        raise ValueError("group_labels must be distinct non-empty display names")
+    return names
+
+
+def point_lanes(y_points: list[float], room: float, pitch: float = 5.2) -> tuple[list[float], int]:
+    """Allocate symmetric lanes in typographic points; never perturb a measured y."""
+    if not y_points:
+        return [], 0
+    side = max(0, int(room / pitch))
+    centers = [0.0] + [sign * k * pitch for k in range(1, side+1) for sign in (-1, 1)]
+    last = [-math.inf] * len(centers)
+    offsets, crowded = [], 0
+    for y in y_points:
+        slot = next((j for j, prev in enumerate(last) if y - prev >= pitch), None)
+        if slot is None:
+            # A dense column may exhaust all lanes. Keep it at its true y and report it.
+            slot = last.index(min(last))
+            crowded += 1
+        offsets.append(centers[slot])
+        last[slot] = y
+    return offsets, crowded
+
+
+def draw_groups(ax: Any, groups: list[str], values: dict[str, list[tuple[str, float]]],
+                spec: dict[str, Any]) -> dict[str, Any]:
+    import scipy.stats as stats
+
+    series = []
+    for index, group in enumerate(groups):
+        ordered = sorted(values[group], key=lambda p: (p[1], p[0]))
+        y = [value for _, value in ordered]
+        # Independent lanes let a measurement equal to the mean remain visible.
+        dots = ax.scatter([index - 0.11] * len(y), y, s=16,
+                          color=OKABE_ITO[index % len(OKABE_ITO)], alpha=0.85, linewidths=0, zorder=2)
+        mean = math.fsum(y) / len(y)
+        if len(y) > 1:
+            sd = math.sqrt(math.fsum((item - mean) ** 2 for item in y) / (len(y) - 1))
+            half = float(stats.t.ppf(0.975, len(y) - 1)) * sd / math.sqrt(len(y))
+            ax.errorbar(index + 0.15, mean, yerr=half, fmt="o", color="black",
+                        markersize=3.4, capsize=3, linewidth=1, zorder=3)
+        else:
+            ax.plot(index + 0.15, mean, "o", color="black", markersize=3.4, zorder=3)
+        series.append((index, dots, y))
+    labels = group_labels(spec, groups)
+    ax.set_xlim(-0.46, len(groups) - 0.54)
+    ax.set_xticks(range(len(groups)), labels)
+    ax.set_ylabel(str(spec.get("y_label") or spec["value_column"]))
+    ax.set_xlabel(str(spec.get("x_label") or ""))
+    ax.figure.canvas.draw()
+    unit_pt = ax.bbox.width * 72 / ax.figure.dpi / (len(groups) - 0.08)
+    if unit_pt * 0.26 < 7:
+        raise ValueError("panel too narrow to separate observations from summaries; increase width_mm")
+    room = min(unit_pt * 0.21, unit_pt * 0.26 - 7)
+    crowded = 0
+    for index, dots, y in series:
+        vertical = [p[1] * 72 / ax.figure.dpi for p in ax.transData.transform([(index, v) for v in y])]
+        offsets, overflow = point_lanes(vertical, room)
+        dots.set_offsets([(index - 0.11 + offset / unit_pt, v) for offset, v in zip(offsets, y)])
+        crowded += overflow
+    return {"group_labels": dict(zip(groups, labels)), "point_layout": {
+        "method": "left: individual units, right: mean and interval; only x positions moved",
+        "crowded_observations": crowded,
+        "status": "widen_panel_or_use_distribution_view" if crowded else "allocated_separate_lanes",
+    }}
+
+
 def render_group_comparison(ax: Any, rows: list[dict[str, Any]], spec: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     verify_spec_binding(
         result,
@@ -205,26 +312,11 @@ def render_group_comparison(ax: Any, rows: list[dict[str, Any]], spec: dict[str,
     expected_order = [str(spec["reference_group"]), str(spec["comparison_group"])]
     if groups != expected_order:
         raise ValueError(f"group_order must be the canonical reference/comparison order: {expected_order}")
-    for index, group in enumerate(groups):
-        ordered = sorted(values[group])
-        x = [index + stable_jitter(f"{group}:{unit}") for unit, _ in ordered]
-        y = [value for _, value in ordered]
-        ax.scatter(x, y, s=16, color=OKABE_ITO[index % len(OKABE_ITO)], alpha=0.72, linewidths=0, zorder=2)
-        mean = sum(y) / len(y)
-        if len(y) > 1:
-            import scipy.stats as stats
-
-            sd = math.sqrt(sum((item - mean) ** 2 for item in y) / (len(y) - 1))
-            half = float(stats.t.ppf(0.975, len(y) - 1)) * sd / math.sqrt(len(y))
-            ax.errorbar(index, mean, yerr=half, fmt="o", color="black", markersize=3.2, capsize=3, linewidth=1, zorder=3)
-        else:
-            ax.plot(index, mean, "o", color="black", markersize=3.2, zorder=3)
-    ax.set_xticks(range(len(groups)), groups)
-    ax.set_ylabel(str(spec.get("y_label") or spec["value_column"]))
-    ax.set_xlabel(str(spec.get("x_label") or ""))
+    layout = draw_groups(ax, groups, values, spec)
     observations = sum(len(value) for value in values.values())
     verify_rendered_counts(result, units=observations, observations=observations)
     return {
+        **layout,
         "observations_rendered": observations,
         "groups": {group: len(values[group]) for group in groups},
         "uncertainty": "within-group arithmetic mean with 95% t confidence interval",
@@ -249,32 +341,11 @@ def render_multi_group_comparison(
     groups, values = group_values(rows, spec)
     if len(groups) < 3:
         raise ValueError("multi_group_comparison requires at least three groups")
-    for index, group in enumerate(groups):
-        ordered = sorted(values[group])
-        x = [index + stable_jitter(f"{group}:{unit}") for unit, _ in ordered]
-        y = [value for _, value in ordered]
-        ax.scatter(
-            x,
-            y,
-            s=16,
-            color=OKABE_ITO[index % len(OKABE_ITO)],
-            alpha=0.72,
-            linewidths=0,
-            zorder=2,
-        )
-        mean = sum(y) / len(y)
-        if len(y) > 1:
-            import scipy.stats as stats
-
-            sd = math.sqrt(sum((item - mean) ** 2 for item in y) / (len(y) - 1))
-            half = float(stats.t.ppf(0.975, len(y) - 1)) * sd / math.sqrt(len(y))
-            ax.errorbar(index, mean, yerr=half, fmt="o", color="black", markersize=3.2, capsize=3, linewidth=1, zorder=3)
-    ax.set_xticks(range(len(groups)), groups)
-    ax.set_ylabel(str(spec.get("y_label") or spec["value_column"]))
-    ax.set_xlabel(str(spec.get("x_label") or ""))
+    layout = draw_groups(ax, groups, values, spec)
     observations = sum(len(value) for value in values.values())
     verify_rendered_counts(result, units=observations, observations=observations)
     return {
+        **layout,
         "observations_rendered": observations,
         "groups": {group: len(values[group]) for group in groups},
         "uncertainty": "within-group arithmetic mean with 95% t confidence interval",
@@ -312,7 +383,7 @@ def render_paired_comparison(ax: Any, rows: list[dict[str, Any]], spec: dict[str
         y = [by_group[group][unit] for group in groups]
         ax.plot([0, 1], y, color="#777777", alpha=0.45, linewidth=0.75, zorder=1)
         ax.scatter([0, 1], y, s=16, color=[OKABE_ITO[0], OKABE_ITO[1]], linewidths=0, zorder=2)
-    ax.set_xticks([0, 1], groups)
+    ax.set_xticks([0, 1], group_labels(spec, groups))
     ax.set_ylabel(str(spec.get("y_label") or spec["value_column"]))
     ax.set_xlabel(str(spec.get("x_label") or ""))
     verify_rendered_counts(result, units=len(common), observations=2 * len(common))
@@ -532,7 +603,7 @@ def render(data_path: Path, registry_path: Path, spec_path: Path, output_dir: Pa
     spec = json.loads(spec_path.read_text(encoding="utf-8-sig"))
     if not isinstance(registry, dict) or not isinstance(spec, dict):
         raise ValueError("registry and figure spec must be JSON objects")
-    if PLACEHOLDER.search(json.dumps(spec, ensure_ascii=False)):
+    if has_placeholder(spec):
         raise ValueError("figure spec contains an unresolved placeholder")
     for field in ("figure_id", "bounded_conclusion", "result_id", "plot_type"):
         if not spec.get(field):
@@ -555,14 +626,20 @@ def render(data_path: Path, registry_path: Path, spec_path: Path, output_dir: Pa
         raise ValueError("width_mm and height_mm must be positive and dpi must be at least 72")
 
     plt = configure_matplotlib()
+    font = label_font(spec)
+    plt.rcParams["font.family"] = font
     figure, axis = plt.subplots(
         figsize=(width_mm / 25.4, height_mm / 25.4),
         constrained_layout=True,
     )
-    details = RENDERERS[plot_type](axis, rows, spec, result)
     style_axis(axis)
     if spec.get("title"):
         axis.set_title(str(spec["title"]))
+    try:
+        details = RENDERERS[plot_type](axis, rows, spec, result)
+    except Exception:
+        plt.close(figure)
+        raise
     output_dir.mkdir(parents=True, exist_ok=True)
     base_name = str(spec.get("output_basename") or spec["figure_id"])
     if Path(base_name).name != base_name or base_name in {".", ".."}:
@@ -629,6 +706,7 @@ def render(data_path: Path, registry_path: Path, spec_path: Path, output_dir: Pa
         "bounded_conclusion": spec["bounded_conclusion"],
         "route": "data_figure",
         "backend": "matplotlib",
+        "font": font,
         "target_width_mm": width_mm,
         "target_height_mm": height_mm,
         "source_files": [

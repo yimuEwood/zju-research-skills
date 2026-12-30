@@ -1,0 +1,26 @@
+{
+  "figure_id": "F6",
+  "plot_type": "group_comparison",
+  "result_id": "R6",
+  "analysis_id": "AN-H6",
+  "group_order": [
+    "Standard",
+    "Pilot"
+  ],
+  "group_column": "arm",
+  "value_column": "haze_pct",
+  "experimental_unit_column": "film",
+  "experimental_unit": "film",
+  "reference_group": "Standard",
+  "comparison_group": "Pilot",
+  "group_labels": {
+    "Standard": "Standard",
+    "Pilot": "Pilot"
+  },
+  "y_label": "Haze at 6 h (%)",
+  "x_label": "Individual films   /   Mean and 95% CI",
+  "bounded_conclusion": "两组薄膜放置 6 小时后的雾度比较，限本次模拟数据。",
+  "width_mm": 114,
+  "height_mm": 70,
+  "dpi": 300
+}

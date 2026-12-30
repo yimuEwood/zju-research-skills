@@ -69,13 +69,13 @@ def check_config(chart: dict) -> None:
 def prepare(chart, resolve, results):
     check_config(chart)
     prepared, uses = {**chart, "series": []}, []
-    for row in chart["series"]:
+    for series, row in enumerate(chart["series"], 1):
         values = []
-        for cell in row["values"]:
+        for category, cell in enumerate(row["values"], 1):
             if isinstance(cell, str):
                 rendered, refs = resolve(cell, results)
                 cell = float(rendered)
-                uses.extend(refs)
+                uses.extend(dict(ref, location=f"chart.series[{series}].value[{category}]") for ref in refs)
             if not _numeric_cell(cell):
                 raise ValueError("chart data must be numeric")
             values.append(cell)

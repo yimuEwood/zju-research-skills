@@ -14,7 +14,7 @@ description: 把论文、实验数据或已有讲稿做成适合组会、答辩�
 3. 列出页码、图号、原始数据或用户材料的出处。只有摘要时标清范围，需要全文时转 `$zju-fulltext-access`；没有来源的完整报告只出逐页蓝图，缺口写 `SOURCE_REQUIRED`。不要把假设、作者解释或讲者推断改成实测结论。
 4. 一页解决一个问题。原图看 [选图与裁切](references/figure-workflow.md)，保留坐标、图例、比例尺和面板对应关系。用户想改数字时用 [原生表格与数据图](references/editable-evidence.md)，不要把表格转成图片。不同单位优先同表分行；不同时间间距不能用等距折线。
 5. 每页写口语化讲稿：从哪儿看、看见什么、条件怎样影响判断、下一页为什么值得看。不要把备注写成“此处解释结果”这样的写作指令。术语首次出现时说明缩写。理论报告另做公式取舍表（equation-selection table），标出原式位置、变量单位、假设、推导作用与时间。
-6. 先扣讨论时间，再分配每页秒数。报告前用 `python scripts/rehearse_talk.py --plan deck.json --output 排练.md` 定位超时页；默认中文每分钟 220 字、英文 130 词、每页停 2 秒，可按试讲调 `--cpm --wpm --pause`。不把字数估算当成实测。
+6. 先扣讨论时间，再分配每页秒数。报告前用 `python scripts/rehearse_talk.py --plan deck.json --output 排练.md` 定位超时页。若标题或讲稿含结果字段，排练和生成演示稿要使用同一份 `--registry`；默认中文每分钟 220 字、英文 130 词、每页停 2 秒，可按试讲调 `--cpm --wpm --pause`。不把字数估算当成实测。
 7. 无指定模板、资料齐全时按 [计划格式](references/deck-plan.schema.json) 生成。`python scripts/validate_deck_plan.py deck.json`，通过后 `python scripts/build_presentation.py --plan deck.json --output talk.pptx`。使用核准数值令牌另加 `--registry result-registry.json`。复杂公式、动画、原模板修改另用兼容的演示工具。
 8. `python scripts/audit_presentation.py talk.pptx --output qa.json`。按 [逐页检查](references/slide-qa.md) 渲染、看图、修正、重看（fix-render-reinspect loop）。核对标题与原始读数、备注、图例、字形、裁切、对齐及投影可读性。要求可编辑时在副本里实际改值、保存并重开。
 

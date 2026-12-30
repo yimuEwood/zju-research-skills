@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import statistics
 from collections import defaultdict
+from decimal import Decimal, InvalidOperation
 
 MISSING = {"", "na", "n/a", "nan", "none", "null", "."}
 
@@ -46,6 +47,9 @@ def aggregate(rows, handoff, data_hash):
     constants = plan.get("constant_columns", [])
     if not isinstance(constants, list) or any(not isinstance(v, str) or not v for v in constants):
         raise ValueError("constant_columns must be column names")
+    expected_constants = plan.get("expected_constants", {})
+    if not isinstance(expected_constants, dict) or set(expected_constants) - set(constants):
+        raise ValueError("expected_constants must bind declared constant_columns")
     constants_seen, by_cell, units = {}, defaultdict(dict), defaultdict(set)
     for row_no, row in enumerate(rows, 1):
         sample, condition, reading = [_id(row.get(k), f"record {row_no}: {k}") for k in (unit, group, read)]
@@ -56,6 +60,8 @@ def aggregate(rows, handoff, data_hash):
             raise ValueError(f"independent sample {sample} appears in multiple groups")
         for column in constants:
             observed = _id(row.get(column), column)
+            if column in expected_constants and observed != _id(expected_constants[column], column):
+                raise ValueError(f"record {row_no}: {column} differs from the expected endpoint or scale")
             if constants_seen.setdefault(column, observed) != observed:
                 raise ValueError(f"{column} varies; split endpoints, time points or units explicitly")
         cell = by_cell[sample, condition]
@@ -64,9 +70,14 @@ def aggregate(rows, handoff, data_hash):
         if value not in row or isinstance(row[value], bool):
             raise ValueError(f"record {row_no}: missing or invalid {value} column")
         raw = row[value]
-        number = None if raw is None or str(raw).strip().casefold() in MISSING else float(raw)
-        if number is not None and not math.isfinite(number):
-            raise ValueError(f"record {row_no}: nonfinite value")
+        text = "" if raw is None else str(raw).strip()
+        try:
+            number = None if text.casefold() in MISSING else Decimal(text)
+        except InvalidOperation as exc:
+            raise ValueError(f"record {row_no}: invalid reading") from exc
+        if number is not None and (not number.is_finite() or not math.isfinite(float(number))
+                                   or (number and float(number) == 0)):
+            raise ValueError(f"record {row_no}: nonfinite value or outside numeric range")
         cell[reading] = {"record": row_no, "reading_id": reading, "value": number}
 
     if not units or {k[1] for k in by_cell} != {ref, comp}:
@@ -78,11 +89,17 @@ def aggregate(rows, handoff, data_hash):
         valid = [r["value"] for r in readings.values() if r["value"] is not None]
         if len(readings) > expected or len(valid) < minimum:
             raise ValueError(f"{sample}/{condition}: {len(valid)} usable of {len(readings)} rows, expected {minimum}..{expected}")
-        result = statistics.fmean(valid) if aggregation == "mean" else statistics.median(valid)
+        # Convert once per unit. Summing binary floats first can split equal decimal
+        # means into different ranks, changing tie corrections in sensitivity tests.
+        center = statistics.mean(valid) if aggregation == "mean" else statistics.median(valid)
+        result = float(center)
+        if center and not result:
+            raise ValueError(f"{sample}/{condition}: summary outside numeric range")
         table.append({unit: sample, group: condition, value: result})
+        source = [dict(r, value=None if r["value"] is None else float(r["value"])) for r in readings.values()]
         lineage.append({"output_record": len(table), "unit_id": sample, "group": condition,
-                        "readings": list(readings.values()), "valid": len(valid),
-                        "missing": expected-len(valid), "sd": statistics.stdev(valid) if len(valid) > 1 else None})
+                        "readings": source, "valid": len(valid),
+                        "missing": expected-len(valid), "sd": float(statistics.stdev(valid)) if len(valid) > 1 else None})
     return {"schema_version": "1.0", "bundle_type": "experimental-unit-table",
             "study_id": handoff["study_id"], "experiment_id": handoff["experiment_id"],
             "outcome_id": outcome, "data_sha256": data_hash, "aggregation": aggregation,

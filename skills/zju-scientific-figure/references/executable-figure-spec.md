@@ -24,7 +24,8 @@
 
 ## Plot types
 
-- `group_comparison`: add `value_column`, `group_column`, `experimental_unit_column`, `reference_group`, `comparison_group`, `group_order`, `x_label`, and `y_label`. `group_order` must be `[reference_group, comparison_group]`. The plot shows individual observations plus each group's arithmetic mean and 95% t confidence interval. The linked result remains the canonical between-group contrast.
+- `group_comparison`：声明 `value_column`、`group_column`、`experimental_unit_column`、`reference_group`、`comparison_group`、`group_order`、`x_label` 和 `y_label`。顺序固定为 [参照组, 比较组]。每组左侧是独立单位，右侧是该组均值和 95% t 区间；**不是组间差的置信区间**，后者从登记表取。并列点只横向避让；若 `details.point_layout.crowded_observations` 大于 0，请增宽图或改用分布图再复查。
+- 中文图可用 `"group_labels":{"Control":"对照","Film":"涂层"}` 逐一重命名显示标签，原始组 ID 和比较方向不变。先检查字体覆盖，缺字时改用有该字体的环境或短标识。保存后确认中文、负号和单位清晰，别以通过计数校验替代看图。
 - `paired_comparison`: use the same fields with exactly two conditions; `group_column` names the contract's `condition_column`. The plot shows complete pairs connected by lines and does not treat incomplete pairs as complete.
 - `scatter_regression`: add `x_column`, `y_column`, `x_label`, and `y_label`. If the canonical result was produced by `simple_ols`, the stored slope and intercept determine the fitted line. Pearson results produce points without an invented regression line.
 - `multi_group_comparison`: bind `value_column`, `group_column`, `experimental_unit_column`, and the exact ANOVA `group_order`. It shows all observations plus per-group means and 95% t intervals while retaining the omnibus result as canonical.

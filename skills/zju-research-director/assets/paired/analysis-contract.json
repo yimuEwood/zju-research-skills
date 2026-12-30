@@ -1,0 +1,64 @@
+{
+  "schema_version": "1.0",
+  "contract_id": "AC-T",
+  "study_id": "GLASS550-DEMO",
+  "question": "同一片玻璃在处理前后，550 nm 处的透过率相差多少？",
+  "design_stage": "frozen",
+  "provenance": "仅用于演示的固定统计方案，不是真实预注册。",
+  "design": {
+    "experimental_unit": "一片独立制备的玻璃",
+    "observational_unit": "一次仪器读数",
+    "assignment": "simulated",
+    "grouping_structure": "同一片玻璃处理前后各测两次",
+    "technical_replicates": 2,
+    "technical_replicate_aggregation": "mean",
+    "repeated_measures": true
+  },
+  "outcomes": [
+    {
+      "outcome_id": "T550",
+      "role": "primary",
+      "variable": "transmittance_pct",
+      "scale": "continuous",
+      "timepoint": "处理前与处理后",
+      "unit": "%"
+    }
+  ],
+  "analyses": [
+    {
+      "analysis_id": "AN-T",
+      "outcome_ids": [
+        "T550"
+      ],
+      "estimand": "处理后减处理前的片内差的总体均值",
+      "analysis_population": "两个阶段各有两次读数的所有配对样片",
+      "model_family": "paired t test",
+      "effect_measure": "mean_difference",
+      "uncertainty": "95% t CI for mean paired difference",
+      "missing_data_strategy": "缺任何阶段或技术读数时停止，核对原记录",
+      "multiplicity_family": "primary",
+      "diagnostics": [
+        "检查片内差的分布和异常值，复核异常来源。"
+      ],
+      "sensitivity_analyses": [
+        "双侧 Wilcoxon 符号秩检验，另查变化的方向与个体差异。"
+      ],
+      "execution": {
+        "method": "paired_ttest",
+        "result_id": "RT",
+        "value_column": "transmittance_pct",
+        "experimental_unit_column": "glass",
+        "reference_group": "Before",
+        "comparison_group": "After",
+        "confidence_level": 0.95,
+        "unit": "%",
+        "effect_unit": "个百分点",
+        "technical_replicate_aggregation": "mean",
+        "condition_column": "stage"
+      },
+      "grouping_terms": [
+        "按 glass 识别同一片玻璃，先求片内差再比较"
+      ]
+    }
+  ]
+}

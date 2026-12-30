@@ -1,0 +1,69 @@
+{
+  "schema_version": "2.0",
+  "experiment_id": "DEMO-H6",
+  "study_id": "HAZE6-DEMO",
+  "design_stage": "frozen",
+  "title": "薄膜雾度测量模拟记录",
+  "status": "teaching_example",
+  "objective": "放置 6 小时后，两种薄膜的平均雾度相差多少？",
+  "procedure": "两组样片均在 6 小时测量，每片取两次技术读数的均值。",
+  "materials_and_samples": "标准膜和试制膜。数值为教学模拟数据。",
+  "interpretation": "只比较 6 小时这一时点，不判断雾度随时间的变化。",
+  "experimental_unit": "一片独立制备的薄膜",
+  "observational_unit": "一次仪器读数",
+  "repeated_measures": false,
+  "repeats": {
+    "biological_replicate_definition": "not_applicable",
+    "technical_replicate_definition": "同片同时间的两次技术读数",
+    "technical_replicate_aggregation": "mean"
+  },
+  "randomization": {
+    "assignment": "simulated"
+  },
+  "hierarchy": {
+    "group_structure": "two independent groups",
+    "blocking_or_nesting": "none"
+  },
+  "outcome_ids": [
+    "H6"
+  ],
+  "source_files": [
+    "raw.csv"
+  ],
+  "data_lineage": [
+    {
+      "artifact_id": "RAW",
+      "role": "raw_data",
+      "derived_from": [],
+      "path": "raw.csv"
+    }
+  ],
+  "analysis_contract": {
+    "contract_id": "AC-H6",
+    "status": "frozen",
+    "path": "analysis-contract.json"
+  },
+  "technical_readings": {
+    "experimental_unit_column": "film",
+    "group_column": "arm",
+    "reading_id_column": "reading",
+    "value_column": "haze_pct",
+    "artifact_id": "RAW",
+    "outcome_id": "H6",
+    "groups": [
+      "Standard",
+      "Pilot"
+    ],
+    "design": "independent",
+    "unit": "%",
+    "expected_readings": 2,
+    "constant_columns": [
+      "hours",
+      "unit"
+    ],
+    "expected_constants": {
+      "hours": "6",
+      "unit": "%"
+    }
+  }
+}

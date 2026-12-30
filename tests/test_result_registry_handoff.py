@@ -124,7 +124,8 @@ class ResultRegistryHandoffTests(unittest.TestCase):
             use_id_prefix="FIG2A",
         )
         self.assertTrue(rendered["valid"], rendered)
-        self.assertEqual(rendered["text"], "Difference -2.4 mg/L; p<0.002; n=48.")
+        # A reported bound must never become a different cutoff after formatting.
+        self.assertEqual(rendered["text"], "Difference -2.4 mg/L; p<0.0015; n=48.")
         self.assertEqual(len(rendered["uses"]), 3)
         for use in rendered["uses"]:
             self.assertEqual(set(use), {"use_id", "consumer_type", "anchor", "result_id", "values"})

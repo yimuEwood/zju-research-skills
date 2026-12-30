@@ -502,6 +502,10 @@ def _research_actions(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Manage ZJU Research OS skills")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    demo = subparsers.add_parser("demo", help="build an offline study with Word and PowerPoint")
+    demo.add_argument("--example", choices=["haze","paired"], default="haze", help="independent films or paired glass")
+    demo.add_argument("--output-dir", help="new directory (default: EXAMPLE-demo)")
+    demo.add_argument("--init", action="store_true", help="only prepare editable input templates")
     find = subparsers.add_parser("find", help="search local actions, e.g. find 组会")
     find.add_argument("query", nargs="?", default="")
     find.add_argument("--have", action="append", help="repeat to list available input types")
@@ -533,6 +537,12 @@ def main(argv: list[str] | None = None) -> int:
     if hasattr(args, "agent") and not args.agent:
         args.agent = ["codex"]
     try:
+        if args.command == "demo":
+            args.key = "study"
+            args.arguments = ["--example", args.example, "--output-dir", args.output_dir or args.example+"-demo"]
+            if args.init:
+                args.arguments.append("--init")
+            return _research_actions(args)
         if args.command in ("find", "run"):
             return _research_actions(args)
         if args.command == "install":

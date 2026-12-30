@@ -12,6 +12,8 @@
 
 2–6 列，第一行表头，另有 1–6 行数据。`emphasis_column` 按 0 起算，可不填。缺测写清楚，不补零。保留有效位数时用字符串。`{{result:R1:estimate|.2f}}` 可绑定核准结果。省略 layout 时也会生成原生表。太宽先缩短列名，再拆页，不能删结果列。
 
+**表格可编辑，但没有公式联动。** 在 PowerPoint 把 91.1% 改成 91.3%，差值格仍是 +0.9，标题和讲稿也不会变。若原始数据修订，先重算结果，再用同一份登记表重新生成整套幻灯片，复核差值、图、标题和备注。
+
 ### 原生数据图
 
 ```json
@@ -27,3 +29,7 @@
 ```json
 {"project_id":"Demo","source_id":"教学样例","paper_type":"materials","audience":"组会","duration_minutes":1,"discussion_seconds":10,"terminology_ledger":{},"slides":[{"slide_id":"S1","title":"两种材料的合格率相差 8 个百分点","claim":"两组演示样片各 100 片。","source_anchors":["演示样例，非科研数据"],"speaker_notes":"材料 A 有七十八片合格，材料 B 有八十六片。这次比较中，两组相差八个百分点。","estimated_seconds":35,"table":{"values":[["材料","合格片数"],["A",78],["B",86]]}}]}
 ```
+
+### 从统计图重建演示稿
+
+若插图由统计登记表生成，在 `figures` 每个对象填 `"manifest":"figure-manifest.json"`，并给构建器提供同一份 `--registry`。图 ID、图片和登记表的文件摘要都会核对。图注、讲稿、表格与标题都可绑定结果字段。排练时也传 `--registry`。没有清单的文献原图仍按人工来源标注，不会声称已核对其底层数据。

@@ -1,0 +1,61 @@
+{
+  "schema_version": "1.0",
+  "contract_id": "AC-H6",
+  "study_id": "HAZE6-DEMO",
+  "question": "放置 6 小时后，两种薄膜的平均雾度相差多少？",
+  "design_stage": "frozen",
+  "provenance": "仅用于演示的固定统计方案，不是真实预注册。",
+  "design": {
+    "experimental_unit": "一片独立制备的薄膜",
+    "observational_unit": "一次仪器读数",
+    "assignment": "simulated",
+    "grouping_structure": "两组独立样片，每片测两次",
+    "technical_replicates": 2,
+    "technical_replicate_aggregation": "mean",
+    "repeated_measures": false
+  },
+  "outcomes": [
+    {
+      "outcome_id": "H6",
+      "role": "primary",
+      "variable": "haze_pct",
+      "scale": "continuous",
+      "timepoint": "6h",
+      "unit": "%"
+    }
+  ],
+  "analyses": [
+    {
+      "analysis_id": "AN-H6",
+      "outcome_ids": [
+        "H6"
+      ],
+      "estimand": "6 小时后试制组与标准组的总体平均雾度之差（试制减标准）",
+      "analysis_population": "所有独立样片，每片使用两次读数的均值",
+      "model_family": "Welch two-sided t test",
+      "effect_measure": "mean_difference",
+      "uncertainty": "95% CI (Welch-Satterthwaite)",
+      "missing_data_strategy": "每片须有两次有效读数，否则停止并复核",
+      "multiplicity_family": "primary",
+      "diagnostics": [
+        "按组查看散点、离群值和方差；不根据诊断检验临时切换方法。"
+      ],
+      "sensitivity_analyses": [
+        "双侧 Mann–Whitney U 辅助比较分布，不替代均值差。"
+      ],
+      "execution": {
+        "method": "welch_ttest",
+        "result_id": "R6",
+        "value_column": "haze_pct",
+        "group_column": "arm",
+        "experimental_unit_column": "film",
+        "reference_group": "Standard",
+        "comparison_group": "Pilot",
+        "confidence_level": 0.95,
+        "unit": "%",
+        "effect_unit": "个百分点",
+        "technical_replicate_aggregation": "mean"
+      }
+    }
+  ]
+}

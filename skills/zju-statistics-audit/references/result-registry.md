@@ -46,3 +46,9 @@ Run `scripts/reconcile_result_registry.py --analysis-contract analysis-contract.
 For the supported local execution core, generate the registry with `execute_analysis.py` instead of transcribing software output. It adds an `execution_provenance` block and stores the unrounded estimate, interval, P value, sample counts, diagnostics, method details, and sensitivity results. Preserve these additional fields even though the base reconciler does not require all of them.
 
 For machine-generated text, legends, or tables, use tokens such as `{{result:RES-primary-day14:estimate|.1f}}`, `{{result:RES-primary-day14:ci.lower|.1f}}`, and `{{result:RES-primary-day14:n.experimental_units}}`, then run `scripts/render_result_tokens.py` with `--consumer-type` and `--anchor`. Its output contains standard `use_id`, `consumer_type`, `anchor`, `result_id`, and `values` records that can be appended directly to the registry and revalidated.
+
+## 配对比较与跨文件复查
+
+`paired_ttest` 在 `paired_changes` 返回每对“比较条件 − 参照条件”的正、负、零计数和最小值、中位数、最大值。片内平均差不代表每片的方向；统计上未见差异也不表示两种条件等效。`ci.level` 是比例，`{{result:RT:ci.level|.0%}}` 可显示整百分数置信水平，非整数百分数应保留足够位数。
+
+由研究总控生成的 `result-uses.json` 还会记录 `presentation` 和 `speaker_notes`，把显示位置和统计登记表分开保存。对完整成品使用 $zju-research-director 的 `audit_study.py` 复查原始输入、显示值和改动位置。

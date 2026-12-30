@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any
 
 
-CONSUMER_TYPES = {"abstract", "results", "figure", "table", "supplement", "review_response", "data_availability"}
+CONSUMER_TYPES = {"abstract", "results", "figure", "table", "supplement", "review_response", "data_availability",
+                  "presentation", "speaker_notes"}
 RESULT_KINDS = {"inferential", "descriptive", "diagnostic"}
 RESULT_STATUS = {"preliminary", "verified", "superseded"}
 P_VALUE_OPERATORS = {"<", "<=", "=", ">=", ">"}

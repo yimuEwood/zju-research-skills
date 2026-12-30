@@ -10,13 +10,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def script(skill, filename):
     path = ROOT / "skills" / ("zju-" + skill) / "scripts" / (filename + ".py")
-    spec = importlib.util.spec_from_file_location("test_specialization_" + filename, path)
+    spec = importlib.util.spec_from_file_location("test_specialization_" + skill.replace("-", "_") + "_" + filename, path)
     module = importlib.util.module_from_spec(spec)
     sys.path.insert(0, str(path.parent))
+    previous = sys.modules.get(spec.name)
+    sys.modules[spec.name] = module  # Dataclasses resolve postponed annotations via __module__.
     try:
         spec.loader.exec_module(module)
     finally:
-        sys.path.pop(0)
+        sys.path.remove(str(path.parent))
+        if previous is None:
+            sys.modules.pop(spec.name, None)
+        else:
+            sys.modules[spec.name] = previous
     return module
 
 

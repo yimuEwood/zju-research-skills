@@ -1,0 +1,69 @@
+{
+  "schema_version": "2.0",
+  "experiment_id": "DEMO-T",
+  "study_id": "GLASS550-DEMO",
+  "design_stage": "frozen",
+  "title": "玻璃透过率配对测量模拟记录",
+  "status": "teaching_example",
+  "objective": "同一片玻璃在处理前后，550 nm 处的透过率相差多少？",
+  "procedure": "同一片玻璃处理前后各测两次，每个阶段取两次读数的均值。",
+  "materials_and_samples": "6 片玻璃。教学模拟数据。",
+  "interpretation": "同一片前后配对，缺少同期未处理对照。",
+  "experimental_unit": "一片独立制备的玻璃",
+  "observational_unit": "一次仪器读数",
+  "repeated_measures": true,
+  "repeats": {
+    "biological_replicate_definition": "not_applicable",
+    "technical_replicate_definition": "同片同阶段的两次技术读数",
+    "technical_replicate_aggregation": "mean"
+  },
+  "randomization": {
+    "assignment": "simulated"
+  },
+  "hierarchy": {
+    "group_structure": "paired by glass ID",
+    "blocking_or_nesting": "none"
+  },
+  "outcome_ids": [
+    "T550"
+  ],
+  "source_files": [
+    "raw.csv"
+  ],
+  "data_lineage": [
+    {
+      "artifact_id": "RAW",
+      "role": "raw_data",
+      "derived_from": [],
+      "path": "raw.csv"
+    }
+  ],
+  "analysis_contract": {
+    "contract_id": "AC-T",
+    "status": "frozen",
+    "path": "analysis-contract.json"
+  },
+  "technical_readings": {
+    "experimental_unit_column": "glass",
+    "group_column": "stage",
+    "reading_id_column": "reading",
+    "value_column": "transmittance_pct",
+    "artifact_id": "RAW",
+    "outcome_id": "T550",
+    "groups": [
+      "Before",
+      "After"
+    ],
+    "design": "paired",
+    "unit": "%",
+    "expected_readings": 2,
+    "constant_columns": [
+      "lambda_nm",
+      "unit"
+    ],
+    "expected_constants": {
+      "lambda_nm": "550",
+      "unit": "%"
+    }
+  }
+}

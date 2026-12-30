@@ -209,6 +209,15 @@
       "example": "--input draft.md --output style.json"
     },
     {
+      "key": "library",
+      "label": "合并文献库",
+      "tags": "去重 RIS BibTeX NBIB Zotero 导入 题录 合并文献库",
+      "skill": "zju-literature-search",
+      "script": "normalize_records.py",
+      "output": "literature_set",
+      "example": "--input a.ris --input b.bib --output library.json --ris-output library.ris"
+    },
+    {
       "key": "search",
       "label": "检索文献",
       "tags": "数据库 论文 文献搜索 DOI",
@@ -252,6 +261,24 @@
       "script": "build_research_brief.py",
       "output": "research_brief",
       "example": "--mission mission.json --output brief.json --markdown brief.md"
+    },
+    {
+      "key": "check-study",
+      "label": "核对成品数字",
+      "tags": "组会 回读 数字核对 幻灯片 Word 报告 表格 漂移 人工改动",
+      "skill": "zju-research-director",
+      "script": "audit_study.py",
+      "output": "study_display_check",
+      "example": "haze-demo"
+    },
+    {
+      "key": "study",
+      "label": "原始读数到组会报告",
+      "tags": "一键 示例 教学 模拟数据 测量 样片 统计图 组会 PPT Word 实验记录",
+      "skill": "zju-research-director",
+      "script": "run_study.py",
+      "output": "study_bundle",
+      "example": "--output-dir haze-demo"
     }
   ]
 }

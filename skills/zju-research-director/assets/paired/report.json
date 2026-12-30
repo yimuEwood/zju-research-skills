@@ -1,0 +1,44 @@
+{
+  "document_id": "T550-SUMMARY",
+  "title": "同一片玻璃处理前后的透过率",
+  "subtitle": "550 nm 配对测量 · 模拟数据",
+  "sources": [
+    {
+      "source_id": "DATA",
+      "citation": "模拟仪器读数，按样片编号汇总",
+      "anchor": "raw.csv → units.json"
+    },
+    {
+      "source_id": "TEST",
+      "citation": "片内比较方案及结果",
+      "anchor": "analysis-contract.json，RT"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "处理前后相差多少？",
+      "level": 1,
+      "paragraphs": [
+        "处理前的平均透过率为 {{result:RT:group_summaries.Before.mean|.2f}}%，处理后为 {{result:RT:group_summaries.After.mean|.2f}}%。以每片处理后的读数减去处理前的读数，平均差为 {{result:RT:estimate|+.2f}} 个百分点，{{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点（双侧配对 t 检验，P = {{result:RT:p_value|.3g}}）。[TEST]"
+      ],
+      "figures": [
+        {
+          "figure_id": "FT",
+          "path": "FT.png",
+          "manifest": "figure-manifest.json",
+          "alt_text": "左侧为处理前、右侧为处理后，连线追踪同一片玻璃在 550 nm 处的透过率。",
+          "source_id": "DATA",
+          "width_inches": 4.55,
+          "caption": "图 1  每条线代表一片玻璃，端点取同一阶段两次读数的平均值。"
+        }
+      ]
+    },
+    {
+      "heading": "样片之间的差别",
+      "level": 1,
+      "paragraphs": [
+        "在 {{result:RT:n.experimental_units}} 片玻璃中，{{result:RT:paired_changes.increased}} 片升高，{{result:RT:paired_changes.decreased}} 片降低，{{result:RT:paired_changes.unchanged}} 片不变。[DATA] 本例没有同期未处理的对照样片，单凭前后比较，还不能把差异全部归因于处理。"
+      ]
+    }
+  ]
+}

@@ -14,8 +14,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "skills/zju-paper2ppt/scripts"
-# Actual entry points exercised: build_presentation.py, audit_presentation.py,
-# extract_figure_assets.py. Their artifacts are inspected, not just imported.
+from tests.specialization_support import script
 
 
 def load(name):
@@ -77,7 +76,7 @@ class Paper2PptFigureTests(unittest.TestCase):
     def setUpClass(cls):
         cls.builder = load("build_presentation")
         cls.audit = load("audit_presentation")
-        cls.extractor = load("extract_figure_assets")
+        cls.extractor = script("paper2ppt", "extract_figure_assets")
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

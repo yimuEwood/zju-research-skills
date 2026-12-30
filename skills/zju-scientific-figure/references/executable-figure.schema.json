@@ -9,6 +9,7 @@
     "bounded_conclusion": {"type": "string", "minLength": 1},
     "result_id": {"type": "string", "minLength": 1},
     "analysis_id": {"type": "string"},
+    "group_labels": {"type":"object","additionalProperties":{"type":"string","minLength":1}},
     "plot_type": {"enum": ["group_comparison", "multi_group_comparison", "paired_comparison", "scatter_regression", "logistic_curve"]},
     "formats": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"enum": ["png", "svg", "pdf"]}},
     "width_mm": {"type": "number", "exclusiveMinimum": 0},

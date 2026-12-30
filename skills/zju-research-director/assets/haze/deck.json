@@ -1,0 +1,89 @@
+{
+  "project_id": "HAZE6-DEMO",
+  "source_id": "模拟读数，非实验结论",
+  "paper_type": "材料测量",
+  "audience": "组会",
+  "duration_minutes": 2,
+  "discussion_seconds": 20,
+  "terminology_ledger": {
+    "Standard": "标准组",
+    "Pilot": "试制组"
+  },
+  "slides": [
+    {
+      "slide_id": "S1",
+      "layout": "figure-text",
+      "title": "六小时雾度：试制组减标准组为 {{result:R6:estimate|+.2f}} {{result:R6:effect_unit}}",
+      "claim": "标准组  {{result:R6:group_summaries.Standard.mean|.2f}}%",
+      "on_slide_text": [
+        "试制组  {{result:R6:group_summaries.Pilot.mean|.2f}}%",
+        "彩色点代表一片薄膜。黑线标出各组均值的 95% 置信区间。"
+      ],
+      "source_anchors": [
+        "教学模拟数据 · raw.csv · F6"
+      ],
+      "figures": [
+        {
+          "figure_id": "F6",
+          "path": "F6.png",
+          "manifest": "figure-manifest.json",
+          "alt_text": "标准组和试制组的单片雾度及组内均值与 95% 置信区间，纵轴为百分比。",
+          "caption": "共 {{result:R6:n.experimental_units}} 片薄膜，每片测两次，取平均值。",
+          "source_anchor": "units.json"
+        }
+      ],
+      "speaker_notes": "这组模拟数据比较两种薄膜放置六小时后的雾度。左边是标准膜，右边是试制膜。每个彩色点只代表一片膜，两次读数取平均。按试制组减标准组计算，差值是 {{result:R6:estimate|+.2f}} {{result:R6:effect_unit}}。",
+      "transition": "再看两组均值和样本量。",
+      "estimated_seconds": 34
+    },
+    {
+      "slide_id": "S2",
+      "layout": "table",
+      "title": "标准组 {{result:R6:group_summaries.Standard.n}} 片，试制组 {{result:R6:group_summaries.Pilot.n}} 片，每片测两次",
+      "claim": "同一片膜的两次测量只计一个样本。",
+      "table": {
+        "values": [
+          [
+            "组别",
+            "独立样片",
+            "平均雾度",
+            "片间标准差"
+          ],
+          [
+            "标准组",
+            "{{result:R6:group_summaries.Standard.n}} 片",
+            "{{result:R6:group_summaries.Standard.mean|.2f}}%",
+            "{{result:R6:group_summaries.Standard.sd|.2f}} 个百分点"
+          ],
+          [
+            "试制组",
+            "{{result:R6:group_summaries.Pilot.n}} 片",
+            "{{result:R6:group_summaries.Pilot.mean|.2f}}%",
+            "{{result:R6:group_summaries.Pilot.sd|.2f}} 个百分点"
+          ]
+        ],
+        "emphasis_column": 2
+      },
+      "source_anchors": [
+        "教学模拟数据 · result-registry.json · R6"
+      ],
+      "speaker_notes": "标准组 {{result:R6:group_summaries.Standard.n}} 片，平均雾度 {{result:R6:group_summaries.Standard.mean|.2f}}%。试制组 {{result:R6:group_summaries.Pilot.n}} 片，平均雾度 {{result:R6:group_summaries.Pilot.mean|.2f}}%。表里的标准差描述样片之间的差异，不是仪器重复读数的误差。",
+      "estimated_seconds": 28
+    },
+    {
+      "slide_id": "S3",
+      "layout": "text",
+      "title": "六小时后的差异能保持多久？",
+      "claim": "组间均值差的 {{result:R6:ci.level|.0%}} 置信区间为 {{result:R6:ci.lower|+.2f}} 至 {{result:R6:ci.upper|+.2f}} {{result:R6:effect_unit}}。",
+      "on_slide_text": [
+        "双侧 Welch 检验，P = {{result:R6:p_value|.3g}}。",
+        "这里只有一个时点，还需要在其他时间复测。"
+      ],
+      "source_anchors": [
+        "教学模拟数据 · analysis-contract.json · AN-H6"
+      ],
+      "speaker_notes": "这里的置信区间对应两组均值之差，和第一页两条组内区间含义不同。只有六小时这一次测量，我们还不知道差异出现的时间，也不知道它会持续多久。想请大家讨论，下一次测量选在哪个时间点最有意义？",
+      "estimated_seconds": 36
+    }
+  ]
+}

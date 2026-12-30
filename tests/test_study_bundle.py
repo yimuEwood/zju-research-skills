@@ -1,0 +1,225 @@
+"""Rebuild both Office outputs from the same data without an installed Office suite."""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from types import SimpleNamespace
+from xml.etree import ElementTree as ET
+
+import jsonschema
+from scipy import stats
+
+from tests.specialization_support import ROOT, cli, read_json, script, write_json
+
+STUDY = script("research-director", "run_study")
+AUDIT = script("research-director", "audit_study")
+PPT = script("paper2ppt", "build_presentation")
+DOC = script("scientific-writing", "build_research_docx")
+FMT = script("statistics-audit", "render_result_tokens")
+TOOL = SimpleNamespace(__file__=ROOT/"tools/zju_skills.py")
+
+
+def visible(path, members):
+    with zipfile.ZipFile(path) as z:
+        return " ".join("".join(ET.fromstring(z.read(k)).itertext()) for k in members)
+
+
+class Demo(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.root = Path(folder.name)
+        cls.run1 = cls.root/"教学样例"
+        cls.report = json.loads(cli(TOOL, cls.root, "demo", "--output-dir", cls.run1))
+        cls.result = cls.run1/"result-registry.json"
+        cls.source = cls.root/"新数据"
+        cli(TOOL, cls.root, "demo", "--init", "--output-dir", cls.source)
+
+    def test_companion_inputs_and_scipy_agree(self):
+        self.assertEqual(len(list(self.source.iterdir())), 6)
+        for skill, schema, f in [("scientific-writing","research-document-source","report"),
+                                 ("scientific-figure","executable-figure","figure-spec")]:
+            schema_file = ROOT/"skills"/("zju-"+skill)/"references"/(schema+".schema.json")
+            jsonschema.validate(read_json(self.source/(f+".json")), read_json(schema_file))
+        self.assertEqual(self.report["counts"]["experimental_units"], 10)
+        self.assertEqual(self.report["counts"]["raw_rows"], 20)
+        self.assertEqual(self.report["result"]["unit"], "个百分点")
+        estimate = self.report["result"]
+        self.assertAlmostEqual(estimate["estimate"], -1.3)
+        ref = stats.ttest_ind([4.2,4.6,4.0,4.2,4.5], [5.5,6.0,5.2,5.6,5.7], equal_var=False)
+        self.assertAlmostEqual(estimate["p_value"], ref.pvalue, 12)
+        self.assertAlmostEqual(estimate["ci"]["upper"], ref.confidence_interval().high, 12)
+        for name, digest in read_json(self.run1/"study-manifest.json")["files"].items():
+            self.assertEqual(digest, STUDY.digest(self.run1/name))
+            if name.endswith((".json",".md")):
+                self.assertNotIn(str(self.root), (self.run1/name).read_text(encoding="utf-8"))
+
+    def test_word_and_slides_embed_the_verified_figure(self):
+        digest = STUDY.digest(self.run1/"F6.png")
+        for name, field, directory in [("report.docx","figures","word/media/"),
+                                       ("meeting.pptx","figure_assets","ppt/media/")]:
+            metadata = read_json((self.run1/name).with_suffix(".manifest.json"))
+            self.assertEqual(metadata[field][0]["binding"], "matched_image_and_registry")
+            self.assertEqual(metadata[field][0]["sha256"], digest)
+            with zipfile.ZipFile(self.run1/name) as z:
+                media = [k for k in z.namelist() if k.startswith(directory)]
+                self.assertEqual(len(media),1)
+                self.assertEqual(hashlib.sha256(z.read(media[0])).hexdigest(), digest)
+        self.assertEqual(self.report["overlong_slides"], [])
+        self.assertEqual(self.report["slide_count"], 3)
+
+    def check_revision(self, path, expected, unexpected):
+        for text in (visible(path/"report.docx", ["word/document.xml"]),
+                     visible(path/"meeting.pptx", ["ppt/slides/slide1.xml"]),
+                     visible(path/"meeting.pptx", ["ppt/notesSlides/notesSlide1.xml"]),
+                     (path/"rehearsal.md").read_text(encoding="utf-8")):
+            self.assertIn(expected,text)
+            self.assertNotIn(unexpected,text)
+            self.assertNotIn("{{", text)
+
+    def test_replacing_readings_reverses_sign_across_deliverables(self):
+        self.check_revision(self.run1,"-1.30","+1.30")
+        source = self.root/"changed"
+        shutil.copytree(self.source, source)
+        raw = source/"raw.csv"
+        data = raw.read_text(encoding="utf-8")
+        raw.write_text(data.replace("Pilot","Temp").replace("Standard","Pilot").replace("Temp","Standard"),encoding="utf-8")
+        dest = self.root/"run2"
+        cli(TOOL, self.root, "run", "study", "--input-dir", source, "--output-dir", dest)
+        self.check_revision(dest,"+1.30","-1.30")
+        self.assertNotEqual(STUDY.digest(dest/"F6.png"), STUDY.digest(self.run1/"F6.png"))
+        self.assertEqual(read_json(dest/"study-manifest.json")["counts"]["raw_rows"], 20)
+
+    def test_stale_registry_image_or_manifest_is_rejected(self):
+        stale = self.root/"stale.json"
+        stale.write_bytes(self.result.read_bytes()+b"\n")
+        for builder, name, out in ((DOC.build_docx,"report","a.docx"),
+                                   (PPT.build_presentation,"deck","a.pptx")):
+            with self.assertRaisesRegex(ValueError, "exact result registry"):
+                builder(self.run1/(name+".json"), self.root/out, registry_path=stale)
+            self.assertFalse((self.root/out).exists())
+        with self.assertRaisesRegex(ValueError,"recorded in"):
+            DOC.check_figure_source({"figure_id":"F6","manifest":"figure-manifest.json"},self.run1,"123",self.result)
+
+    def test_failed_run_cannot_replace_old_evidence(self):
+        cli(STUDY, self.root, "--output-dir", self.run1, code=2)
+        folder = self.root/"wrong"
+        shutil.copytree(self.source, folder)
+        plan = read_json(folder/"analysis-contract.json")
+        plan["design"]["technical_replicates"] = 3
+        write_json(folder/"analysis-contract.json", plan)
+        broken = self.root/"incomplete"
+        error = cli(STUDY, self.root,"--input-dir", folder, "--output-dir",broken,code=2)
+        self.assertIn("number of readings", error)
+        self.assertFalse((broken/"study-manifest.json").exists())
+
+    def test_image_relationship_rechecked(self):
+        path = self.root/"missing.docx"
+        with zipfile.ZipFile(self.run1/"report.docx") as z, zipfile.ZipFile(path, "w") as bad:
+            for m in z.namelist():
+                if not m.startswith("word/media/"):
+                    bad.writestr(m, z.read(m))
+        self.assertFalse(DOC.verify_docx(path)["valid"])
+
+    def test_probability_representation_in_text_doc_and_slides(self):
+        row = {"result_id":"R","status":"verified"}
+        for value, expected in ((4.397e-8,"4.40e-08"), ({"operator":"<","value":0.0015},"<0.0015"),
+                                (0.99995,"0.99995"),(0.01,"0.010")):
+            row["p_value"] = value
+            tmpl = "P {{result:R:p_value|.3f}}"
+            a = FMT.render(tmpl,{"results":[row]})
+            self.assertEqual(a["text"], "P "+expected)
+            self.assertEqual(a["text"], DOC.resolve_result_tokens(tmpl, {"R":row})[0])
+            self.assertEqual(a["text"], PPT.resolve_result_tokens(tmpl, {"R":row})[0])
+        self.assertFalse(FMT.render(tmpl, {"results":[row,row]})["valid"])
+        row["p_value"] = {"operator":"<","value":0.0015}
+        self.assertFalse(FMT.render("P = {{result:R:p_value}}", {"results":[row]})["valid"])
+
+    def test_read_back_actual_words_titles_cells_notes_and_rehearsal(self):
+        report = AUDIT.audit(self.run1)
+        self.assertTrue(report["valid"], report)
+        self.assertEqual(report["checked_uses"], sum(self.report["linked_fields"].values()))
+        self.assertEqual(report["matched_positions"], report["registry_check"]["compared_fields"])
+        self.assertEqual(report["registry_check"]["mismatches"], 0)
+
+    def test_paired_glass_complete_pairs_and_one_opposite_change(self):
+        target = self.root / "paired"
+        run = json.loads(cli(TOOL, self.root, "demo", "--example", "paired", "--output-dir", target))
+        self.assertEqual(run["counts"]["experimental_units"], 6)
+        self.assertEqual(run["counts"]["raw_rows"], 24)
+        self.assertEqual(run["counts"]["analysis_rows"], 12)
+        before = [88.2, 89.5, 87, 90, 87.9, 88.9]
+        after = [89.4, 90.1, 88.6, 89.7, 88.8, 90]
+        self.assertAlmostEqual(run["result"]["p_value"], stats.ttest_rel(after, before).pvalue, 12)
+        self.assertAlmostEqual(run["result"]["estimate"], .85)
+        row = read_json(target/"result-registry.json")["results"][0]
+        self.assertEqual(row["paired_changes"]["decreased"], 1)
+        self.assertEqual(row["paired_changes"]["increased"], 5)
+        self.assertEqual(row["paired_changes"]["unchanged"], 0)
+        self.assertEqual(read_json(target/"figure-manifest.json")["panels"][0]["details"]["complete_pairs_rendered"], 6)
+        self.assertIn("5 片升高，1 片降低", visible(target/"report.docx", ["word/document.xml"]))
+        self.assertTrue(AUDIT.audit(target)["valid"])
+
+    def change_office_value(self, name, part, old, new, work):
+        dest = self.root/work
+        shutil.copytree(self.run1, dest)
+        with zipfile.ZipFile(self.run1/name) as z, zipfile.ZipFile(dest/name,"w") as updated:
+            self.assertIn(old, z.read(part))
+            for member in z.namelist():
+                body = z.read(member)
+                updated.writestr(member, body.replace(old,new,1) if member == part else body)
+        return dest
+
+    def test_altered_table_not_rescued_by_notes_with_correct_number(self):
+        dest = self.change_office_value("meeting.pptx","ppt/slides/slide2.xml",b"5.60%",b"5.86%","edited-table")
+        report = json.loads(cli(TOOL, self.root, "run", "check-study", dest, code=1))
+        self.assertEqual(report["changed_files"], ["meeting.pptx"])
+        self.assertEqual(report["matched_positions"], report["checked_uses"] - 1)
+        issue, = report["display_issues"]
+        self.assertEqual(issue["anchor"], "meeting.pptx#slide[2].table.r2c3")
+        self.assertEqual(issue["observed"], "5.86")
+        self.assertTrue(report["registry_check"]["valid"])
+
+    def test_missing_percent_sign_is_visible_even_with_unchanged_digits(self):
+        dest = self.change_office_value("report.docx", "word/document.xml", b"5.60%", b"5.60 ", "no-percent")
+        report = AUDIT.audit(dest)
+        self.assertFalse(report["valid"])
+        issue, = report["display_issues"]
+        self.assertIn("report.docx#paragraph", issue["anchor"])
+        self.assertEqual(issue["field"], "group_summaries.Standard.mean")
+
+    def test_edited_rehearsal_and_unchanged_report(self):
+        dest = self.root/"edited-notes"
+        shutil.copytree(self.run1, dest)
+        note = dest/"rehearsal.md"
+        note.write_text(note.read_text(encoding="utf-8").replace("-1.30", "+1.30"), encoding="utf-8")
+        report = AUDIT.audit(dest)
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["changed_files"], ["rehearsal.md"])
+        self.assertEqual(len(report["display_issues"]), 2)
+        self.assertTrue(all(item["anchor"].startswith("rehearsal.md#slide[1]") for item in report["display_issues"]))
+
+    def test_changed_data_invalidates_even_an_unchanged_deck(self):
+        dest = self.root/"stale-study"
+        shutil.copytree(self.run1, dest)
+        path = dest/"raw.csv"
+        path.write_text(path.read_text(encoding="utf-8").replace("4.1,", "4.3,", 1), encoding="utf-8")
+        report = AUDIT.audit(dest)
+        self.assertEqual(report["changed_files"], ["raw.csv"])
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["display_issues"], [])
+
+    def test_paired_design_must_use_matching_plot(self):
+        scaffold = self.root/"paired-input"
+        cli(TOOL, self.root, "demo", "--example","paired","--init","--output-dir",scaffold)
+        fig = read_json(scaffold/"figure-spec.json")
+        fig["plot_type"] = "group_comparison"
+        write_json(scaffold/"figure-spec.json",fig)
+        err = cli(STUDY, self.root, "--input-dir", scaffold, "--output-dir", self.root/"wrong-plot",code=2)
+        self.assertIn("paired_comparison", err)

@@ -256,8 +256,8 @@ def execute_welch(
     mean_ref = float(np.mean(ref))
     mean_comp = float(np.mean(comp))
     estimate = mean_comp - mean_ref
-    var_ref = float(np.var(ref, ddof=1))
-    var_comp = float(np.var(comp, ddof=1))
+    var_ref = float(np.var(ref, ddof=1)) if np.ptp(ref) else 0.0
+    var_comp = float(np.var(comp, ddof=1)) if np.ptp(comp) else 0.0
     se2_ref = var_ref / len(ref)
     se2_comp = var_comp / len(comp)
     standard_error = math.sqrt(se2_ref + se2_comp)
@@ -386,7 +386,12 @@ def execute_paired(
         raise ValueError("Paired t test requires at least two complete pairs")
     ref = np.asarray([pairs[unit][reference][1] for unit in complete_ids], dtype=float)
     comp = np.asarray([pairs[unit][comparison][1] for unit in complete_ids], dtype=float)
-    differences = comp - ref
+    # Calculate contrasts on the decimal scale before ranking them. Binary
+    # subtraction of e.g. 0.3-0.2 and 0.2-0.1 can break a genuine tie.
+    from decimal import Decimal
+    differences = np.array([float(Decimal(str(b)) - Decimal(str(a))) for b, a in zip(comp, ref)])
+    if not np.ptp(differences):
+        raise ValueError("Paired t test is undefined because all pair differences are identical")
     estimate = float(np.mean(differences))
     sd_difference = float(np.std(differences, ddof=1))
     standard_error = sd_difference / math.sqrt(len(differences))
@@ -436,6 +441,18 @@ def execute_paired(
         "degrees_of_freedom": df,
         "standard_error": standard_error,
         "pair_difference_sd": sd_difference,
+        "paired_changes": {
+            "increased": int(np.sum(differences > 0)),
+            "unchanged": int(np.sum(differences == 0)),
+            "decreased": int(np.sum(differences < 0)),
+            "minimum": float(np.min(differences)),
+            "median": float(np.median(differences)),
+            "maximum": float(np.max(differences)),
+        },
+        "group_summaries": {
+            reference: {"n": len(ref), "mean": float(np.mean(ref)), "sd": float(np.std(ref, ddof=1))},
+            comparison: {"n": len(comp), "mean": float(np.mean(comp)), "sd": float(np.std(comp, ddof=1))},
+        },
         "effect_sizes": {"cohen_dz": estimate / sd_difference if sd_difference else None},
         "execution_binding": {
             "value_column": value_column,
@@ -1090,6 +1107,28 @@ def _dependency_declared(value: Any) -> bool:
     return True
 
 
+def _contrast_units(execution, result, run_entry):
+    """Separate a measurement scale from the unit of its difference; never rescale values."""
+    if execution["method"] not in {"welch_ttest", "paired_ttest"}:
+        if "effect_unit" in execution:
+            raise ValueError("effect_unit is supported only for two-group mean differences")
+        return
+    measured = execution.get("unit") or "not_specified"
+    if not isinstance(measured, str):
+        raise ValueError("measurement unit must be a string")
+    percent = measured.strip().casefold() in {"%", "％", "percent", "percentage", "百分比"}
+    effect = execution.get("effect_unit", "percentage points" if percent else measured)
+    if not isinstance(effect, str) or not effect.strip():
+        raise ValueError("effect_unit must name the unit of the mean difference")
+    if percent:
+        if effect.strip().casefold() not in {"pp", "percentage points", "percentage point", "个百分点", "百分点"}:
+            raise ValueError("differences of percent readings require percentage points, not relative percent")
+    elif effect != measured:
+        raise ValueError("effect_unit cannot change the measurement scale; convert values before analysis")
+    result.update(measurement_unit=measured, effect_unit=effect, unit=effect)
+    run_entry.update(measurement_unit=measured, effect_unit=effect)
+
+
 def _check_unit_table(table, contract, contract_path, analyses):
     linked = table.get("analysis_contract") or {}
     if table.get("study_id") != contract["study_id"] or linked.get("contract_id") != contract["contract_id"]:
@@ -1214,6 +1253,7 @@ def execute(
         execution["_run_index"] = run_index
         method = str(execution["method"])
         result, run_entry = EXECUTORS[method](rows, analysis, execution)
+        _contrast_units(execution, result, run_entry)
         if result["result_id"] in seen_result_ids:
             raise ValueError(f"duplicate generated result ID: {result['result_id']}")
         seen_result_ids.add(result["result_id"])

@@ -1,0 +1,26 @@
+{
+  "figure_id": "FT",
+  "plot_type": "paired_comparison",
+  "result_id": "RT",
+  "analysis_id": "AN-T",
+  "group_order": [
+    "Before",
+    "After"
+  ],
+  "group_column": "stage",
+  "value_column": "transmittance_pct",
+  "experimental_unit_column": "glass",
+  "experimental_unit": "glass specimen",
+  "reference_group": "Before",
+  "comparison_group": "After",
+  "group_labels": {
+    "Before": "Before",
+    "After": "After"
+  },
+  "y_label": "Transmittance at 550 nm (%)",
+  "x_label": "One line per specimen",
+  "bounded_conclusion": "仅描述本次模拟玻璃样片在 550 nm 下的片内差。",
+  "width_mm": 114,
+  "height_mm": 70,
+  "dpi": 300
+}

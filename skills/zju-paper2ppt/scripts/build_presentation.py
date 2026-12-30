@@ -24,7 +24,7 @@ from audit_presentation import audit_presentation
 WRITING_SCRIPTS = Path(__file__).resolve().parents[2] / "zju-scientific-writing" / "scripts"
 if str(WRITING_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(WRITING_SCRIPTS))
-from build_research_docx import load_registry, resolve_result_tokens, sha256_file  # noqa: E402
+from build_research_docx import check_figure_source, load_registry, resolve_result_tokens, sha256_file  # noqa: E402
 
 
 PLACEHOLDER = re.compile(
@@ -426,10 +426,10 @@ def build_presentation(
             raise ValueError(f"slides[{index}].on_slide_text must be a string or list")
         rendered_lines: list[str] = [claim]
         line_uses: list[dict[str, Any]] = []
-        for line in on_slide:
+        for line_number, line in enumerate(on_slide, 1):
             rendered, uses = resolve_result_tokens(str(line), results)
             rendered_lines.append(rendered)
-            line_uses.extend(uses)
+            line_uses.extend(dict(ref, location=f"body[{line_number}]") for ref in uses)
         if len(rendered_lines) > 7:
             raise ValueError(f"slides[{index}] exceeds the bounded seven-line content budget")
         anchors = [str(item).strip() for item in slide.get("source_anchors", [])]
@@ -440,22 +440,31 @@ def build_presentation(
         if "chart" in slide:
             chart, chart_refs = native_chart.prepare(slide["chart"], resolve_result_tokens, results)
             line_uses.extend(chart_refs)
+            if "alt_text" in chart:
+                chart["alt_text"], refs = resolve_result_tokens(chart["alt_text"], results)
+                line_uses.extend(dict(ref, location="chart.alt_text") for ref in refs)
+                if PLACEHOLDER.search(chart["alt_text"]):
+                    raise ValueError(f"slides[{index}].chart.alt_text contains an unresolved placeholder")
             if chart.get("source_anchor") and chart["source_anchor"] not in anchors:
                 anchors.append(chart["source_anchor"])
         table = None
         if "table" in slide:
             config = slide["table"]
             values = []
-            for row in config["values"]:
+            for row_no, row in enumerate(config["values"], 1):
                 cells = []
-                for cell in row:
+                for col_no, cell in enumerate(row, 1):
                     value, uses = resolve_result_tokens(str(cell), results)
                     if PLACEHOLDER.search(value):
                         raise ValueError(f"slides[{index}].table contains an unresolved placeholder")
                     cells.append(value)
-                    line_uses.extend(uses)
+                    line_uses.extend(dict(ref, location=f"table.r{row_no}c{col_no}") for ref in uses)
                 values.append(cells)
-            table = {"values": values, "alt_text": config.get("alt_text", title),
+            alt, refs = resolve_result_tokens(config.get("alt_text", title), results)
+            line_uses.extend(dict(ref, location="table.alt_text") for ref in refs)
+            if PLACEHOLDER.search(alt):
+                raise ValueError(f"slides[{index}].table.alt_text contains an unresolved placeholder")
+            table = {"values": values, "alt_text": alt,
                      "emphasis_column": config.get("emphasis_column")}
             if config.get("source_anchor") and config["source_anchor"] not in anchors:
                 anchors.append(config["source_anchor"])
@@ -466,13 +475,26 @@ def build_presentation(
         if len(figures) != required_images:
             raise ValueError(f"{layout} requires {required_images} figures")
         for figure in figures:
+            figure["binding_info"] = check_figure_source(figure, plan_path.parent, figure["sha256"], registry_path)
+            for field in ("caption", "alt_text"):
+                if field in figure:
+                    figure[field], refs = resolve_result_tokens(figure[field], results)
+                    if PLACEHOLDER.search(figure[field]):
+                        raise ValueError("figure text contains an unresolved placeholder")
+                    line_uses.extend(dict(ref, location=f"figure[{figure['figure_id']}].{field}") for ref in refs)
             if figure["source_anchor"] not in anchors:
                 anchors.append(figure["source_anchor"])
             notes += f"\n[Figure {figure['figure_id']}] {figure['caption']} | {figure['source_anchor']}"
         combined = " ".join([title, *rendered_lines, notes, *anchors])
         if PLACEHOLDER.search(combined):
             raise ValueError(f"slides[{index}] contains an unresolved placeholder")
+        for name, entries in (("title",title_uses), ("claim",claim_uses), ("notes",notes_uses)):
+            for entry in entries:
+                entry["location"] = name
         uses = title_uses + claim_uses + notes_uses + line_uses
+        for entry in uses:
+            entry["location"] = f"slide[{index}]." + entry["location"]
+            entry["slide_id"] = str(slide["slide_id"])
         all_result_uses.extend(uses)
         all_anchors.update(anchors)
         rendered_slides.append({
@@ -660,6 +682,7 @@ def build_presentation(
         "source_anchors": sorted(all_anchors),
         "result_uses": all_result_uses,
         "figure_assets": [{"slide_id": slide["slide_id"], "layout": slide["layout"],
+                           **f["binding_info"],
                            **{k: f[k] for k in ("figure_id", "path", "source_anchor", "caption", "sha256", "width_px", "height_px", "placement_inches", "effective_dpi")}}
                           for slide in rendered_slides for f in slide["figures"]],
         "inputs": {

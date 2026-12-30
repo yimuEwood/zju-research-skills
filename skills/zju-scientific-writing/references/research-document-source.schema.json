@@ -17,6 +17,7 @@
         "properties": {
           "heading": {"type": "string", "minLength": 1},
           "level": {"enum": [1, 2, 3]},
+          "figures": {"type": "array", "items": {"$ref": "#/$defs/figureRecord"}},
           "paragraphs": {"type": "array", "items": {"oneOf": [{"type": "string", "minLength": 1}, {"$ref": "#/$defs/textRecord"}]}},
           "bullets": {"type": "array", "items": {"oneOf": [{"type": "string", "minLength": 1}, {"$ref": "#/$defs/textRecord"}]}}
         }
@@ -25,6 +26,15 @@
     "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/sourceRecord"}}
   },
   "$defs": {
+    "figureRecord": {
+      "type":"object","required":["figure_id","source_id","path","caption","alt_text"],
+      "properties":{
+        "figure_id":{"type":"string","minLength":1},"source_id":{"type":"string","minLength":1},
+        "path":{"type":"string","minLength":1},"manifest":{"type":"string","minLength":1},
+        "caption":{"type":"string","minLength":1},"alt_text":{"type":"string","minLength":1},
+        "width_inches":{"type":"number","minimum":1,"maximum":6.5}
+      }
+    },
     "textRecord": {"type": "object", "required": ["text", "source_ids"], "properties": {"text": {"type": "string", "minLength": 1}, "source_ids": {"type": "array", "items": {"type": "string", "minLength": 1}}}},
     "sourceRecord": {"type": "object", "required": ["source_id", "citation", "anchor"], "properties": {"source_id": {"type": "string", "minLength": 1}, "citation": {"type": "string", "minLength": 1}, "anchor": {"type": "string", "minLength": 1}}}
   }

@@ -1,0 +1,91 @@
+{
+  "project_id": "GLASS550-DEMO",
+  "source_id": "模拟读数，非实验结论",
+  "paper_type": "材料测量",
+  "audience": "组会",
+  "duration_minutes": 2,
+  "discussion_seconds": 20,
+  "terminology_ledger": {
+    "Before": "处理前",
+    "After": "处理后"
+  },
+  "slides": [
+    {
+      "slide_id": "S1",
+      "layout": "figure-text",
+      "title": "处理前后，透过率的平均变化为 {{result:RT:estimate|+.2f}} 个百分点",
+      "claim": "{{result:RT:n.experimental_units}} 片玻璃逐片配对",
+      "on_slide_text": [
+        "{{result:RT:paired_changes.increased}} 片升高，{{result:RT:paired_changes.decreased}} 片降低，{{result:RT:paired_changes.unchanged}} 片不变。",
+        "左侧是处理前，右侧是处理后。两次测量的波长均为 550 nm。"
+      ],
+      "source_anchors": [
+        "教学模拟数据 · raw.csv · FT"
+      ],
+      "figures": [
+        {
+          "figure_id": "FT",
+          "path": "FT.png",
+          "alt_text": "左侧为处理前、右侧为处理后，连线追踪同一片玻璃在 550 nm 处的透过率。",
+          "manifest": "figure-manifest.json",
+          "caption": "每条线代表一片玻璃，端点取同一阶段两次读数的平均值。",
+          "source_anchor": "units.json"
+        }
+      ],
+      "speaker_notes": "这里用模拟数据看玻璃的透过率。每条线连接同一片玻璃。按处理后减处理前计算，平均差为 {{result:RT:estimate|+.2f}} 个百分点。具体到每片，{{result:RT:paired_changes.increased}} 片升高，{{result:RT:paired_changes.decreased}} 片降低，{{result:RT:paired_changes.unchanged}} 片不变。",
+      "transition": "接下来看平均差的不确定性。",
+      "estimated_seconds": 34
+    },
+    {
+      "slide_id": "S2",
+      "layout": "table",
+      "title": "同一片玻璃的前后差值是比较的单位",
+      "claim": "双侧配对 t 检验，P = {{result:RT:p_value|.3g}}。",
+      "table": {
+        "values": [
+          [
+            "比较对象",
+            "透过率或差值",
+            "样本量"
+          ],
+          [
+            "处理前",
+            "{{result:RT:group_summaries.Before.mean|.2f}}%",
+            "{{result:RT:n.experimental_units}} 片"
+          ],
+          [
+            "处理后",
+            "{{result:RT:group_summaries.After.mean|.2f}}%",
+            "{{result:RT:n.experimental_units}} 片"
+          ],
+          [
+            "处理后减处理前",
+            "{{result:RT:estimate|+.2f}} 个百分点",
+            "{{result:RT:n.experimental_units}} 对"
+          ]
+        ],
+        "emphasis_column": 1
+      },
+      "source_anchors": [
+        "教学模拟数据 · result-registry.json · RT"
+      ],
+      "speaker_notes": "每片玻璃在两个阶段各测两次。先取每个阶段的均值，再算同一片的前后差。{{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点。重复读数没有增加独立样本量。",
+      "estimated_seconds": 31
+    },
+    {
+      "slide_id": "S3",
+      "layout": "text",
+      "title": "透过率的变化有多少来自处理本身？",
+      "claim": "片内平均差的{{result:RT:ci.level|.0%}} 置信区间为 {{result:RT:ci.lower|+.2f}} 至 {{result:RT:ci.upper|+.2f}} 个百分点。",
+      "on_slide_text": [
+        "本例缺少同一时期未处理的对照样片。",
+        "下次可让对照样片同步复测，估计重复测量带来的变化。"
+      ],
+      "source_anchors": [
+        "教学模拟数据 · analysis-contract.json · AN-T"
+      ],
+      "speaker_notes": "前后配对能让我们比较同一片玻璃，却不能排除仪器漂移或环境变化。下一次测量能否加入同期对照，再记录仪器状态？",
+      "estimated_seconds": 29
+    }
+  ]
+}

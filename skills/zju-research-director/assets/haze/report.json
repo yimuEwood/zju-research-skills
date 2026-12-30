@@ -1,0 +1,44 @@
+{
+  "document_id": "H6-SUMMARY",
+  "title": "两种薄膜的雾度比较",
+  "subtitle": "六小时测量 · 模拟数据",
+  "sources": [
+    {
+      "source_id": "DATA",
+      "citation": "模拟仪器读数，按样片编号汇总",
+      "anchor": "raw.csv → units.json"
+    },
+    {
+      "source_id": "TEST",
+      "citation": "组间比较方案及结果",
+      "anchor": "analysis-contract.json，R6"
+    }
+  ],
+  "sections": [
+    {
+      "heading": "六小时后的组间差异",
+      "level": 1,
+      "paragraphs": [
+        "标准组的平均雾度为 {{result:R6:group_summaries.Standard.mean|.2f}}%，试制组为 {{result:R6:group_summaries.Pilot.mean|.2f}}%。试制组减标准组的均值差为 {{result:R6:estimate|+.2f}} {{result:R6:effect_unit}}（{{result:R6:ci.level|.0%}} 置信区间 {{result:R6:ci.lower|+.2f}} 至 {{result:R6:ci.upper|+.2f}} {{result:R6:effect_unit}}，双侧 Welch 检验，P = {{result:R6:p_value|.3g}}）。[TEST]"
+      ],
+      "figures": [
+        {
+          "figure_id": "F6",
+          "path": "F6.png",
+          "manifest": "figure-manifest.json",
+          "alt_text": "标准组和试制组的单片雾度及组内均值与 95% 置信区间，纵轴为百分比。",
+          "source_id": "DATA",
+          "width_inches": 4.55,
+          "caption": "图 1  彩色点代表单片薄膜，黑点和线段表示各组均值和 95% 置信区间。"
+        }
+      ]
+    },
+    {
+      "heading": "独立样片与重复读数",
+      "level": 1,
+      "paragraphs": [
+        "共 {{result:R6:n.experimental_units}} 片独立制备的薄膜，标准组 {{result:R6:group_summaries.Standard.n}} 片，试制组 {{result:R6:group_summaries.Pilot.n}} 片。每片测两次，取均值后计为一个样本。[DATA] 这里只比较同一时点的两组模拟数据，不能据此判断雾度是否随时间变化。"
+      ]
+    }
+  ]
+}

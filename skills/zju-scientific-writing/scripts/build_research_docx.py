@@ -31,6 +31,7 @@ class Block:
     text: str
     level: int = 0
     source_ids: tuple[str, ...] = ()
+    figure: dict | None = None
 
 
 def sha256_file(path: Path) -> str:
@@ -69,8 +70,10 @@ def load_registry(path: Path | None) -> tuple[dict[str, Any] | None, dict[str, d
 
 def resolve_result_tokens(text: str, results: dict[str, dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
     uses: list[dict[str, Any]] = []
+    offset = 0
 
     def replace(match: re.Match[str]) -> str:
+        nonlocal offset
         result_id, field, format_spec = match.groups()
         result = results.get(result_id)
         if result is None:
@@ -103,14 +106,21 @@ def resolve_result_tokens(text: str, results: dict[str, dict[str, Any]]) -> tupl
             # Keep the true magnitude instead of printing P = 0.000 or rounding a bound.
             if format_spec and not re.fullmatch(r"\.\d{1,2}[eEfFgG]", format_spec):
                 raise ValueError("use a decimal or scientific number format for a probability")
-            if value != 0 and (float(rendered) == 0 or (operator and float(rendered) != value)):
-                format_spec = ".2e" if not operator else None
+            if (0 < value < 1 and float(rendered) in (0, 1)) or (operator and float(rendered) != value):
+                format_spec = ".2e" if float(rendered) == 0 and not operator else None
                 rendered = format(value, format_spec) if format_spec else str(value)
             rendered = operator + rendered
-        uses.append({"result_id": result_id, "field": field, "rendered": rendered, "format": format_spec})
+        start = match.start() + offset
+        uses.append({"result_id": result_id, "field": field, "rendered": rendered, "format": format_spec,
+                     "span": [start, start + len(rendered)]})
+        offset += len(rendered) - len(match.group(0))
         return rendered
 
-    return RESULT_TOKEN.sub(replace, text), uses
+    rendered_text = RESULT_TOKEN.sub(replace, text)
+    for use in uses:
+        a, b = use["span"]
+        use["adjacent"] = [rendered_text[max(0, a-1):a], rendered_text[b:b+1]]
+    return rendered_text, uses
 
 
 def _source_rows(value: Any) -> list[dict[str, str]]:
@@ -184,6 +194,15 @@ def parse_json_source(payload: dict[str, Any]) -> tuple[str, str, list[Block], l
             if not text:
                 raise ValueError(f"sections[{index}] contains an empty bullet")
             blocks.append(Block("bullet", text, source_ids=source_ids))
+        figures = section.get("figures", [])
+        if not isinstance(figures, list):
+            raise ValueError("section.figures must be a list")
+        for figure in figures:
+            keys = ("figure_id", "path", "caption", "alt_text", "source_id")
+            if not isinstance(figure, dict) or not all(
+                    isinstance(figure.get(k), str) and figure[k].strip() for k in keys):
+                raise ValueError("figures require figure_id, path, caption, alt_text, source_id")
+            blocks.append(Block("figure", figure["caption"], source_ids=(figure["source_id"],), figure=figure))
     return document_id, title, blocks, sources
 
 
@@ -277,12 +296,74 @@ def _zip_write(archive: zipfile.ZipFile, name: str, body: str | bytes) -> None:
     archive.writestr(info, body.encode("utf-8") if isinstance(body, str) else body)
 
 
+def check_figure_source(figure: dict, base: Path, digest: str, registry_path: Path | None) -> dict:
+    """Bind a figure export to its recorded input. Plain images remain supported."""
+    if "manifest" not in figure:
+        return {"binding": "manual_source_anchor"}
+    path = (base / str(figure["manifest"])).resolve()
+    data = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not isinstance(data, dict) or data.get("figure_id") != figure["figure_id"]:
+        raise ValueError("figure_id differs from figure manifest")
+    matched = [row for row in data.get("exports", []) if row.get("sha256") == digest]
+    if not matched:
+        raise ValueError("image does not match an export recorded in the figure manifest")
+    linked = [source["sha256"] for source in data.get("source_files", [])
+              if source.get("role") == "canonical_result_registry"]
+    if len(linked) != 1 or not registry_path or linked[0] != sha256_file(registry_path):
+        raise ValueError("image was not rendered from this exact result registry")
+    return {"binding": "matched_image_and_registry", "manifest_sha256": sha256_file(path)}
+
+
+def inline_picture(figure: dict, base: Path, index: int, registry_path: Path | None) -> tuple:
+    from PIL import Image
+    from xml.sax.saxutils import quoteattr
+    filename = (base / figure["path"]).resolve()
+    with Image.open(filename) as im:
+        if im.format not in {"PNG", "JPEG"} or im.getexif().get(274, 1) != 1:
+            raise ValueError("use an upright PNG or JPEG document figure")
+        ext, (width, height) = ("png" if im.format == "PNG" else "jpg"), im.size
+    with Image.open(filename) as im:
+        im.verify()
+    content = filename.read_bytes()
+    digest = hashlib.sha256(content).hexdigest()
+    link = check_figure_source(figure, base, digest, registry_path)
+    size = figure.get("width_inches", 5.5)
+    if type(size) not in {int, float} or not 1 <= size <= 6.5:
+        raise ValueError("width_inches must be between 1 and 6.5")
+    scale = min(size / width, 5.4 / height)
+    cx, cy = round(width * scale * 914400), round(height * scale * 914400)
+    marker = f"rId{index+3}"
+    name, alt = quoteattr(figure["figure_id"]), quoteattr(figure["alt_text"])
+    if PLACEHOLDER.search(figure["alt_text"] + figure["figure_id"]):
+        raise ValueError("unresolved figure description")
+    rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+    drawing = "http://schemas.openxmlformats.org/drawingml/2006"
+    xml = (
+        '<w:p><w:pPr><w:keepNext/><w:spacing w:before="80" w:after="60"/><w:jc w:val="center"/></w:pPr>'
+        f'<w:r><w:drawing><wp:inline xmlns:wp="{drawing}/wordprocessingDrawing" xmlns:a="{drawing}/main" '
+        f'xmlns:pic="{drawing}/picture"><wp:extent cx="{cx}" cy="{cy}"/>'
+        f'<wp:docPr id="{index}" name={name} descr={alt}/>'
+        '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
+        f'<a:graphic><a:graphicData uri="{drawing}/picture"><pic:pic><pic:nvPicPr>'
+        f'<pic:cNvPr id="{index}" name={name}/><pic:cNvPicPr/></pic:nvPicPr>'
+        f'<pic:blipFill><a:blip r:embed="{marker}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+        f'<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{cx}" cy="{cy}"/></a:xfrm>'
+        '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData>'
+        '</a:graphic></wp:inline></w:drawing></w:r></w:p>')
+    target = f"media/figure-{index}.{ext}"
+    relationship = f'<Relationship Id="{marker}" Type="{rel}/image" Target="{target}"/>'
+    entry = {"figure_id": figure["figure_id"], "embedded_path": "word/"+target, "sha256": digest,
+             "effective_dpi": round(1/scale, 1), "alt_text": figure["alt_text"], **link}
+    return xml, relationship, content, entry
+
+
 def build_docx(
     source_path: Path,
     output_path: Path,
     *,
     registry_path: Path | None = None,
     document_kind: str = "manuscript",
+    provenance: str = "full",
 ) -> dict[str, Any]:
     source_path = source_path.resolve()
     if not source_path.is_file():
@@ -294,10 +375,26 @@ def build_docx(
         raise ValueError("a deliverable DOCX requires at least one citation/source anchor")
 
     rendered_blocks: list[Block] = []
-    result_uses: list[dict[str, Any]] = []
+    title, result_uses = resolve_result_tokens(title, results)
+    for use in result_uses:
+        use["location"] = "title"
+    if PLACEHOLDER.search(title):
+        raise ValueError("document title contains a placeholder")
+    chinese = bool(re.search(r"[\u3400-\u9fff]", title))
     cited_sources: set[str] = set()
+    paragraph_number = 1
     for block in blocks:
+        paragraph_number += 2 if block.figure else 1
         rendered, uses = resolve_result_tokens(block.text, results)
+        for use in uses:
+            use["location"] = f"paragraph[{paragraph_number}].{block.kind}"
+        figure = block.figure
+        if figure:
+            alt, refs = resolve_result_tokens(figure["alt_text"], results)
+            if PLACEHOLDER.search(alt):
+                raise ValueError("figure alt text contains an unresolved placeholder")
+            figure = {**figure, "alt_text": alt}
+            uses.extend(dict(ref, location=f"paragraph[{paragraph_number-1}].figure.alt_text") for ref in refs)
         if PLACEHOLDER.search(rendered):
             raise ValueError(f"document contains an unresolved placeholder in: {rendered[:80]!r}")
         marker_sources = set(SOURCE_MARKER.findall(rendered))
@@ -311,29 +408,43 @@ def build_docx(
                 rendered += " " + " ".join(f"[{source_id}]" for source_id in missing_markers)
         cited_sources.update(linked_sources)
         result_uses.extend(uses)
-        rendered_blocks.append(Block(block.kind, rendered, block.level, block.source_ids))
+        rendered_blocks.append(Block(block.kind, rendered, block.level, block.source_ids, figure))
     if not cited_sources:
         raise ValueError("document body must cite at least one declared source ID")
 
+    attachments, image_rels, media = [], [], []
     body_xml = [_paragraph_xml(title, "Title")]
     for block in rendered_blocks:
         if block.kind == "subtitle":
             body_xml.append(_paragraph_xml(block.text, "Subtitle"))
+        elif block.kind == "figure":
+            if any(x["figure_id"] == block.figure["figure_id"] for x in attachments):
+                raise ValueError("duplicate figure_id in document")
+            xml, rel, content, entry = inline_picture(block.figure, source_path.parent, len(attachments)+1, registry_path)
+            attachments.append(entry)
+            image_rels.append(rel)
+            media.append((entry["embedded_path"], content))
+            body_xml.extend([xml, _paragraph_xml(block.text, "Caption")])
         elif block.kind == "heading":
             body_xml.append(_paragraph_xml(block.text, f"Heading{block.level}"))
         elif block.kind == "bullet":
             body_xml.append(_paragraph_xml(block.text, "Normal", bullet=True))
         else:
             body_xml.append(_paragraph_xml(block.text, "Normal"))
-    body_xml.append(_paragraph_xml("References and source anchors", "Heading1"))
+    body_xml.append(_paragraph_xml("数据来源" if chinese else "References and source anchors", "Heading1"))
     for source in sources:
         body_xml.append(_paragraph_xml(
             f"[{source['source_id']}] {source['citation']} — {source['anchor']}",
             "Reference",
             bullet=True,
         ))
-    if result_uses:
-        body_xml.append(_paragraph_xml("Canonical result provenance", "Heading1"))
+    if provenance not in {"full", "compact"}:
+        raise ValueError("provenance must be full or compact")
+    if result_uses and provenance == "compact":
+        ids = ", ".join(sorted({u["result_id"] for u in result_uses}))
+        body_xml.append(_paragraph_xml(("统计结果" if chinese else "Results") + f"  {ids}  |  {registry_path.name}", "Reference"))
+    elif result_uses:
+        body_xml.append(_paragraph_xml("结果明细" if chinese else "Canonical result provenance", "Heading1"))
         unique_uses = sorted(
             {(item["result_id"], item["field"], item["rendered"]) for item in result_uses}
         )
@@ -356,14 +467,15 @@ def build_docx(
     )
     styles_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Microsoft YaHei"/><w:sz w:val="21"/><w:szCs w:val="21"/></w:rPr></w:rPrDefault></w:docDefaults>
+  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Microsoft YaHei"/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:rPrDefault></w:docDefaults>
   <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:after="120" w:line="300" w:lineRule="auto"/></w:pPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="0" w:after="240"/><w:keepNext/></w:pPr><w:rPr><w:b/><w:color w:val="17365D"/><w:sz w:val="44"/><w:szCs w:val="44"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:i/><w:color w:val="526777"/><w:sz w:val="24"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="17365D"/><w:sz w:val="30"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="365F91"/><w:sz w:val="25"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="0" w:after="240"/></w:pPr><w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="44"/><w:szCs w:val="44"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:i/><w:color w:val="000000"/><w:sz w:val="24"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="30"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="220" w:after="80"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:color w:val="000000"/><w:sz w:val="25"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="180" w:after="60"/><w:outlineLvl w:val="2"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/></w:rPr></w:style>
-  <w:style w:type="paragraph" w:styleId="Reference"><w:name w:val="Reference"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:sz w:val="18"/><w:color w:val="404040"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Reference"><w:name w:val="Reference"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:color w:val="404040"/><w:sz w:val="19"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:pPr><w:keepLines/><w:spacing w:after="100"/><w:jc w:val="center"/></w:pPr><w:rPr><w:sz w:val="20"/></w:rPr></w:style>
 </w:styles>'''
     numbering_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -409,6 +521,10 @@ def build_docx(
     settings_xml = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:zoom w:percent="100"/><w:defaultTabStop w:val="720"/><w:compat/></w:settings>'''
 
+    if attachments:
+        document_rels = document_rels.replace("</Relationships>", "".join(image_rels)+"</Relationships>")
+        content_types = content_types.replace("<Override ", '<Default Extension="png" ContentType="image/png"/>'
+                                               '<Default Extension="jpg" ContentType="image/jpeg"/><Override ', 1)
     output_path = output_path.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(output_path, "w") as archive:
@@ -421,12 +537,16 @@ def build_docx(
         _zip_write(archive, "word/settings.xml", settings_xml)
         _zip_write(archive, "docProps/core.xml", core_xml)
         _zip_write(archive, "docProps/app.xml", app_xml)
+        for member, content in media:
+            _zip_write(archive, member, content)
 
     registry_hash = sha256_file(registry_path.resolve()) if registry_path else None
     manifest = {
         "schema_version": "1.0",
         "document_id": document_id,
         "document_kind": document_kind,
+        "figures": attachments,
+        "provenance": provenance,
         "title": title,
         "source": {"path": source_path.name, "sha256": sha256_file(source_path)},
         "result_registry": (
@@ -486,6 +606,13 @@ def verify_docx(
                 findings.append(f"corrupt ZIP member: {bad}")
             document = archive.read("word/document.xml")
             root = ET.fromstring(document)
+            ns = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+            rels = ET.fromstring(archive.read("word/_rels/document.xml.rels"))
+            parts = {r.get("Id"): "word/" + r.get("Target", "") for r in rels
+                     if r.get("Type") == ns[1:-1] + "/image" and r.get("TargetMode") != "External"}
+            for node in root.iter("{http://schemas.openxmlformats.org/drawingml/2006/main}blip"):
+                if parts.get(node.get(ns + "embed")) not in names:
+                    findings.append("missing embedded figure or image relationship")
             texts = [node.text or "" for node in root.iter() if node.tag.endswith("}t")]
             visible = " ".join(texts)
             if not visible.strip():
@@ -514,6 +641,7 @@ def main() -> int:
     parser.add_argument("--registry", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--provenance", choices=("full", "compact"), default="full")
     parser.add_argument("--document-kind", default="manuscript", choices=("manuscript", "report", "proposal"))
     args = parser.parse_args()
     try:
@@ -522,6 +650,7 @@ def main() -> int:
             args.output,
             registry_path=args.registry,
             document_kind=args.document_kind,
+            provenance=args.provenance,
         )
         manifest_path = args.manifest or args.output.with_suffix(".manifest.json")
         manifest_path.write_text(

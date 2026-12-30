@@ -11,7 +11,8 @@ from typing import Any
 
 
 TOKEN = re.compile(r"\{\{result:([^:{}|]+):([^{}|]+?)(?:\|([^{}]+))?\}\}")
-CONSUMER_TYPES = {"abstract", "results", "figure", "table", "supplement", "review_response", "data_availability"}
+CONSUMER_TYPES = {"abstract", "results", "figure", "table", "supplement", "review_response", "data_availability",
+                  "presentation", "speaker_notes"}
 
 
 def _get_path(value: Any, dotted: str) -> tuple[bool, Any]:
@@ -53,6 +54,8 @@ def render(
     }
     issues: list[dict[str, str]] = []
     uses: list[dict[str, Any]] = []
+    if len(result_by_id) != len(results):
+        issues.append({"token": "results", "message": "Each result needs a unique non-empty ID."})
     if consumer_type not in CONSUMER_TYPES:
         issues.append({"token": "consumer_type", "message": f"Unsupported consumer type: {consumer_type}"})
     if not str(anchor).strip():
@@ -73,6 +76,23 @@ def render(
             issues.append({"token": token, "message": f"Unknown result field: {field}"})
             return token
         try:
+            if str(field).split(".")[-1] in {"p_value", "adjusted_p_value", "raw_p_value", "q_value"}:
+                bound = isinstance(value, dict)
+                if bound:
+                    if value.get("operator") not in {"<", "<=", ">", ">="}:
+                        raise ValueError("Invalid probability bound.")
+                    if re.search(r"[=<>≤≥]\s*$", template[:match.start()]):
+                        raise ValueError("Bounded probability already includes an operator.")
+                probability = value.get("value") if bound else value
+                if type(probability) not in (int, float) or not 0 <= probability <= 1:
+                    raise ValueError("Invalid probability.")
+                if format_spec and not re.fullmatch(r"\.\d{1,2}[eEfFgG]", format_spec):
+                    raise ValueError("Use decimal or scientific probability formatting.")
+                shown = float(_display(probability, format_spec))
+                if (bound and shown != probability) or (0 < probability < 1 and shown == 1):
+                    format_spec = None
+                elif 0 < probability and shown == 0:
+                    format_spec = ".2e"
             rendered = _display(value, format_spec)
         except (ValueError, TypeError) as exc:
             issues.append({"token": token, "message": str(exc)})

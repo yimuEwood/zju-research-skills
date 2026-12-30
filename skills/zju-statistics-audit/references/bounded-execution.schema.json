@@ -7,6 +7,8 @@
   "properties": {
     "method": {"enum": ["welch_ttest", "paired_ttest", "pearson_correlation", "simple_ols", "one_way_anova", "binomial_logistic_glm"]},
     "result_id": {"type": "string", "minLength": 1},
+    "unit": {"type": "string", "minLength": 1},
+    "effect_unit": {"type": "string", "minLength": 1, "description": "Unit of the mean difference. Percent readings have differences in percentage points; no rescaling."},
     "experimental_unit_column": {"type": "string", "minLength": 1},
     "confidence_level": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
     "multiplicity_method": {"enum": ["none", "holm", "benjamini_hochberg"]}
